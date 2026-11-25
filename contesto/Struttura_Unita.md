@@ -1,0 +1,58 @@
+# Control System — Struttura delle unità
+
+✓ = già scritto · tra parentesi le lezioni da cui prendere il contenuto
+
+## Unità 1 — Approssimazione del controllore discreto
+1. Il problema ✓ — controllore discreto, catena A/D → C_d(z) → ZOH, approccio semplificato *(L3)*
+2. Eulero all'indietro ✓ — rettangoli, forma ricorsiva, s ↔ (1−z⁻¹)/T, lettura come derivata *(L3)*
+3. Tustin (trapezoidale) ✓ — trapezi, s ↔ (2/T)(1−z⁻¹)/(1+z⁻¹) *(L3)*
+4. Corrispondenza poli-zeri ✓ — modo campionato, serie geometrica, p → e^{pT}, stabilità *(L3)*
+5. Confronto ✓ — quando usare quale metodo, tabella del polo di 1/(s+a) *(L3)*
+6. Dal C_d(z) al codice — equazione alle differenze (ARMA), algoritmo ricorsivo della rete correttrice con Eulero *(L4)*
+
+## Unità 2 — Segnali, sistemi e conversione
+1. Segnali — definizione, classificazione per dominio e codominio: analogico, campionato, quantizzato, numerico *(L3, L4)*
+2. Proprietà dei sistemi — orientati, dinamici, lineari, causali, tempo-invarianti; causalità ⇔ deg N ≤ deg D *(L4)*
+3. Architettura in tempo reale — clock, T_ADC, T_CPU, T_DAC in un periodo; il campionamento distrugge la tempo-invarianza *(L5)*
+4. Convertitore A/D e quantizzazione — campionatore + quantizzatore + divisione per q; q = V_FS/2^N; arrotondamento e troncamento; esempio a 8 bit; rumore additivo *(L4, L5)*
+5. Convertitore D/A e ZOH — moltiplicazione per q_DAC + tenuta; esempio K_p = 2 *(L5)*
+6. Quale rumore di quantizzazione conta — λ_ADC passa con T, λ_DAC è attenuato dove |C| è grande → investire sull'A/D *(L5)*
+
+## Unità 3 — Equivalente discreto del processo
+1. Definizione di P_d(z) ✓ — punto di vista del computer, impulso di Kronecker, P_d = Y_d *(L3)*
+2. P_d in variabili di stato — Φ = e^{AT}, Γ = ∫e^{Aσ}dσ B, dimostrazione, serie e matrice nilpotente, P_d = C(zI−Φ)⁻¹Γ + D, poli in e^{λT}, doppio integratore (zero in −1) *(L4, L6)*
+3. Dalla funzione di trasferimento alle variabili di stato — forma canonica di controllo *(L6)*
+4. P_d con le funzioni di trasferimento — segnale a scatola, P_d = (1−z⁻¹) Z[P(s)/s], caso generale con poli reali, zeri di campionamento, tavole (errore tipico) e `c2d` *(L5, L6)*
+5. Esempio 10/(s+10) e guadagno statico — calcolo a mano, verifica in variabili di stato, P_d(1) = P(0) *(L6, L11)*
+
+## Unità 4 — Zeri instabili
+1. Progetto diretto del controllore ✓ — C = (1/P)·W/(1−W), zeri → poli, saturazione, integratore, zeri spuri *(L3)*
+2. Ritardo di calcolo — Δ = T_ADC + T_CPU + T_DAC, ingresso che cambia a metà periodo, Γ₀ e Γ₁, stato aumentato, dimensione infinita in continuo *(L7)*
+3. Esempi con ritardo — integratore con Δ = 0,6T (zero in −1,5, instabile per Δ > T/2); 10/(s+10) con ritardo *(L7, L8)*
+4. Cancellazione con B⁺ / B⁻ — W deve contenere gli zeri instabili *(L7)*
+5. Zeri di campionamento — risultato di Åström (tabella per grado relativo), motore DC comandato in corrente *(L7)*
+6. Stima del ritardo dalla fase — Δ = −Δφ/ω, la ZOH aggiunge circa T/2 *(L8)*
+
+## Unità 5 — Poli del sistema campionato e scelta di T
+1. Modi del sistema campionato — poli in e^{pT} con la stessa molteplicità *(L8)*
+2. Poli complessi e aliasing — vettori rotanti, θ = ωT, modi diversi con gli stessi campioni *(L8)*
+3. Mappa completa s → z — poli alla frequenza di Nyquist, poli reali, come leggere un polo discreto *(L9)*
+4. T troppo piccolo — poli ammassati vicino a 1, più bit, realizzazione in cascata, operatore delta, pseudo-derivata *(L9)*
+5. T troppo grande — gradini della ZOH, armoniche *(L9)*
+6. Risposta in frequenza della ZOH — T·sinc, ritardo T/2, repliche dello spettro *(L10)*
+7. Regole per scegliere T — filtro antialiasing (fattore 100), disturbi, tempo di salita, limiti hardware *(L10)*
+
+## Unità 6 — Dal modello al controllo
+1. Risposta in frequenza discreta — G_d(e^{jθ}), metodo grafico con i vettori (solo l'idea: all'esame non viene chiesta) *(L10, L11)*
+2. Limiti dell'attuatore — ampiezza, frequenza, forma d'onda; ponte H *(L11)*
+3. Inversione del processo e retroazione — U = P⁻¹Y*, profili realizzabili, perché il feedforward da solo non basta, la retroazione inverte solo dove |CP| ≫ 1 *(L11)*
+4. Feedforward + feedback — profilo CNC, transitori, "99% FF, 1% FBK" *(L12)*
+
+## Unità 7 — Identificazione
+1. Idee di base — esempio RC, modello per il controllo, parametrico e non parametrico, risposta all'impulso = derivata della risposta al gradino *(L12)*
+2. Ipotesi strutturali e misura in anello chiuso — stabilità BIBO, controllore stabilizzante, |P| = |W|/B *(L12)*
+3. DFT e bin — Δf = 1/(NT), sinusoide su un bin, simmetria hermitiana, θ = ωT *(L13, L14)*
+4. Risposta in frequenza dalla DFT — rapporto Y_ℓ/U_ℓ, analizzatore (TFA) e chirp, Welch, pratica MATLAB *(L13)*
+5. Correzione della ZOH — divisione per sinc e fase +ωT/2 *(L14)*
+6. Modello parametrico — `invfreqs` sui punti corretti, `invfreqz` sui punti grezzi *(L13, L14)*
+7. Rimozione della parte nota — filtri N/P e D/P, motore in posizione → k/(s+p) del Lab 1 *(L14)*
