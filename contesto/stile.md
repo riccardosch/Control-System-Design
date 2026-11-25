@@ -5,10 +5,11 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
 
 ## Struttura
 - `\part{...}` = unità (compare come "Unità N").
-- `\section{...}` = capitolo.
+- `\section{...}` = capitolo; la numerazione riparte da 1 a ogni unità.
 - `\paragraph{...}` = passi interni al capitolo.
 - Ogni capitolo su un metodo inizia in una pagina nuova (`\newpage`) e, se possibile, sta in una pagina.
 - Intestazione compatta con `center` (niente `\maketitle`).
+- Prima pagina: intestazione e indice (`tocdepth` 1: solo unità e capitoli); le unità iniziano dopo.
 
 ## Schema di un capitolo su un metodo
 1. Equazione di partenza -> equazione approssimata, sulla stessa riga, con il grafico piccolo a destra

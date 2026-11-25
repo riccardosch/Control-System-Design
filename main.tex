@@ -12,7 +12,22 @@
 \usetikzlibrary{arrows.meta,positioning,calc,patterns}
 \usepackage[hidelinks]{hyperref}
 
+% indice: "Unità N" e capitoli rientrati sotto l'unità
+\usepackage[titles]{tocloft}
+\setlength{\cftsecindent}{1.5em}
+\makeatletter
+\AtBeginDocument{%
+  \let\vecchiolpart\l@part
+  \renewcommand*\l@part[2]{\vecchiolpart{\partname~#1}{#2}}}
+\makeatother
+
 \setcounter{secnumdepth}{1} % numera solo le sezioni, non sottosezioni
+
+% la numerazione dei capitoli riparte a ogni nuova unità
+\makeatletter
+\@addtoreset{section}{part}
+\makeatother
+\AtBeginDocument{\renewcommand{\theHsection}{\thepart.\arabic{section}}} % link PDF univoci
 
 % \part = unità
 \addto\captionsitalian{\renewcommand{\partname}{Unità}}
@@ -75,6 +90,11 @@
   {\large \today}
 \end{center}
 
+% indice: unità e capitoli, in una pagina a sé
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
 \part{Approssimazione del controllore discreto}
 
 \section{Il problema}
@@ -89,6 +109,45 @@ dell'ingresso (con condizioni iniziali nulle):
   C_d(z)=\frac{\Zt[u_d(k)]}{\Zt[y_d(k)]}=\frac{U_d(z)}{Y_d(z)}.
 \end{equation}
 \end{definizione}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  y(t)
+  \;\freccia[\text{A/D}]\;
+  y_d(k)=y(kT)
+  \;\freccia[C_d(z)]\;
+  u_d(k)
+  \;\freccia[\substack{\text{D/A}\\=\,\text{ZOH}}]\;
+  \tilde u(t)
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  % legenda
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {$\tilde u(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Tenuta di ordine zero (ZOH).} il D/A mantiene il valore per tutto il periodo ->
+uscita a gradini.
+
+\paragraph{Obiettivo.} $\tilde u(t)\approx u(t)$: il processo deve ``vedere'' $C(s)$ -> è
+solo un'approssimazione (gradini $\neq$ segnale continuo).
 
 \paragraph{Domanda.} Qual è il modo più semplice di approssimare $C(s)$ con un sistema discreto
 $C_d(z)$?
@@ -112,42 +171,24 @@ controllore.
   raster before skip=8pt, raster after skip=0pt,
   enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
   titlerule=0.6pt, halign title=center,
-  fonttitle=\bfseries, fontupper=\small, boxrule=0.6pt, sharp corners,
-  left=2mm, right=2mm, top=2mm, bottom=2mm, toptitle=1mm, bottomtitle=1mm,
-  before upper={\setlength{\parindent}{0pt}%
-    \setlength{\abovedisplayskip}{3pt}\setlength{\belowdisplayskip}{0pt}%
-    \setlength{\abovedisplayshortskip}{3pt}\setlength{\belowdisplayshortskip}{0pt}}]
+  fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, toptitle=0.5mm, bottomtitle=0.5mm,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}}]
 \begin{tcolorbox}[title={Trasformata di Laplace\strut}]
-\textbf{Definizione ($f$ causale):}
-\[ F(s)=\Lap[f(t)]=\int_0^{\infty} f(t)\,\e^{-st}\,dt \]
-\par\vspace{9pt}
-\textbf{Linearità:}
-\[ \Lap[af+bg]=aF(s)+bG(s) \]
-\par\vspace{9pt}
-\textbf{Derivata (c.i.\ nulle):}
-\[ \Lap[\dot f(t)]=sF(s) \]
-\par\vspace{9pt}
-\textbf{Integrale:}
-\[ \Lap\Big[\int_0^t f(\tau)\,d\tau\Big]=\frac{1}{s}F(s) \]
-\par\vspace{9pt}
-\textbf{Esponenziale:}
-\[ \Lap[\e^{pt}]=\frac{1}{s-p} \]
+\textbf{Definizione ($f$ causale):}\par
+\centerline{$F(s)=\Lap[f(t)]=\int_0^{\infty} f(t)\,\e^{-st}\,dt$}\par
+\textbf{Linearità:} $\Lap[af+bg]=aF(s)+bG(s)$\par
+\textbf{Derivata (c.i.\ nulle):} $\Lap[\dot f(t)]=sF(s)$\par
+\textbf{Integrale:} $\Lap\big[\int_0^t f(\tau)\,d\tau\big]=\frac{1}{s}F(s)$\par
+\textbf{Esponenziale:} $\Lap[\e^{pt}]=\dfrac{1}{s-p}$
 \end{tcolorbox}
 \begin{tcolorbox}[title={Trasformata Z\strut}]
-\textbf{Definizione ($x$ causale):}
-\[ X(z)=\Zt[x(k)]=\sum_{k=0}^{\infty} x(k)\,z^{-k} \]
-\par\vspace{9pt}
-\textbf{Linearità:}
-\[ \Zt[ax+bw]=aX(z)+bW(z) \]
-\par\vspace{9pt}
-\textbf{Ritardo di $n$ campioni:}
-\[ \Zt[x(k-n)]=z^{-n}X(z) \]
-\par\vspace{9pt}
-\textbf{Impulso di Kronecker:}
-\[ \Zt[\delta(k)]=1 \]
-\par\vspace{9pt}
-\textbf{Esponenziale ($|z|>|p_d|$):}
-\[ \Zt[p_d^{\,k}]=\frac{1}{1-p_d\,z^{-1}} \]
+\textbf{Definizione ($x$ causale):}\par
+\centerline{$X(z)=\Zt[x(k)]=\sum_{k=0}^{\infty} x(k)\,z^{-k}$}\par
+\textbf{Linearità:} $\Zt[ax+bw]=aX(z)+bW(z)$\par
+\textbf{Ritardo di $n$ campioni:} $\Zt[x(k-n)]=z^{-n}X(z)$\par
+\textbf{Impulso di Kronecker:} $\Zt[\delta(k)]=1$\par
+\textbf{Esponenziale ($|z|>|p_d|$):} $\Zt[p_d^{\,k}]=\dfrac{1}{1-p_d\,z^{-1}}$
 \end{tcolorbox}
 \end{tcbraster}
 \newpage
@@ -426,12 +467,18 @@ con $k^*$ tarato per avere lo stesso guadagno, di solito in continua: $G_d(1)=G(
 \end{equation}
 La mappa preserva la stabilità.
 
-\paragraph{Quando usarlo.} Eulero e Tustin imitano la risposta nel tempo, ma approssimano
-grossolanamente la risposta in frequenza. La corrispondenza poli-zeri preserva picchi di
-risonanza e notch: è il metodo giusto per i \emph{filtri}.
+
 
 \vspace{-6pt}
 \section{Confronto}
+Eulero e Tustin imitano la risposta nel tempo, ma approssimano
+grossolanamente la risposta in frequenza. La corrispondenza poli-zeri preserva picchi di
+risonanza e notch: è il metodo giusto per i \emph{filtri}.
+\paragraph{Perché.} Eulero e Tustin approssimano la derivata -> buoni solo per
+$\omega T\ll1$. Tustin sposta notch e picchi a frequenza più bassa (warping), Eulero li
+smorza. Poli-zeri mette poli e zeri esattamente in $\e^{pT}$ -> picchi e notch restano
+alla frequenza giusta, con la profondità giusta.
+\\
 \vspace{-4pt}
 Polo discreto per $C(s)=\frac{1}{s+a}$:
 \begin{center}
@@ -448,5 +495,179 @@ $a=1,\ T=0{,}1$ & $0{,}9091$ & $0{,}9048$ & $0{,}9048$ \\
 \end{center}
 Per $aT$ piccolo i metodi coincidono; le differenze crescono all'aumentare di $T$.
 
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Equivalente discreto del processo}
+
+\section{\texorpdfstring{Definizione di $P_d(z)$}{Definizione di Pd(z)}}
+
+
+\paragraph{Limite approccio semplificato.} il processo riceve segnali a gradini che
+\emph{sembrano} continui -> ``we are cheating''.\\
+Dal punto di vista del computer: manda $u_d(k)$ e riceve $y_d(k)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[block] (calc) {CALC};
+  \node[block, right=20mm of calc] (da) {D/A};
+  \node[block, right=16mm of da] (P) {$P(s)$};
+  \node[block, below=7mm of da] (ad) {A/D};
+  \draw[sig] (calc) -- node[above] {$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above] {$u(t)$} (P);
+  \draw[sig] (P.east) -- ++(9mm,0) |- node[pos=0.75, above] {$y(t)$} (ad);
+  \draw[sig] (ad) -| node[pos=0.25, above] {$y_d(k)$} (calc);
+\end{tikzpicture}
+\end{center}
+
+\begin{definizione}[Equivalente discreto del processo]
+L'equivalente a tempo discreto (DTE) $P_d(z)$ è la funzione di trasferimento discreta tra
+$u_d(k)$ e $y_d(k)$, cioè l'equivalente della catena D/A $+$ $P(s)$ $+$ A/D.
+\end{definizione}
+
+\paragraph{Come trovarlo.} la funzione di trasferimento è la trasformata Z della risposta
+all'impulso -> mando in ingresso un impulso.
+
+\begin{definizione}[Impulso di Kronecker]
+\begin{equation}
+  \delta(k)=\begin{cases} 1 & k=0 \\ 0 & k\neq0 \end{cases}
+\end{equation}
+\end{definizione}
+
+\paragraph{Risposta all'impulso.} applico $\delta(k)$ alla catena
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia[\text{catena}]\;
+  y_d(k)\ \text{(risposta all'impulso discreto)}.
+\end{equation}
+
+\paragraph{Trasformata Z.}
+\begin{itemize}
+  \item Impulso: $\Zt[\delta(k)]=1$.
+  \item Funzione di trasferimento: $P_d(z)=\dfrac{Y_d(z)}{U_d(z)}$.
+\end{itemize}
+\begin{align}
+  U_d(z)=\Zt[\delta(k)]
+    &\;\freccia\; U_d(z)=1 \\
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}
+    &\;\freccia\; P_d(z)=Y_d(z).
+\end{align}
+
+\begin{soluzione}[Equivalente discreto del processo]
+$P_d(z)$ è la trasformata Z della risposta della catena D/A $+$ $P(s)$ $+$ A/D all'impulso di
+Kronecker:
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia\;
+  P_d(z)=Y_d(z)=\Zt[y_d(k)].
+\end{equation}
+\end{soluzione}
+
+\newpage
+\section{Progetto diretto del controllore}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Perché serve $P_d$.} progetto basato sul modello -> inverto il processo -> il
+computer deve invertire quello che vede lui, cioè $P_d(z)$, non $P(s)$.
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  P(s)=\frac{B(s)}{A(s)}
+  \;\freccia\;
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=4mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Ipotesi.} $P=B/A$ noto.
+\paragraph{Obiettivo.} $W$ la scelgo io -> ricavo $C$. Esempio del prof:
+\begin{equation}
+  W(s)=\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2},\quad \zeta=0{,}707
+  \;\freccia[s=0]\;
+  W(0)=1.
+\end{equation}
+Risposta piatta fino a $\omega_n$, senza picco (tipo Butterworth) -> l'uscita segue il
+riferimento.
+
+\paragraph{Derivazione.} ometto $(s)$
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Moltiplico per $1+CP$.
+  \item Porto $WCP$ a destra, raccolgo $C$, divido per $P(1-W)$.
+\end{itemize}
+\begin{align}
+  W(1+CP)=CP
+    &\;\freccia\; W+WCP=CP \\
+  C\,(P-WP)=W
+    &\;\freccia\; C=\frac{W}{P\,(1-W)}.
+\end{align}
+
+\begin{soluzione}[Progetto diretto del controllore]
+Dati il processo $P=B/A$ e l'anello chiuso desiderato $W$:
+\begin{equation}
+  C=\frac{1}{P}\cdot\frac{W}{1-W},
+  \qquad \frac{1}{P}=\frac{A}{B}.
+\end{equation}
+Vale uguale in discreto con $P_d$, $W_d$, $C_d$.
+\end{soluzione}
+
+\paragraph{Zeri -> poli.} gli zeri di $P$ diventano poli di $C$
+\begin{equation}
+  B=0 \ \text{(zeri di $P$)}
+  \;\freccia[1/P]\;
+  \text{poli di $C$}.
+\end{equation}
+
+\begin{definizione}[Zeri instabili]
+Zeri nella stessa regione dei poli instabili: $\mathrm{Re}[s]>0$ in continuo, $|z|>1$ in
+discreto.
+\end{definizione}
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, scale=0.8]
+  % piano s: semipiano sinistro tratteggiato
+  \fill[pattern=north east lines] (-1.1,-0.85) rectangle (0,0.85);
+  \draw[-{Stealth[length=1.6mm]}] (-1.3,0) -- (1.3,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+  \node at (0,-1.2) {piano $s$};
+  % mappa
+  \draw[sig] (2,0) -- node[above] {$z=\e^{sT}$} (3.9,0);
+  % piano z: interno del cerchio unitario tratteggiato
+  \begin{scope}[xshift=5.7cm]
+    \fill[pattern=north east lines] (0,0) circle (0.7);
+    \draw (0,0) circle (0.7);
+    \draw[-{Stealth[length=1.6mm]}] (-1.2,0) -- (1.3,0) node[below] {Re};
+    \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+    \node[fill=white, inner sep=1pt] at (0.7,-0.18) {$1$};
+    \node at (0,-1.2) {piano $z$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Perché è un problema.} zero instabile -> $C$ instabile.\\
+Saturazione dell'attuatore -> l'anello si apre -> $C$ diverge da solo.
+
+\paragraph{Integratore.} polo in $s=0$ -> \emph{semplicemente stabile}, non instabile.\\
+Errore costante e anello aperto -> il comando cresce (windup) -> serve l'anti-windup.\\
+Sistema instabile invece -> diverge già solo spostando la condizione iniziale.
+
+\paragraph{Zeri spuri.} compaiono campionando, anche se $P(s)$ non li ha: con ritardi e con
+grado relativo alto -> serve $P_d(z)$ esatto.
 
 \end{document}
