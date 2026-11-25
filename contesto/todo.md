@@ -1,0 +1,2 @@
+- esempio completo rete corretrice alla fine quando il prof la completa nelle prossime lezioni (non so quale di preciso)
+-

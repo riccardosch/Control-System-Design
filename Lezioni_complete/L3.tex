@@ -1,0 +1,1458 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,decorations.pathreplacing,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[hidelinks]{hyperref}
+ 
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+ 
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+ 
+% ---------- stili TikZ ----------
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=12mm, align=center},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  sig/.style={-{Stealth[length=2mm]}},
+  cut/.style={decorate, decoration={snake, amplitude=0.6mm, segment length=3mm}, thick},
+}
+ 
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 3 --- Dal controllore a tempo continuo al controllore digitale:\\
+Eulero, Tustin, corrispondenza poli-zeri ed equivalente discreto del processo}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{6 ottobre 2026}
+ 
+\begin{document}
+\maketitle
+\tableofcontents
+ 
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$t$, $\tau$ & tempo continuo (variabile di integrazione $\tau$) \\
+$\Ts$ & periodo di campionamento (sampling period) \\
+$k$, $j$, $i$ & indici interi dei campioni; l'istante $k$ corrisponde a $t=k\Ts$ \\
+$f(j)$ & abbreviazione del prof per $f(j\Ts)$ \\
+pedice $d$ & grandezza a tempo discreto (es. $y_d(k)$, $C_d(z)$, $p_d$) \\
+$\Lap[\cdot]$, $\Zt[\cdot]$ & trasformata di Laplace, trasformata Z \\
+$s$, $z$ & variabili complesse di Laplace e della trasformata Z \\
+$\delta_{-1}(t)$ & gradino unitario (notazione del prof) \\
+$\delta(k)$ & impulso discreto di Kronecker \\
+$H_0$ & tenuta di ordine zero (ZOH), modello del D/A \\
+$C(s)$, $P(s)$ & controllore e processo a tempo continuo \\
+$C_d(z)$, $P_d(z)$ & controllore discreto ed equivalente discreto del processo \\
+$W(s)$ & funzione di trasferimento ad anello chiuso \\
+\bottomrule
+\end{tabular}
+\end{center}
+Il prof usa $T$ per il periodo di campionamento in tutti gli appunti; qui lo stesso simbolo è
+generato dalla macro \verb|\Ts|. La trascrizione non introduce simboli diversi.
+ 
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Collocare la lezione nella mappa della prima parte del corso.
+  \item Capire l'approccio semplificato al progetto digitale: progettare $C(s)$ a tempo continuo e
+        approssimarlo con un controllore discreto $C_d(z)$.
+  \item Ricavare le approssimazioni di Eulero all'indietro e di Tustin dall'approssimazione
+        dell'integrale, e le relative sostituzioni $s \leftrightarrow f(z^{-1})$.
+  \item Ricavare il metodo della corrispondenza poli-zeri (pole-zero matching) dal campionamento
+        di un modo esponenziale e capire quando preferirlo.
+  \item Cambiare prospettiva: definire l'equivalente discreto (discrete-time equivalent, DTE)
+        $P_d(z)$ del processo visto dal computer.
+  \item Capire, con l'esempio del progetto diretto, perché serve $P_d(z)$ e perché gli zeri
+        instabili sono un problema.
+  \item Introdurre la definizione di segnale e il legame con dominio e codominio.
+\end{itemize}
+ 
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+ 
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+ 
+L'obiettivo del corso è far controllare a un computer una macchina fisica. La macchina vive nel
+tempo continuo e si descrive con equazioni differenziali. Il computer, ogni $\Ts$ secondi,
+legge un numero, calcola e scrive un numero. La prima parte del corso costruisce il ponte tra
+questi due mondi (Figura~\ref{fig:catena}).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=8mm and 9mm, every node/.style={font=\small},
+  box/.style={draw, rectangle, minimum height=11mm, text width=21mm, align=center}]
+\node[box] (fis) {fisica del processo};
+\node[box, right=of fis] (Ps) {$P(s)$};
+\node[box, right=of Ps, very thick] (Pd) {$P_d(z)$\\ (DTE)};
+\node[box, right=of Pd] (Cd) {progetto di $C_d(z)$};
+\node[box, below=12mm of Cd] (eq) {equazione alle differenze};
+\node[box, left=of eq] (code) {ciclo di codice};
+\node[box, above=10mm of Ps, very thick] (Cs) {$C(s)$};
+\draw[sig] (fis) -- (Ps); \draw[sig] (Ps) -- node[below, font=\scriptsize] {definito in L3} (Pd);
+\draw[sig] (Pd) -- (Cd); \draw[sig] (Cd) -- node[right, font=\scriptsize] {L4} (eq);
+\draw[sig] (eq) -- node[below, font=\scriptsize] {L4} (code);
+\draw[sig] (Ps) -- (Cs);
+\draw[sig, dashed, very thick] (Cs) -| node[pos=0.25, above, font=\scriptsize] {scorciatoia Eulero/Tustin/poli-zeri (L3)} (Cd);
+\end{tikzpicture}
+\caption{La catena della prima parte del corso. In grassetto i passaggi trattati in questa
+lezione: la scorciatoia (progettare $C(s)$ in continuo e tradurlo in discreto) e la definizione
+dell'equivalente discreto $P_d(z)$.}
+\label{fig:catena}
+\end{figure}
+ 
+Questa lezione ha due parti.
+\begin{enumerate}
+  \item \emph{La scorciatoia} (Sezioni~\ref{sec:semplificato}--\ref{sec:pz}). Si progetta $C(s)$
+        con i metodi di Automatica e lo si traduce in $C_d(z)$ con Eulero, Tustin o la
+        corrispondenza poli-zeri. Il prof la presenta come ripasso: è veloce, ma nel corso non
+        verrà usata come metodo di progetto.
+  \item \emph{Il cambio di rotta} (Sezioni~\ref{sec:dte}--\ref{sec:diretto}). Invece di
+        approssimare il controllore, ci si mette dentro il computer e ci si chiede quali numeri
+        tornano indietro quando si mandano numeri alla macchina. La risposta è $P_d(z)$. Serve
+        perché i metodi di progetto basati sul modello invertono il processo, e il computer deve
+        invertire il processo che vede lui.
+\end{enumerate}
+ 
+Le parti successive del corso, secondo la mappa della Lezione 2, sono l'identificazione dei
+parametri (con il Laboratorio 1), i modelli in variabili di stato con stima dello stato e dei
+disturbi (con il Laboratorio 2) e il controllo del moto ad alte prestazioni con feedforward
+(con il Laboratorio 3).
+\end{supporto}
+ 
+% =====================================================================
+\section{Avvisi iniziali e contesto}
+ 
+All'inizio della lezione il prof dà due avvisi.
+ 
+\paragraph{Career day.} Il prof presenta alcune aziende presenti al career day (aziende di
+elettronica, di azionamenti elettrici e di robotica; i nomi nella trascrizione non sono
+riconoscibili e quindi non li riporto). Consiglia di:
+\begin{itemize}
+  \item prenotare sul portale i colloqui, fino a un massimo di quattro;
+  \item portare comunque 10--15 CV, da lasciare anche alle aziende per cui non si ha uno slot, o
+        da presentare tra un colloquio e l'altro.
+\end{itemize}
+ 
+\begin{notafonti}
+Nella trascrizione seguono alcune frasi non ricostruibili (``only four groups'', ``a motor in my
+office''). Non compaiono negli appunti del prof e le ometto.
+\end{notafonti}
+ 
+\paragraph{Ripasso.} Il prof chiede chi ha già visto, nel corso di Automatica a Padova, la
+discretizzazione dei sistemi (Eulero, Tustin, approssimazione rettangolare). Siccome non tutti
+la conoscono, annuncia un ripasso: chi la sa già lo usa per rinfrescare la memoria.
+ 
+% =====================================================================
+\section{La mappa della prima parte del corso}
+ 
+Il prof apre gli appunti con lo schema in Figura~\ref{fig:mappa}. È la sequenza degli argomenti
+della prima parte del corso (``1st part''). La lezione si colloca su ``Segnali a tempo
+discreto'', segnato in rosso. Il blocco ``Sistema equivalente a tempo discreto'' è marcato
+con \textcircled{\scriptsize A} perché è il punto d'arrivo della lezione (Sezione~\ref{sec:dte}).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=6mm and 8mm, every node/.style={font=\small},
+  box/.style={draw, rectangle, minimum width=30mm, minimum height=11mm, align=center, text width=28mm}]
+\node[box] (intro) {Introduzione};
+\node[box, right=of intro] (dcs) {Sistemi di controllo digitale};
+\node[box, right=of dcs, very thick] (sig) {Segnali a tempo discreto (S\&S)\\ \textit{(oggi)}};
+\node[box, below=of sig] (sds) {Sistemi a dati campionati};
+\node[box, left=of sds] (dte) {Sistema equivalente a tempo discreto \textcircled{\scriptsize A}};
+\node[box, left=of dte] (pz) {Poli e zeri dei sistemi campionati};
+\node[box, below=of pz] (sel) {Scelta del periodo di campionamento};
+\node[box, right=of sel] (lim) {Limiti di prestazione dovuti all'attuatore};
+\draw[sig] (intro) -- (dcs); \draw[sig] (dcs) -- (sig); \draw[sig] (sig) -- (sds);
+\draw[sig] (sds) -- (dte); \draw[sig] (dte) -- (pz); \draw[sig] (pz) -- (sel);
+\draw[sig] (sel) -- (lim);
+\draw[sig] ($(sel.south)+(0,-8mm)$) -- (sel.south);
+\node[draw, ellipse, right=10mm of lim] {1ª parte};
+\end{tikzpicture}
+\caption{Mappa della prima parte del corso disegnata dal prof. Il blocco in grassetto è
+l'argomento in corso. La freccia che entra dal basso in ``Scelta del periodo di
+campionamento'' è nel disegno originale, ma il prof non dice da dove arriva.}
+\label{fig:mappa}
+\end{figure}
+ 
+\begin{notafonti}
+La sigla ``S\&S'' sotto ``Segnali a tempo discreto'' indica, con ogni probabilità, il corso di
+Segnali e Sistemi. Nei tuoi appunti hai scritto ``(Sistemi Segnali)''. La disposizione dei
+blocchi in Figura~\ref{fig:mappa} segue il disegno; il significato della freccia dal basso è
+dedotto come ``ingresso esterno'' e non è spiegato a lezione.
+\end{notafonti}
+ 
+% =====================================================================
+\section{L'approccio semplificato al progetto del controllore digitale}
+\label{sec:semplificato}
+ 
+\subsection{Il problema}
+ 
+Vogliamo un controllore a tempo discreto (discrete-time, DT) da implementare su un sistema di
+controllo basato su computer (computer-based control system). Un computer non può
+``eseguire'' una funzione di trasferimento continua: legge numeri a istanti regolari, calcola e
+scrive numeri a istanti regolari.
+ 
+L'approccio semplificato (simplified approach) ha due passi:
+\begin{enumerate}
+  \item progettare un controllore a tempo continuo (continuous-time, CT) $C(s)$, a partire dalle
+        specifiche e dalla funzione di trasferimento del processo $P(s)$;
+  \item approssimare $C(s)$ con un sistema discreto, cioè un sistema che produce dati a ritmo
+        regolare e che imita il comportamento di $C(s)$.
+\end{enumerate}
+ 
+\subsection{Richiamo: trasformata di Laplace e funzione di trasferimento}
+ 
+\begin{supporto}
+Questo richiamo non è stato svolto a lezione: il prof lo dà per noto.
+ 
+La trasformata di Laplace di un segnale causale $f(t)$ (cioè nullo per $t<0$) è
+\begin{equation}
+  F(s) = \Lap[f(t)] = \int_0^{\infty} f(t)\,\e^{-st}\,dt, \qquad s\in\mathbb{C}.
+\end{equation}
+Trasforma equazioni differenziali lineari in equazioni algebriche in $s$. Le proprietà che servono
+oggi sono tre.
+ 
+\emph{Derivata.} Con condizioni iniziali nulle, $\Lap[\dot f(t)] = sF(s)$: derivare nel tempo
+equivale a moltiplicare per $s$.
+ 
+\emph{Integrale.} Se $i(t)=\int_0^t f(\tau)\,d\tau$, allora $\Lap[i(t)] = \frac{1}{s}F(s)$:
+integrare equivale a dividere per $s$. Per questo $1/s$ si chiama \emph{integratore}.
+ 
+\emph{Esponenziale.} Per $f(t)=\e^{pt}\delta_{-1}(t)$:
+\begin{equation}
+  \Lap[\e^{pt}] = \int_0^{\infty}\e^{pt}\e^{-st}\,dt = \int_0^{\infty}\e^{-(s-p)t}\,dt
+  = \left[\frac{-\e^{-(s-p)t}}{s-p}\right]_0^{\infty} = \frac{1}{s-p},
+\end{equation}
+valida per $\mathrm{Re}[s]>\mathrm{Re}[p]$, così che l'esponenziale va a zero all'infinito.
+Quindi $\Lap^{-1}\!\left[\frac{1}{s-p}\right] = \e^{pt}\delta_{-1}(t)$. Se $p<0$ è un esponenziale
+che decade, se $p>0$ esplode.
+ 
+La \emph{funzione di trasferimento} $G(s)=Y(s)/U(s)$ di un sistema lineare tempo-invariante è il
+rapporto tra la trasformata dell'uscita e quella dell'ingresso, con condizioni iniziali nulle.
+Coincide con la trasformata di Laplace della risposta all'impulso. Le radici del numeratore sono
+gli \emph{zeri}, quelle del denominatore i \emph{poli}.
+\end{supporto}
+ 
+\subsection{Dall'anello continuo all'anello digitale}
+ 
+Il punto di partenza è l'anello di controllo a tempo continuo in retroazione negativa
+(Figura~\ref{fig:anelli}, in alto). Tra $C(s)$ e $P(s)$ il prof disegna un \emph{taglio}
+(linea ondulata): da quel punto $P(s)$ riceve il comando $u(t)$ e restituisce la misura $y(t)$.
+ 
+Se poniamo il riferimento $r=0$, il percorso del segnale da $y$ a $u$ attraversa solo il nodo
+sommatore (con segno $-$) e $C(s)$. Quindi
+\begin{equation}
+  \frac{U(s)}{Y(s)} = -C(s).
+  \label{eq:UY}
+\end{equation}
+Questo è ciò che il processo ``si aspetta'' di vedere dall'altra parte del taglio.
+ 
+Nell'anello digitale (Figura~\ref{fig:anelli}, in basso) il controllore è realizzato da un
+calcolatore (CALC):
+\begin{itemize}
+  \item il riferimento è in forma digitale;
+  \item il calcolatore genera un comando numerico $u_d(k)$;
+  \item un convertitore digitale-analogico (digital-to-analog converter, D/A) lo trasforma in un
+        segnale a tempo continuo $\tilde u(t)$, applicato al processo;
+  \item un convertitore analogico-digitale (analog-to-digital converter, A/D) legge l'uscita
+        $y(t)$ del processo.
+\end{itemize}
+Per semplicità il prof trascura i trasduttori (sensori e attuatori), che si possono pensare
+inclusi in $P(s)$.
+ 
+L'obiettivo è che, a parità di misura $y(t)$, si abbia $\tilde u(t)\approx u(t)$: dal lato del
+taglio, $P(s)$ deve vedere una macchina che replica il comportamento di $C(s)$.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm, every node/.style={font=\small}]
+% anello continuo
+\node (r1) {$r$};
+\node[sum, right=6mm of r1] (s1) {};
+\node[block, right=of s1] (C) {$C(s)$};
+\node[block, right=16mm of C] (P) {$P(s)$};
+\coordinate[right=10mm of P] (o1);
+\draw[sig] (r1) -- node[pos=0.8, above] {$+$} (s1);
+\draw[sig] (s1) -- (C);
+\draw[sig] (C) -- node[above, pos=0.3] {$u(t)$} (P);
+\draw[sig] (P) -- (o1) node[right] {$y(t)$};
+\draw[sig] ($(P.east)+(5mm,0)$) -- ++(0,-10mm) -| node[pos=0.95, left] {$-$} (s1);
+\draw[cut, blue] ($(C.east)!0.72!(P.west)+(0,9mm)$) -- ++(0,-22mm);
+% anello digitale
+\node[below=26mm of r1] (r2) {$r(k)=0$};
+\node[sum, right=6mm of r2] (s2) {};
+\node[block, right=of s2] (calc) {CALC};
+\node[block, right=12mm of calc] (DA) {D/A};
+\node[block, right=16mm of DA] (P2) {$P(s)$};
+\coordinate[right=10mm of P2] (o2);
+\node[block, below=8mm of DA] (AD) {A/D};
+\draw[sig] (r2) -- node[pos=0.8, above] {$+$} (s2);
+\draw[sig] (s2) -- (calc);
+\draw[sig] (calc) -- node[above] {$u_d(k)$} (DA);
+\draw[sig] (DA) -- node[above, pos=0.3] {$\tilde u(t)$} (P2);
+\draw[sig] (P2) -- (o2) node[right] {$y(t)$};
+\draw[sig] ($(P2.east)+(5mm,0)$) |- (AD);
+\draw[sig] (AD) -| node[pos=0.95, left] {$-$} (s2);
+\draw[cut, blue] ($(DA.east)!0.72!(P2.west)+(0,9mm)$) -- ++(0,-28mm);
+\draw[-{Stealth[length=3mm]}, very thick, blue] ($(C.east)!0.72!(P.west)+(0,-15mm)$) -- ++(0,-7mm);
+\end{tikzpicture}
+\caption{In alto: anello di controllo a tempo continuo, con il taglio (linea ondulata) tra
+controllore e processo. In basso: lo stesso anello con il controllore realizzato da un
+calcolatore, interfacciato al processo tramite D/A e A/D. Il prof considera $r(k)=0$ per
+confrontare il percorso $y\to u$ nei due casi.}
+\label{fig:anelli}
+\end{figure}
+ 
+\subsection{Il percorso del segnale nel caso discreto}
+ 
+Seguiamo il segnale da $y(t)$ a $\tilde u(t)$ nel caso discreto (Figura~\ref{fig:catena}).
+ 
+\begin{enumerate}
+  \item L'A/D legge il segnale in istanti precisi, gli \emph{istanti di campionamento}
+        (sampling instants), multipli interi del periodo $\Ts$:
+        \begin{equation}
+          y_d(k) = y(k\Ts), \qquad k=0,1,2,\dots
+        \end{equation}
+        Il risultato è una \emph{sequenza} di numeri, non più una funzione continua.
+  \item La sequenza entra nel controllore discreto $C_d(z)$, che produce un'altra sequenza
+        $u_d(k)$.
+  \item Il D/A interpola i campioni \emph{mantenendo} ciascun valore per tutto il periodo di
+        campionamento. Questo comportamento si modella con la \emph{tenuta di ordine zero}
+        (zero-order hold, ZOH), indicata con $H_0$. L'uscita è un segnale a gradini.
+\end{enumerate}
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=12mm, every node/.style={font=\small}]
+\node (y) {$y(t)$};
+\coordinate[right=10mm of y] (sw1);
+\coordinate[right=6mm of sw1] (sw2);
+\node[block, right=14mm of sw2] (Cd) {$C_d(z)$};
+\node[block, right=16mm of Cd] (H0) {$H_0$};
+\node[right=10mm of H0] (u) {$\tilde u(t)$};
+\draw (y) -- (sw1);
+\draw[thick] (sw1) -- ++(5mm,3mm);
+\node[below=1mm of sw1, xshift=3mm] {$\Ts$};
+\draw[sig] (sw2) -- node[above] {$y_d(k)$} (Cd);
+\draw[sig] (Cd) -- node[above] {$u_d(k)$} (H0);
+\draw[sig] (H0) -- (u);
+\end{tikzpicture}
+\caption{Catena discreta che sostituisce $C(s)$: campionatore di periodo $\Ts$ (A/D),
+controllore discreto $C_d(z)$ e tenuta di ordine zero $H_0$ (D/A).}
+\label{fig:catena}
+\end{figure}
+ 
+Il segnale a gradini \emph{non} è il segnale continuo che produrrebbe $C(s)$. Il prof lo mostra
+disegnando le due uscite e marcandole come diverse ($\otimes$): la
+Figura~\ref{fig:zoh} riproduce il confronto. Il segnale a gradini al più approssima quello
+continuo.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_it/zoh.pdf}
+\caption{Uscita continua di $C(s)$ (linea continua rossa) e uscita a gradini della catena di
+Figura~\ref{fig:catena} (linea tratteggiata blu, campioni con cerchi). Ricostruzione: il prof
+disegna solo l'andamento qualitativo, i segnali specifici sono stati scelti per illustrare
+l'idea.}
+\label{fig:zoh}
+\end{figure}
+ 
+\subsection{La trasformata Z (spiegazione da zero)}
+\label{sec:zeta}
+ 
+Per definire $C_d(z)$ il prof usa la trasformata Z (``I hope you know, otherwise you have to
+study''). Dato che non la conosci, la introduco da zero.
+ 
+\begin{supporto}
+La trasformata Z svolge per le sequenze lo stesso ruolo della trasformata di Laplace per i
+segnali continui: trasforma le equazioni alle differenze in equazioni algebriche.
+ 
+\begin{definizione}[Trasformata Z]
+Data una sequenza causale $x(k)$, $k=0,1,2,\dots$ (nulla per $k<0$), la sua trasformata Z
+(Z-transform) è la funzione della variabile complessa $z$
+\begin{equation}
+  X(z) = \Zt[x(k)] = \sum_{k=0}^{\infty} x(k)\,z^{-k} = x(0) + x(1)z^{-1} + x(2)z^{-2} + \cdots
+  \label{eq:defZ}
+\end{equation}
+\end{definizione}
+ 
+Il modo più semplice di leggerla: $z^{-k}$ è un'``etichetta'' che dice ``questo valore arriva al
+campione $k$''. Per esempio, la sequenza $x=\{3,\,1,\,4,\,0,\,0,\dots\}$ ha
+$X(z)=3+z^{-1}+4z^{-2}$.
+ 
+\emph{Linearità.} $\Zt[a\,x(k)+b\,w(k)] = a\,X(z)+b\,W(z)$, perché la somma in \eqref{eq:defZ}
+è lineare.
+ 
+\emph{Proprietà di ritardo.} Sia $w(k)=x(k-1)$ la sequenza ritardata di un passo, con $x(-1)=0$.
+Allora
+\begin{equation}
+  \Zt[x(k-1)] = \sum_{k=0}^{\infty} x(k-1)\,z^{-k}
+  \;\overset{m=k-1}{=}\; \sum_{m=-1}^{\infty} x(m)\,z^{-(m+1)}
+  = z^{-1}\sum_{m=0}^{\infty} x(m)\,z^{-m} = z^{-1}X(z).
+\end{equation}
+Il termine con $m=-1$ sparisce perché $x(-1)=0$. Ripetendo $n$ volte,
+$\Zt[x(k-n)] = z^{-n}X(z)$: \textbf{moltiplicare per $z^{-n}$ significa ritardare di $n$
+campioni}. È la proprietà più usata della lezione.
+ 
+\emph{Funzione di trasferimento discreta.} Per un sistema discreto lineare tempo-invariante, con
+condizioni iniziali nulle, il rapporto $G(z)=Y(z)/U(z)$ non dipende dall'ingresso: è la funzione
+di trasferimento discreta. Coincide con la trasformata Z della risposta del sistema all'impulso
+di Kronecker $\delta(k)$ (vedi Sezione~\ref{sec:dte}).
+ 
+\emph{Analogia con Laplace.} $s$ è legato a ``derivare'', $z^{-1}$ a ``ritardare di un passo''.
+\end{supporto}
+ 
+\begin{definizione}[Controllore discreto]
+Il controllore discreto è descritto dalla sua funzione di trasferimento in $z$, rapporto tra la
+trasformata Z dell'uscita e quella dell'ingresso:
+\begin{equation}
+  C_d(z) = \frac{\Zt[u_d(k)]}{\Zt[y_d(k)]} = \frac{U_d(z)}{Y_d(z)}.
+  \label{eq:Cd}
+\end{equation}
+\end{definizione}
+ 
+La domanda della lezione diventa: \emph{qual è il modo più semplice di approssimare $C(s)$ con
+un sistema a tempo discreto $C_d(z)$?}
+ 
+% =====================================================================
+\section{Approssimazione dell'integrale: Eulero all'indietro}
+\label{sec:eulero}
+ 
+Il prof usa due metodi molto semplici, entrambi basati sull'approssimazione della funzione
+integrale (integral function):
+\begin{itemize}
+  \item il metodo di \textbf{Eulero}, nella versione \textbf{all'indietro} (backward Euler);
+  \item il metodo di \textbf{Tustin}, detto anche \textbf{trapezoidale} (trapezoidal).
+\end{itemize}
+L'idea: se sappiamo approssimare in discreto l'integratore $1/s$, sappiamo approssimare
+qualunque $C(s)$, perché $C(s)$ è costruita con potenze di $s$.
+ 
+\subsection{L'integrale come area}
+ 
+Consideriamo un segnale causale $f(\tau)$, nullo per $\tau<0$. Per un istante fissato $t^*$
+l'integrale
+\begin{equation}
+  i(t^*) = \int_0^{t^*} f(\tau)\,d\tau = A
+\end{equation}
+è l'area $A$ compresa tra la curva e l'asse orizzontale (Figura~\ref{fig:area}). Questo è il
+caso continuo.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/area.pdf}
+\caption{L'integrale di $f(\tau)$ da $0$ a $t^*$ è l'area tratteggiata $A$ sotto la curva.}
+\label{fig:area}
+\end{figure}
+ 
+Supponiamo ora di \emph{campionare} il segnale: conosciamo solo i valori $f(0), f(\Ts),
+f(2\Ts),\dots$ Vogliamo ancora ottenere l'area $A$, ma partendo dai soli campioni.
+ 
+\subsection{L'area con i rettangoli}
+ 
+Il metodo di Eulero all'indietro scompone l'area in rettangolini:
+\begin{itemize}
+  \item un lato è lungo $\Ts$;
+  \item l'altezza è il valore del campione \emph{di destra} dell'intervallo, cioè il rettangolo
+        ha il ``tetto piatto'' alla quota del campione destro.
+\end{itemize}
+ 
+\begin{esempio}[Il caso disegnato dal prof: $t^*=8\Ts$]
+Con $t^*=8\Ts$ ci sono otto intervalli. L'intervallo $j$-esimo, $[(j-1)\Ts, j\Ts]$, contribuisce
+con un rettangolo di base $\Ts$ e altezza $f(j\Ts)$. Quindi
+\begin{equation}
+  A^* = \sum_{j=1}^{8} f(j\Ts)\,\Ts \;\approx\; \int_0^{t^*} f(\tau)\,d\tau = A.
+\end{equation}
+Il campione $f(0)$ non compare: il primo rettangolo usa $f(\Ts)$.
+\end{esempio}
+ 
+\paragraph{Digressione: Eulero in avanti.} Solo a voce, il prof cita anche il metodo di Eulero in
+avanti (forward Euler). Usa un insieme diverso di rettangoli: l'altezza è quella del campione
+\emph{di sinistra}, quindi $\sum_{j=1}^{8} f((j-1)\Ts)\,\Ts$. Se il periodo $\Ts$ è molto
+piccolo, le due aree sono vicine tra loro, ma nessuna delle due coincide esattamente con $A$.
+Nel seguito il prof usa solo Eulero all'indietro. I due metodi sono confrontati in
+Figura~\ref{fig:euler}.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/euler.pdf}
+\caption{Sinistra: Eulero all'indietro, altezza del rettangolo pari al campione destro (disegno
+del prof). Destra: Eulero in avanti, altezza pari al campione sinistro (citato solo a voce;
+pannello aggiunto per confronto). La curva rossa è $f(\tau)$, i cerchi blu sono i campioni.}
+\label{fig:euler}
+\end{figure}
+ 
+\subsection{Dal caso particolare al caso generale}
+ 
+Nel continuo vale (proprietà dell'integrale di Laplace)
+\begin{equation}
+  i(t) = \int_0^t f(\tau)\,d\tau \;\overset{\Lap}{\Longrightarrow}\; I(s) = \frac{1}{s}\,F(s),
+  \qquad I(s)=\Lap[i(t)],\quad F(s)=\Lap[f(t)].
+  \label{eq:intLap}
+\end{equation}
+Moltiplicando la trasformata di un segnale per $1/s$ si ottiene la trasformata del suo integrale.
+ 
+Passiamo al discreto. Fermiamo l'integrale al campione $k$, cioè a $t=k\Ts$. Generalizzando il
+caso $t^*=8\Ts$:
+\begin{equation}
+  i(k\Ts) = \sum_{j=1}^{k} f(j\Ts)\,\Ts.
+\end{equation}
+Il prof nota che la somma si può spezzare separando l'ultimo termine:
+\begin{equation}
+  i(k\Ts) = \underbrace{\sum_{j=1}^{k-1} f(j\Ts)\,\Ts}_{=\, i[(k-1)\Ts]} + f(k\Ts)\,\Ts
+  = i[(k-1)\Ts] + f(k\Ts)\,\Ts.
+  \label{eq:ricEul}
+\end{equation}
+La prima somma è proprio l'integrale al passo precedente. La \eqref{eq:ricEul} è la
+\textbf{forma ricorsiva} (recursive form) dell'integrale.
+ 
+\begin{oprof}
+La forma ricorsiva ``ricicla'' il valore precedente e aggiunge solo l'ultimo campione. Non serve
+ricordare tutti i campioni passati: ``the integral remembers for me''. Quando arriva un nuovo
+campione, lo si moltiplica per $\Ts$ e lo si somma.
+\end{oprof}
+ 
+\begin{altreparole}
+È come un salvadanaio: non serve ricordare tutte le monete inserite, basta sapere quanto c'è
+dentro e aggiungere la moneta nuova. Per un computer è ideale: una sola variabile in memoria e
+una somma per ogni passo.
+\end{altreparole}
+ 
+\subsection{Trasformata Z della forma ricorsiva}
+ 
+Applichiamo la trasformata Z a entrambi i membri di \eqref{eq:ricEul}, scrivendo per brevità
+$i(k)$ al posto di $i(k\Ts)$ e $f(k)$ al posto di $f(k\Ts)$.
+\begin{itemize}
+  \item A sinistra: $\Zt[i(k)] = I(z)$.
+  \item Il primo termine a destra è la sequenza $i$ ritardata di un passo. Per la proprietà di
+        ritardo (Sezione~\ref{sec:zeta}): $\Zt[i(k-1)] = z^{-1}I(z)$.
+  \item Il secondo termine: $\Zt[f(k)\,\Ts] = \Ts\,F(z)$, perché $\Ts$ è una costante.
+\end{itemize}
+Quindi
+\begin{align}
+  I(z) &= z^{-1}I(z) + F(z)\,\Ts \\
+  I(z) - z^{-1}I(z) &= F(z)\,\Ts \\
+  I(z)\left[1-z^{-1}\right] &= F(z)\,\Ts \\
+  I(z) &= F(z)\cdot\frac{\Ts}{1-z^{-1}}. \label{eq:intEul}
+\end{align}
+Abbiamo trovato una funzione di trasferimento discreta tra la trasformata del segnale e quella
+del suo integrale \emph{approssimato con Eulero all'indietro}.
+ 
+\subsection{La sostituzione di Eulero all'indietro}
+ 
+Confrontiamo \eqref{eq:intEul} con \eqref{eq:intLap}. In continuo l'integratore è $1/s$, in
+discreto (approssimato) è $\Ts/(1-z^{-1})$. Quindi
+\begin{equation}
+  \frac{\Ts}{1-z^{-1}} \;\longleftrightarrow\; \frac{1}{s}
+  \qquad\Longrightarrow\qquad
+  s \;\longleftrightarrow\; \frac{1-z^{-1}}{\Ts}.
+\end{equation}
+La seconda relazione si ottiene invertendo entrambi i membri della prima. Ne segue la regola
+pratica.
+ 
+\begin{teorema}[Discretizzazione con Eulero all'indietro]
+Dato un controllore continuo $C(s)$, un'approssimazione discreta è
+\begin{equation}
+  C_d(z) = C(s)\Big|_{s=\frac{1-z^{-1}}{\Ts}}.
+  \label{eq:subEul}
+\end{equation}
+Si sostituisce $s$ (e ogni sua potenza) con $(1-z^{-1})/\Ts$.
+\end{teorema}
+ 
+\paragraph{Lettura come derivata.} $s$ corrisponde alla derivata nel tempo. Applichiamo
+l'operatore $(1-z^{-1})/\Ts$ a un segnale $Y(z)$ e antitrasformiamo, usando la proprietà di
+ritardo ($z^{-1}Y(z)\to y(k-1)$):
+\begin{equation}
+  \frac{1-z^{-1}}{\Ts}\,Y(z) = \frac{Y(z)-z^{-1}Y(z)}{\Ts}
+  \;\overset{\Zt^{-1}}{\Longrightarrow}\; \frac{y(k)-y(k-1)}{\Ts}.
+\end{equation}
+La derivata vera è il limite del rapporto incrementale:
+\begin{equation}
+  \frac{d}{dt}\,y(t) = \lim_{\Delta\to 0}\frac{y(t+\Delta)-y(t)}{\Delta}.
+\end{equation}
+La sostituzione di Eulero calcola lo stesso rapporto incrementale su un passo \emph{finito}
+$\Ts$ invece che infinitesimo. Per questo è ragionevole: ``$(1-z^{-1})/\Ts$ è la derivata''. In
+pratica si sostituisce ogni moltiplicazione per $s$ con una moltiplicazione per
+$(1-z^{-1})/\Ts$.
+ 
+\begin{altreparole}
+Esempio numerico (spiegazione di supporto). Integriamo la rampa $f(t)=t$ fino a $t=2$ con
+$\Ts=0{,}5$, cioè $k=4$. L'area esatta è $t^2/2=2$. Eulero all'indietro somma le altezze destre:
+$\Ts\,(0{,}5+1+1{,}5+2)=0{,}5\cdot 5=2{,}5$. Eulero in avanti somma le altezze sinistre:
+$0{,}5\,(0+0{,}5+1+1{,}5)=1{,}5$. Il primo sovrastima e il secondo sottostima, perché la rampa
+cresce. Riducendo $\Ts$ l'errore si riduce: con $\Ts=0{,}1$ Eulero all'indietro dà $2{,}1$.
+\end{altreparole}
+ 
+\begin{oprof}
+Il prof si scusa per il tempo dedicato al ripasso. Precisa che in questo corso \emph{non} si
+userà questo approccio. Tuttavia a un ingegnere magistrale può essere chiesta una soluzione
+semplice e veloce, e questa lo è.
+\end{oprof}
+ 
+% =====================================================================
+\section{Approssimazione di Tustin (trapezoidale)}
+\label{sec:tustin}
+ 
+\subsection{L'area con i trapezi}
+ 
+Il segnale continuo e i campioni sono gli stessi. Cambia solo il modo di sommare le aree:
+invece dei rettangoli si usano \textbf{trapezi}. Si uniscono due campioni consecutivi con un
+segmento retto (Figura~\ref{fig:tustin}). Il risultato è molto più accurato, a patto che il
+segnale non vari troppo all'interno di un periodo di campionamento.
+ 
+\begin{notafonti}
+La condizione di validità è detta a voce in modo poco comprensibile (``provided that the local
+sigma is not that high compared to\dots''). Non compare negli appunti del prof. La riporto nella
+forma ``il segnale non varia troppo entro un periodo $\Ts$'', che è la condizione sotto cui un
+segmento approssima bene la curva.
+\end{notafonti}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{fig_it/tustin.pdf}
+\caption{Metodo di Tustin: l'area sotto $f(\tau)$ (curva rossa) è approssimata con trapezi
+$A_1, A_2,\dots$ che uniscono campioni consecutivi (quadrati blu), fino a $8\Ts=t^*$.}
+\label{fig:tustin}
+\end{figure}
+ 
+\subsection{L'area di un trapezio}
+ 
+Il trapezio $j$-esimo ha altezza $\Ts$ (in orizzontale) e due basi (in verticale) $f(j-1)$ e
+$f(j)$. L'area di un trapezio è la semisomma delle basi per l'altezza:
+\begin{equation}
+  A_j = \frac{f(j)+f(j-1)}{2}\,\Ts.
+\end{equation}
+Per esempio $A_1$ ha basi $f(0)$ e $f(1)$. Nel caso $t^*=8\Ts$:
+\begin{equation}
+  \int_0^{t^*} f(\tau)\,d\tau \;\approx\; \sum_{j=1}^{8} A_j
+  = \sum_{j=1}^{8}\frac{f(j)+f(j-1)}{2}\,\Ts.
+\end{equation}
+ 
+\begin{notafonti}
+Nei tuoi appunti la somma parte da $j=0$. Negli appunti del prof parte da $j=1$. Seguo il prof:
+con $j=0$ comparirebbe $f(-1)$, che non esiste (il segnale è causale).
+\end{notafonti}
+ 
+\subsection{Forma ricorsiva e trasformata Z}
+ 
+In generale, fermando l'integrale al campione $k$:
+\begin{equation}
+  i(k\Ts) = \sum_{j=1}^{k}\frac{f(j)+f(j-1)}{2}\,\Ts
+  = i[(k-1)\Ts] + \frac{f(k)+f(k-1)}{2}\,\Ts.
+  \label{eq:ricTus}
+\end{equation}
+Il passaggio è lo stesso di Eulero: l'area fino a $k-1$ (per esempio fino al settimo campione) più
+l'ultimo trapezio. È di nuovo una forma ricorsiva.
+ 
+\begin{oprof}
+Questo integratore è un sistema \emph{dinamico}: l'uscita dipende dal passato e non solo
+dall'ingresso attuale. La ``storia'' è contenuta in $i[(k-1)\Ts]$.
+\end{oprof}
+ 
+Applichiamo la trasformata Z a \eqref{eq:ricTus}:
+\begin{itemize}
+  \item $\Zt[i(k)]=I(z)$ e $\Zt[i(k-1)]=z^{-1}I(z)$;
+  \item $\Zt[f(k)]=F(z)$ e, per la proprietà di ritardo, $\Zt[f(k-1)]=z^{-1}F(z)$.
+\end{itemize}
+Quindi
+\begin{align}
+  I(z) &= z^{-1}I(z) + \frac{F(z)+z^{-1}F(z)}{2}\,\Ts
+        = z^{-1}I(z) + \frac{1+z^{-1}}{2}\,F(z)\,\Ts \\
+  I(z)\left[1-z^{-1}\right] &= \frac{1+z^{-1}}{2}\,\Ts\,F(z) \\
+  I(z) &= \frac{1+z^{-1}}{1-z^{-1}}\cdot\frac{\Ts}{2}\,F(z). \label{eq:intTus}
+\end{align}
+Questo è l'integratore discreto quando al sistema si applica un segnale discreto di trasformata
+$F(z)$.
+ 
+\subsection{La sostituzione di Tustin}
+ 
+Confrontando \eqref{eq:intTus} con $I(s)=\frac1s F(s)$:
+\begin{equation}
+  \frac{1}{s} \;\approx\; \frac{1+z^{-1}}{1-z^{-1}}\cdot\frac{\Ts}{2}
+  \qquad\Longrightarrow\qquad
+  s \;\approx\; \frac{1-z^{-1}}{1+z^{-1}}\cdot\frac{2}{\Ts}.
+\end{equation}
+ 
+\begin{teorema}[Discretizzazione con Tustin]
+\begin{equation}
+  C_d(z) = C(s)\Big|_{s=\frac{1-z^{-1}}{1+z^{-1}}\cdot\frac{2}{\Ts}}.
+  \label{eq:subTus}
+\end{equation}
+\end{teorema}
+ 
+\begin{oprof}
+Per ricordare dove va $1-z^{-1}$: ``remember the derivative is one minus''. Il fattore
+$(1-z^{-1})$, che è la derivata (come in Eulero), sta al \emph{numeratore} della sostituzione di
+$s$, perché $s$ è una derivata.
+\end{oprof}
+ 
+\subsection{Esempio: una rete correttrice}
+ 
+Prima dell'esempio serve un richiamo, perché il prof lo dà per noto.
+ 
+\begin{supporto}
+\emph{Diagrammi di Bode.} Per un sistema stabile $G(s)$, l'ingresso $\sin(\omega t)$ produce a
+regime un'uscita sinusoidale alla stessa frequenza, amplificata di $|G(\jj\omega)|$ e sfasata di
+$\angle G(\jj\omega)$. I diagrammi di Bode rappresentano modulo (in decibel,
+$20\log_{10}|G(\jj\omega)|$) e fase in funzione di $\omega$ su scala logaritmica: questa è la
+\emph{risposta in frequenza} (frequency response).
+ 
+\emph{Margine di fase.} Sia $L(s)=C(s)P(s)$ la funzione d'anello e $\omega_c$ la pulsazione di
+attraversamento (crossover), dove $|L(\jj\omega_c)|=1$ (0 dB). Il margine di fase (phase margin)
+è $\varphi_m = 180^\circ + \angle L(\jj\omega_c)$. Indica quanta fase in più si può perdere prima
+che l'anello chiuso diventi instabile: più è grande, più la risposta è smorzata.
+ 
+\emph{Reti correttrici.} La rete $C(s)=k\,\frac{s-z_c}{s-p_c}$ con $z_c<0$ e $p_c<0$ ha uno zero e
+un polo reali stabili. Se lo zero è più vicino all'origine del polo ($|z_c|<|p_c|$) la rete è
+\emph{anticipatrice} (lead): aggiunge fase positiva tra $|z_c|$ e $|p_c|$ e serve ad aumentare il
+margine di fase. Se è il contrario ($|z_c|>|p_c|$) è \emph{ritardatrice} (lag): aumenta il
+guadagno alle basse frequenze a scapito di un po' di fase.
+\end{supporto}
+ 
+Il prof chiama la rete ``phase shaping network'', cioè rete che modella la fase (nel seguito
+\emph{rete correttrice}). Applichiamo \eqref{eq:subTus}:
+\begin{equation}
+  C(s) = k\,\frac{s-z_c}{s-p_c}\;\Bigg|_{s=\frac{1-z^{-1}}{1+z^{-1}}\cdot\frac{2}{\Ts}}
+  = k\;\frac{\dfrac{1-z^{-1}}{1+z^{-1}}\cdot\dfrac{2}{\Ts}-z_c}
+            {\dfrac{1-z^{-1}}{1+z^{-1}}\cdot\dfrac{2}{\Ts}-p_c}.
+  \label{eq:reteTus}
+\end{equation}
+Il prof si ferma qui: il risultato è una funzione di trasferimento a tempo discreto.
+ 
+\begin{supporto}
+Semplificazione non svolta a lezione. Moltiplicando numeratore e denominatore di
+\eqref{eq:reteTus} per $(1+z^{-1})\Ts$:
+\begin{equation}
+  C_d(z) = k\,\frac{2(1-z^{-1}) - z_c\Ts(1+z^{-1})}{2(1-z^{-1}) - p_c\Ts(1+z^{-1})}
+         = k\,\frac{(2-z_c\Ts) - (2+z_c\Ts)\,z^{-1}}{(2-p_c\Ts) - (2+p_c\Ts)\,z^{-1}}.
+\end{equation}
+È un rapporto di polinomi in $z^{-1}$ dello stesso grado di $C(s)$.
+\end{supporto}
+ 
+\begin{notafonti}
+Negli appunti del prof la $C(s)$ è scritta con un segno corretto a mano al numeratore, mentre il
+risultato riporta ``$-z_c$'' e ``$-p_c$''. Nella trascrizione si sente ``$s+z_c$'' e ``$s+p_c$''.
+Seguo il risultato scritto dal prof, coerente con i tuoi appunti: $k(s-z_c)/(s-p_c)$. Con questa
+convenzione $z_c$ e $p_c$ sono direttamente lo zero e il polo.
+\end{notafonti}
+ 
+\paragraph{Dalla funzione di trasferimento all'algoritmo.} Il procedimento vale per qualunque
+controllore e dà una funzione di trasferimento discreta $G(z)$. Per implementarla bisogna
+convertirla in un'\emph{equazione alle differenze} (difference equation) e poi in un algoritmo
+ricorsivo. Il prof rimanda questo passaggio a una lezione successiva. Chiede poi alla classe se
+il ripasso sia stato utile.
+ 
+\begin{altreparole}
+Confronto numerico tra i metodi (spiegazione di supporto). Prendiamo $C(s)=1/(s+a)$, con un polo
+in $s=-a$. Dove finisce il polo in $z$?
+\begin{itemize}
+  \item Eulero: $\frac{1-z^{-1}}{\Ts}+a=0 \Rightarrow z = \frac{1}{1+a\Ts}$.
+  \item Tustin: $\frac{1-z^{-1}}{1+z^{-1}}\frac{2}{\Ts}+a=0 \Rightarrow
+        z=\frac{1-a\Ts/2}{1+a\Ts/2}$.
+  \item Corrispondenza poli-zeri (Sezione~\ref{sec:pz}): $z=\e^{-a\Ts}$.
+\end{itemize}
+Con $a=1$ e $\Ts=0{,}1$ si ottiene $0{,}9091$, $0{,}9048$ e $0{,}9048$. Per $a\Ts$ piccolo i tre
+metodi danno quasi lo stesso risultato. Le differenze crescono quando $\Ts$ aumenta.
+\end{altreparole}
+ 
+\begin{labesame}
+Il prof ha detto che in questo corso non userà Eulero e Tustin come metodo di progetto. Servono
+però come soluzione rapida e come termine di confronto. Spiegazione di supporto, non detta dal
+prof: in MATLAB la stessa operazione si fa con \matlab{c2d(C,Ts,'tustin')} e, per la
+corrispondenza poli-zeri, con \matlab{c2d(C,Ts,'matched')}.
+\end{labesame}
+ 
+% =====================================================================
+\section{Corrispondenza poli-zeri (pole-zero matching)}
+\label{sec:pz}
+ 
+Il prof presenta un altro metodo, ``per farla breve''.
+ 
+\subsection{Campionare un modo esponenziale}
+ 
+Consideriamo il sistema $\frac{1}{s-p}$. La sua risposta all'impulso si ottiene antitrasformando:
+\begin{equation}
+  \frac{1}{s-p} \;\overset{\Lap^{-1}}{\longrightarrow}\; \e^{pt}\,\delta_{-1}(t), \qquad [p<0].
+\end{equation}
+È nulla per $t<0$ (gradino $\delta_{-1}$) e, per $p<0$, è un esponenziale che parte da $1$ e
+decade a zero.
+ 
+Campioniamo questo segnale con periodo $\Ts$ (Figura~\ref{fig:esp}). Otteniamo la sequenza
+\begin{equation}
+  y_d(k\Ts) = \e^{pk\Ts} = \left(\e^{p\Ts}\right)^k = p_d^{\,k},
+  \qquad p_d = \e^{p\Ts}.
+\end{equation}
+Il passaggio usa solo la proprietà delle potenze $\e^{ab}=(\e^{a})^{b}$.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_it/expsampled.pdf}
+\caption{Sinistra: risposta all'impulso $\e^{pt}$ di $1/(s-p)$ con $p<0$ (tratteggio).
+Destra: la stessa risposta campionata con periodo $\Ts$, $y_d(k)=p_d^{\,k}$ (cerchi).}
+\label{fig:esp}
+\end{figure}
+ 
+\subsection{Richiamo: la serie geometrica}
+ 
+\begin{supporto}
+Sia $q$ un numero (anche complesso). La somma parziale $S_N=\sum_{i=0}^{N}q^i=1+q+\dots+q^N$
+soddisfa $S_N - qS_N = 1 - q^{N+1}$, perché tutti i termini intermedi si cancellano. Quindi, per
+$q\neq 1$,
+\begin{equation}
+  S_N = \frac{1-q^{N+1}}{1-q}.
+\end{equation}
+Se $|q|<1$, allora $q^{N+1}\to 0$ per $N\to\infty$ e la serie converge:
+\begin{equation}
+  \sum_{i=0}^{\infty} q^i = \frac{1}{1-q}, \qquad |q|<1.
+\end{equation}
+Se $|q|\ge 1$ i termini non vanno a zero e la serie non converge.
+\end{supporto}
+ 
+\begin{oprof}
+Il prof dà questo risultato ``GIVEN FOR FREE'': non serve saperlo ricavare, ma bisogna
+ricordarlo.
+\end{oprof}
+ 
+\subsection{La trasformata Z del modo campionato}
+ 
+Per la definizione \eqref{eq:defZ}:
+\begin{equation}
+  \Zt[y_d(k)] = \sum_{i=0}^{\infty} y_d(i)\,z^{-i}
+  = \sum_{i=0}^{\infty} p_d^{\,i}\,z^{-i}
+  = \sum_{i=0}^{\infty}\left(p_d z^{-1}\right)^i.
+\end{equation}
+Con $q=p_d z^{-1}$ si usa la serie geometrica. La serie converge per $|p_d z^{-1}|<1$, cioè
+$|z|>|p_d|$ (precisazione di supporto). Il risultato è
+\begin{equation}
+  Y_d(z) = \frac{1}{1-p_d\,z^{-1}}.
+\end{equation}
+È una \emph{funzione razionale} con un polo in $p_d=\e^{p\Ts}$: il denominatore si annulla per
+$z=p_d$.
+ 
+\begin{notafonti}
+Negli appunti del prof (pag.~5) il risultato è scritto ``$Y_d(k)=\dots$''. Si tratta di un
+refuso per $Y_d(z)$: a sinistra c'è una trasformata Z, non una sequenza.
+\end{notafonti}
+ 
+\begin{osservazione}[Spiegazione di supporto]
+Moltiplicando numeratore e denominatore per $z$ si ottiene $Y_d(z)=z/(z-p_d)$: il polo è in
+$z=p_d$ e c'è anche uno zero in $z=0$.
+\end{osservazione}
+ 
+Il punto chiave del metodo: \textbf{campionando, un polo continuo in $p$ diventa un polo discreto
+in $\e^{p\Ts}$}. La corrispondenza poli-zeri parte da questo fatto e lo estende agli zeri.
+ 
+\subsection{Perché un terzo metodo: la risposta in frequenza}
+ 
+Eulero e Tustin cercano la somiglianza della \emph{risposta nel tempo}. Garantiscono, attraverso
+l'integrale, che operazioni di base come derivata e integrale si comportino in modo simile nei
+due mondi. Non garantiscono invece una corrispondenza uno a uno della \emph{risposta in
+frequenza}: la approssimano in modo grossolano. La corrispondenza poli-zeri la preserva meglio.
+ 
+Per un controllore spesso conta soprattutto il comportamento (modulo e fase) a una frequenza
+specifica, quella di attraversamento. Per un \emph{filtro}, invece, conta tutto il profilo del
+guadagno al variare della frequenza.
+ 
+\begin{supporto}
+Un \emph{filtro} è un sistema progettato per amplificare o attenuare il segnale in modo diverso
+alle diverse frequenze. Due andamenti tipici (Figura~\ref{fig:picco}):
+\begin{itemize}
+  \item \emph{picco di risonanza} (resonance peak): il modulo ha un massimo stretto attorno a una
+        frequenza $\omega_0$. Lo producono due poli complessi coniugati poco smorzati. Molti
+        sistemi meccanici elastici hanno risonanze di questo tipo;
+  \item \emph{filtro notch}: il modulo ha un minimo stretto (una ``tacca'', notch) attorno a
+        $\omega_0$. Lo producono due zeri complessi coniugati poco smorzati. Si usa per
+        attenuare una singola frequenza indesiderata, per esempio una risonanza meccanica,
+        lasciando quasi invariate le altre.
+\end{itemize}
+\end{supporto}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_it/peaknotch.pdf}
+\caption{Andamenti del modulo che la corrispondenza poli-zeri preserva bene. Sinistra: picco di
+risonanza (linea continua blu). Destra: notch (linea tratto-punto magenta). Il prof disegna solo
+la forma qualitativa; le curve sono ricostruite.}
+\label{fig:picco}
+\end{figure}
+ 
+\begin{notafonti}
+Nella trascrizione il notch è descritto come filtro che ``amplifica'' una frequenza e
+l'anti-notch come filtro che la ``trascura'', cioè al contrario della definizione standard. È
+quasi certamente un errore di riconoscimento. Seguo i disegni del prof: picco verso l'alto e
+tacca verso il basso.
+\end{notafonti}
+ 
+\begin{oprof}
+Quando bisogna attenuare certe frequenze, o posizionare una risonanza a una frequenza precisa,
+non usare Eulero o Tustin, a meno che la frequenza di campionamento sia molto alta. Per seguire
+con precisione il profilo del guadagno di un filtro è meglio la corrispondenza poli-zeri.
+\end{oprof}
+ 
+\subsection{Il metodo}
+ 
+Si parte da una funzione di trasferimento continua in forma fattorizzata:
+\begin{equation}
+  G(s) = k\,\frac{\prod_i (s-z_i)}{\prod_i (s-p_i)}.
+\end{equation}
+La versione discreta ottenuta con la corrispondenza poli-zeri ha lo stesso numero di poli e di
+zeri:
+\begin{equation}
+  G_{d,pz}(z) = k^*\,\frac{\prod_i (z-z_{id})}{\prod_i (z-p_{id})},
+  \qquad z_{id}=\e^{z_i\Ts},\quad p_{id}=\e^{p_i\Ts}.
+  \label{eq:pz}
+\end{equation}
+Zeri e poli si mappano con la stessa formula esponenziale trovata per il modo campionato. Il
+guadagno $k^*$ è diverso da $k$ e va ``tarato'' per ottenere lo stesso guadagno.
+ 
+\begin{supporto}
+Il prof non dice esplicitamente a quale frequenza si uguaglia il guadagno. La scelta più comune è
+il guadagno in continua: $s=0$ corrisponde a $z=\e^{0\cdot\Ts}=1$, quindi si sceglie $k^*$ in modo
+che $G_{d,pz}(1)=G(0)$. Per un filtro passa-alto si uguaglia invece il guadagno a un'altra
+frequenza.
+\end{supporto}
+ 
+\begin{notafonti}
+Nei tuoi appunti il numeratore è scritto $(z+z_{id})$. Negli appunti del prof è $(z-z_{id})$, che
+è la forma corretta perché $z_{id}$ deve essere lo zero. Seguo il prof.
+\end{notafonti}
+ 
+\paragraph{Stabilità.} Se $\mathrm{Re}[p_i]<0$, allora $|p_{id}|<1$. Il motivo (passaggio di
+supporto): scrivendo $p_i=\sigma+\jj\omega$,
+\begin{equation}
+  |p_{id}| = |\e^{(\sigma+\jj\omega)\Ts}| = \e^{\sigma\Ts}\,|\e^{\jj\omega\Ts}| = \e^{\sigma\Ts},
+\end{equation}
+perché $|\e^{\jj\theta}|=1$. Quindi $|p_{id}|<1$ se e solo se $\sigma<0$. Un polo stabile in
+continuo (semipiano sinistro) diventa un polo stabile in discreto (dentro il cerchio unitario).
+La mappa preserva la stabilità.
+ 
+\begin{oprof}
+La corrispondenza poli-zeri preserva picchi e valli della risposta in frequenza. Non è che il
+profilo di fase sia ottimo per un controllore, ma è il metodo giusto per un filtro. Subito dopo
+il prof ammette: ``I went too far relying on some knowledge you may not have''. Torna quindi al
+filo principale della lezione.
+\end{oprof}
+ 
+% =====================================================================
+\section{Cambio di prospettiva: l'equivalente discreto del processo}
+\label{sec:dte}
+ 
+\subsection{Che cosa abbiamo fatto finora}
+ 
+Finora il processo, dal suo lato del taglio, forniva al controllore un'uscita continua e
+riceveva un ingresso continuo. Abbiamo sostituito il controllore con $C_d(z)$, dotato di
+un'interfaccia che converte segnali discreti in continui (Figura~\ref{fig:sostituzione}). I
+dettagli dell'implementazione e i problemi relativi verranno trattati più avanti.
+ 
+Il processo vede così qualcosa di simile al tempo continuo. Per un osservatore seduto vicino al
+processo (l'omino nel disegno del prof), ``we are cheating'': forniamo segnali che non sono
+davvero continui, ma che sembrano tali.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm, every node/.style={font=\small}]
+\node[sum] (s1) {};
+\node[block, right=8mm of s1] (C) {$C(s)$};
+\node[block, right=16mm of C] (P) {$P(s)$};
+\coordinate[right=8mm of P] (o1);
+\draw[sig] ($(s1.west)+(-6mm,0)$) -- (s1);
+\draw[sig] (s1) -- (C);
+\draw[sig] (C) -- node[above, pos=0.25] {$u(t)$} (P);
+\draw[sig] (P) -- (o1);
+\draw[sig] ($(P.east)+(4mm,0)$) -- ++(0,-10mm) -| (s1);
+\draw[cut, blue] ($(C.east)!0.72!(P.west)+(0,8mm)$) -- ++(0,-20mm) node[below] {$y(t)$};
+\draw[-{Stealth[length=3mm]}, very thick, blue] ($(C.east)!0.72!(P.west)+(0,-19mm)$) -- ++(0,-6mm);
+\node[block, below=30mm of C, xshift=-4mm] (Cd) {$C_d(z)$};
+\node[block, right=8mm of Cd] (DA) {D/A};
+\node[block, right=14mm of DA] (P2) {$P(s)$};
+\node[block, below=6mm of DA] (AD) {A/D};
+\draw[sig] (Cd) -- (DA);
+\draw[sig] (DA) -- (P2);
+\draw[sig] ($(P2.east)+(4mm,0)$) |- (AD);
+\draw (P2.east) -- ++(4mm,0);
+\draw[sig] (AD) -| ($(Cd.west)+(-4mm,0)$) -- (Cd.west);
+\draw[cut, blue] ($(DA.east)!0.6!(P2.west)+(0,8mm)$) -- ++(0,-26mm);
+\node[right=12mm of P2, font=\scriptsize, align=center] {osservatore\\vicino al processo};
+\end{tikzpicture}
+\caption{In alto: anello continuo con il taglio tra $C(s)$ e $P(s)$. In basso: $C(s)$ è
+sostituito da $C_d(z)$ con D/A e A/D. Dal punto di vista di un osservatore vicino al processo i
+segnali sembrano continui.}
+\label{fig:sostituzione}
+\end{figure}
+ 
+\begin{altreparole}
+L'analogia del prof è l'audio. Un tempo giradischi e mangianastri erano analogici. Oggi la musica
+è digitale: una sequenza di numeri convertita in un segnale a gradini molto fitti. Noi ``siamo
+ingannati'' (``we are cheated'') e non ci accorgiamo della differenza. Allo stesso modo il
+processo tollera aggiornamenti del comando e letture della misura non continui.
+\end{altreparole}
+ 
+\subsection{Mettersi dentro il computer}
+ 
+Una soluzione migliore è cambiare prospettiva e mettersi \emph{dentro il computer}
+(Figura~\ref{fig:dte}a). Il calcolatore genera un segnale discreto $u_d(k)$ per comandare il
+processo, sulla base della versione discreta $y_d(k)$ delle misure:
+\begin{itemize}
+  \item $u_d(k)$ viene convertito dal D/A in un segnale continuo $u(t)$;
+  \item $u(t)$ entra nel processo $P(s)$, che produce $y(t)$;
+  \item l'A/D campiona $y(t)$ e restituisce $y_d(k)$.
+\end{itemize}
+Dal punto di vista del computer si invia una sequenza e si riceve una sequenza. Il computer fa
+del suo meglio quando conosce la relazione analitica tra $u_d$ e $y_d$.
+ 
+\begin{definizione}[Equivalente discreto del processo]
+L'\emph{equivalente a tempo discreto} (discrete-time equivalent, DTE) del processo è la
+funzione di trasferimento discreta $P_d(z)$ tra $u_d(k)$ e $y_d(k)$, cioè l'equivalente discreto
+della catena D/A $+$ $P(s)$ $+$ A/D.
+\end{definizione}
+ 
+Quale funzione caratterizza completamente un sistema dinamico lineare? La risposta all'impulso,
+``the mother of all responses''. In continuo la funzione di trasferimento è la trasformata di
+Laplace della risposta all'impulso. Allo stesso modo in discreto la funzione di trasferimento è
+la trasformata Z della risposta all'impulso discreto. L'obiettivo è quindi:
+ 
+\begin{center}
+\emph{trovare $P_d(z)$, la funzione di trasferimento in $z$ della risposta all'impulso discreto
+della catena D/A, $P(s)$, A/D (Figura~\ref{fig:dte}b).}
+\end{center}
+ 
+\begin{definizione}[Impulso di Kronecker]
+\begin{equation}
+  \delta(k) = \begin{cases} 1 & k=0 \\ 0 & k\neq 0 \end{cases}
+\end{equation}
+\end{definizione}
+Se la sequenza in ingresso è $u_d(k)=\delta(k)$, in uscita si ottiene la risposta all'impulso
+discreta. Per la definizione \eqref{eq:defZ} vale $\Zt[\delta(k)]=1$, quindi
+$P_d(z)=\Zt[\text{risposta all'impulso}]$ (passaggio di supporto).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm, every node/.style={font=\small}]
+\node[block] (calc) {CALC};
+\node[block, right=24mm of calc] (DA) {D/A};
+\node[block, right=14mm of DA] (P) {$P(s)$};
+\node[block, below=8mm of DA] (AD) {A/D};
+\draw[sig] (calc) -- node[above, pos=0.62] {$u_d(k)$} (DA);
+\draw[sig] (DA) -- node[above] {$u(t)$} (P);
+\draw (P.east) -- ++(6mm,0) coordinate (pe);
+\draw[sig] (pe) |- node[pos=0.75, above] {$y(t)$} (AD);
+\draw[sig] (AD) -| node[pos=0.22, above] {$y_d(k)$} (calc);
+\draw[cut, red] ($(calc.east)!0.2!(DA.west)+(0,8mm)$) -- ++(0,-26mm);
+\node[left=2mm of calc, font=\small\bfseries] {(a)};
+% catena per la risposta all'impulso
+\node[below=30mm of calc, xshift=-6mm] (d) {$\delta(k)$};
+\node[block, right=12mm of d] (DA2) {D/A};
+\node[block, right=8mm of DA2] (P2) {$P(s)$};
+\node[block, right=8mm of P2] (AD2) {A/D};
+\node[right=12mm of AD2, align=left] (yd) {$y_d(k)$:\\ risposta all'impulso};
+\draw[sig] (d) -- (DA2); \draw[sig] (DA2) -- (P2); \draw[sig] (P2) -- (AD2); \draw[sig] (AD2) -- (yd);
+\draw[cut, red] ($(d.east)!0.5!(DA2.west)+(0,7mm)$) -- ++(0,-14mm);
+\draw[cut, red] ($(AD2.east)!0.5!(yd.west)+(0,7mm)$) -- ++(0,-14mm);
+\node[left=2mm of d, font=\small\bfseries] {(b)};
+\end{tikzpicture}
+\caption{(a) Il punto di vista del computer: il taglio rosso è dal lato del calcolatore, che
+invia $u_d(k)$ e riceve $y_d(k)$. (b) La definizione del DTE: si applica alla catena
+D/A--$P(s)$--A/D l'impulso di Kronecker $\delta(k)$ e se ne misura la risposta discreta $y_d(k)$.
+$P_d(z)$ è la trasformata Z di tale risposta.}
+\label{fig:dte}
+\end{figure}
+ 
+% =====================================================================
+\section{Perché serve \texorpdfstring{$P_d(z)$}{Pd(z)}: il progetto diretto del controllore}
+\label{sec:diretto}
+ 
+\subsection{Richiamo: funzione di trasferimento ad anello chiuso}
+ 
+\begin{supporto}
+Consideriamo lo schema standard di Figura~\ref{fig:diretto}: controllore in serie al processo,
+con l'uscita riportata in retroazione negativa. L'errore è $E=R-Y$, il comando è $U=C\,E$,
+l'uscita è $Y=P\,U$ (tutto in $s$). Sostituendo:
+\begin{align}
+  Y &= PC\,(R-Y) \;\Rightarrow\; Y + PC\,Y = PC\,R \;\Rightarrow\; Y(1+CP) = CP\,R \\
+  \Rightarrow\; W(s) &= \frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}.
+\end{align}
+$W(s)$ è la \emph{funzione di trasferimento ad anello chiuso} (closed-loop transfer function)
+dal riferimento all'uscita.
+\end{supporto}
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm, every node/.style={font=\small}]
+\node (r) {$R(s)$};
+\node[sum, right=8mm of r] (s) {};
+\node[block, right=of s] (C) {$C(s)$};
+\node[block, right=of C] (P) {$P(s)$};
+\node[right=12mm of P] (y) {$Y(s)$};
+\draw[sig] (r) -- node[pos=0.8, above] {$+$} (s);
+\draw[sig] (s) -- (C); \draw[sig] (C) -- (P); \draw[sig] (P) -- (y);
+\draw[sig] ($(P.east)+(6mm,0)$) -- ++(0,-10mm) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\caption{Schema standard per il progetto diretto: controllore in serie al processo e
+retroazione negativa unitaria.}
+\label{fig:diretto}
+\end{figure}
+ 
+\subsection{Il problema del progetto diretto}
+ 
+Il prof propone come esempio il \emph{progetto diretto del controllore} (direct controller
+design).
+ 
+\paragraph{Ipotesi.} Conosciamo il processo in forma di funzione di trasferimento razionale:
+\begin{equation}
+  P(s)=\frac{B(s)}{A(s)},
+\end{equation}
+con $A(s)$ e $B(s)$ polinomi in $s$. Possono venire dall'equazione differenziale del sistema o da
+qualunque altra fonte.
+ 
+\paragraph{Obiettivo.} Progettare $C(s)$ in modo che
+\begin{equation}
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}
+\end{equation}
+abbia le proprietà desiderate. Detto così è ``molto oscuro'', quindi il prof dà un esempio.
+ 
+\subsection{Richiamo: il sistema del secondo ordine e Butterworth}
+ 
+\begin{supporto}
+Il sistema del secondo ordine standard è
+\begin{equation}
+  W(s)=\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}.
+  \label{eq:secondo}
+\end{equation}
+\begin{itemize}
+  \item $\omega_n>0$ è la \emph{pulsazione naturale} (natural frequency): fissa la scala dei tempi
+        e la banda del sistema.
+  \item $\zeta$ è lo \emph{smorzamento} (damping factor): fissa la forma della risposta. I poli
+        sono $s=-\zeta\omega_n\pm\jj\omega_n\sqrt{1-\zeta^2}$. Per $0<\zeta<1$ sono complessi
+        coniugati e la risposta oscilla; più $\zeta$ è piccolo, più oscilla.
+  \item $W(0)=\omega_n^2/\omega_n^2=1$: in regime costante l'uscita segue esattamente il
+        riferimento.
+\end{itemize}
+Il modulo della risposta in frequenza è
+\begin{equation}
+  |W(\jj\omega)|^2=\frac{\omega_n^4}{(\omega_n^2-\omega^2)^2+4\zeta^2\omega_n^2\omega^2}.
+\end{equation}
+Con $\zeta=1/\sqrt2\approx 0{,}707$ si ha $4\zeta^2=2$, e il denominatore diventa
+\begin{equation}
+  \omega_n^4-2\omega_n^2\omega^2+\omega^4+2\omega_n^2\omega^2=\omega_n^4+\omega^4,
+  \qquad\text{quindi}\qquad |W(\jj\omega)|^2=\frac{1}{1+(\omega/\omega_n)^4}.
+\end{equation}
+È il \emph{filtro di Butterworth} del secondo ordine: il modulo è il più piatto possibile fino a
+$\omega_n$, senza picco, e poi scende di 40~dB per decade. La Figura~\ref{fig:zeta} mostra il
+confronto con altri valori di $\zeta$.
+\end{supporto}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{fig_it/secondorder.pdf}
+\caption{Spiegazione di supporto (figura non disegnata dal prof). Modulo di $W(\jj\omega)$ del
+secondo ordine per $\zeta=0{,}2$ (cerchi blu, picco di risonanza), $\zeta=0{,}707$ (quadrati
+rossi, Butterworth, massimamente piatto) e $\zeta=1$ (triangoli verdi).}
+\label{fig:zeta}
+\end{figure}
+ 
+\subsection{L'esempio del prof}
+ 
+Come obiettivo il prof vuole una funzione ad anello chiuso del secondo ordine, simile a un filtro
+di Butterworth: risposta piatta (guadagno unitario) fino a circa $\omega_n$ e poi in discesa, con
+$\zeta=0{,}707$ (Figura~\ref{fig:Wdes}):
+\begin{equation}
+  W(s)=\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2}.
+\end{equation}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/Wdes.pdf}
+\caption{Modulo desiderato $|W(\jj\omega)|$ ad anello chiuso: piatto fino a $\omega_n$ e poi
+decrescente, con $\zeta=0{,}707$. Il prof lo disegna in scala qualitativa.}
+\label{fig:Wdes}
+\end{figure}
+ 
+\begin{notafonti}
+Negli appunti del prof $\zeta=0{,}707$. Nella trascrizione si sente ``damping factor let's say
+equal to one''. Seguo gli appunti del prof, coerenti con la richiesta di una risposta piatta di
+tipo Butterworth. Nei tuoi appunti il numeratore di $W(s)$ è scritto $\omega_n$: il prof scrive
+$\omega_n^2$, che è necessario perché valga $W(0)=1$.
+\end{notafonti}
+ 
+È possibile ottenerla? Dipende dalla struttura di $P(s)$ e dal suo grado relativo. Senza entrare
+nei casi, il prof mostra che si può \emph{invertire} la formula di $W$ e ricavare $C$ da $P$ e
+$W$. $P$ è dato, $W$ è l'obiettivo (quindi anch'esso dato) e $C$ è l'incognita. Omettendo $(s)$:
+\begin{align}
+  W &= \frac{CP}{1+CP} \\
+  W(1+CP) &= CP \\
+  W + WCP &= CP \\
+  CP - WCP &= W \\
+  C(P - WP) &= W \\
+  C &= \frac{W}{P-WP} = \frac{W}{P(1-W)} = \frac{1}{P}\cdot\frac{W}{1-W}. \label{eq:star}
+\end{align}
+Il prof marca la \eqref{eq:star} con una stella ($\bigstar$): la useremo più avanti.
+ 
+\begin{altreparole}
+L'analogia del prof sono i leoni. Quando un nuovo leone conquista il branco, uccide i cuccioli
+del leone precedente per far nascere i propri. Qui il controllore ``uccide'' la dinamica del
+processo moltiplicandola per $1/P$: cancella i modi originali e li sostituisce con quelli
+desiderati, contenuti in $W/(1-W)$.
+\end{altreparole}
+ 
+\paragraph{Serve l'inverso del processo.} Nel progettare $C$ bisogna invertire $P$:
+\begin{equation}
+  P=\frac{B}{A} \;\Longrightarrow\; \frac{1}{P}=\frac{A}{B}.
+\end{equation}
+Questo vale sia in tempo continuo sia in tempo discreto: la \eqref{eq:star} ha la stessa forma
+con $P_d(z)$, $W_d(z)$ e $C_d(z)$.
+ 
+\begin{notafonti}
+Nei tuoi appunti è scritto $1/P = B/A$. Il prof scrive $1/P = A/B$, che è il risultato corretto.
+I Lecture Notes (eq.~2.4.15, ``sintesi diretta'') riportano la stessa formula in discreto,
+$D(z)=\frac{1}{G(z)}\frac{W(z)}{1-W(z)}$, con simboli diversi ($D$ per il controllore, $G$ per il
+processo).
+\end{notafonti}
+ 
+\subsection{Il problema degli zeri instabili}
+ 
+Quando campioneremo un sistema per ottenerne l'equivalente discreto potremo incontrare dei
+problemi. Il primo e più grave è quando $P(s)$ o $P_d(z)$ ha i cosiddetti \emph{zeri instabili}
+(unstable zeros).
+ 
+\begin{definizione}[Zeri instabili]
+I poli instabili sono quelli associati a modi che divergono. Si chiamano \emph{instabili} gli
+zeri che si trovano nella stessa regione del piano dei poli instabili:
+\begin{itemize}
+  \item in tempo continuo, zeri con parte reale positiva (semipiano destro);
+  \item in tempo discreto, zeri fuori dal cerchio unitario ($|z|>1$).
+\end{itemize}
+\end{definizione}
+ 
+In discreto un polo è stabile, cioè associato a un modo convergente, se è dentro il cerchio
+unitario; è instabile se è fuori. Come visto in Sezione~\ref{sec:pz}, il modulo del polo discreto
+è minore di uno se la parte reale del polo continuo è negativa. Lo stesso vale per gli zeri. La
+Figura~\ref{fig:piani} riproduce il disegno del prof: ciò che sta nel semipiano sinistro finisce
+dentro il cerchio, ciò che sta nel semipiano destro finisce fuori.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/planes.pdf}
+\caption{Sinistra: piano $s$, con poli stabili (croci rosse) nel semipiano sinistro (zona
+ombreggiata), poli e zeri instabili (croci e cerchi blu) nel semipiano destro. Destra: piano $z$,
+con il cerchio unitario (tratteggiato). I poli stabili finiscono dentro il cerchio, quelli
+instabili fuori, come indicano le frecce. La posizione esatta dei punti è indicativa: il disegno
+del prof è qualitativo.}
+\label{fig:piani}
+\end{figure}
+ 
+\paragraph{Che cosa succede se invertiamo il processo.} Gli zeri di $P$ diventano i poli di
+$1/P$, e quindi di $C$ nella \eqref{eq:star}.
+ 
+\begin{teorema}[Risultato chiave]
+Se $P(s)$ o $P_d(z)$ ha zeri instabili e applichiamo la \eqref{eq:star}, otteniamo un controllore
+$C$ \emph{instabile}.
+\end{teorema}
+ 
+Un controllore instabile è una scelta imprudente. Se per un qualunque motivo l'anello si apre,
+per esempio per la saturazione dell'attuatore, il controllore diverge da solo e con esso tutto il
+sistema.
+ 
+\subsection{Saturazione e windup: la domanda dello studente}
+ 
+\begin{supporto}
+\emph{Saturazione.} Ogni attuatore ha dei limiti fisici: un motore non può dare più di una certa
+coppia, un amplificatore non può superare la sua tensione di alimentazione. Se il controllore
+chiede un comando $u$ oltre il limite, l'attuatore applica solo il valore massimo: $u$ si
+``satura''. Mentre l'attuatore è saturo, variazioni del comando non producono effetti sul
+processo. L'anello è di fatto \emph{aperto}.
+ 
+\emph{Windup.} Un controllore con azione integrale continua a integrare l'errore anche durante la
+saturazione. Se l'errore resta dello stesso segno, l'uscita dell'integratore cresce senza
+controllo. Quando l'errore cambia segno, l'integratore deve ``scaricare'' tutto quel valore
+accumulato prima che il comando torni utile, e questo provoca grandi sovraelongazioni. Le tecniche
+\emph{anti-windup} limitano o fermano l'integrazione durante la saturazione.
+\end{supporto}
+ 
+Uno studente chiede: anche l'integratore ha un polo instabile, allora il controllore PI è
+instabile? Il prof risponde così.
+\begin{itemize}
+  \item L'integratore ha il polo con parte reale nulla, in $s=0$. Non è asintoticamente stabile,
+        ma \emph{semplicemente stabile}: non diverge da solo. Si può comunque usare, per esempio,
+        il margine di fase, con qualche attenzione in più.
+  \item L'unico problema: se c'è un errore costante e l'anello è aperto (saturazione), il comando
+        cresce in modo divergente. Si gestisce con funzioni apposite nel controllore (anti-windup),
+        che intervengono quando si entra in saturazione.
+  \item Differenza con un sistema instabile: se a un sistema semplicemente stabile si cambia la
+        condizione iniziale con ingresso nullo, lo stato resta lì e non diverge. Un sistema
+        instabile, invece, spostata la condizione iniziale, diverge da solo.
+\end{itemize}
+ 
+\begin{notafonti}
+Questa parte (domanda e risposta) è presente solo nella trascrizione, molto rumorosa in questo
+punto. Ho ricostruito il contenuto dalle frasi comprensibili; i passaggi non intelligibili sono
+omessi.
+\end{notafonti}
+ 
+\subsection{Conclusioni sul progetto diretto}
+ 
+\begin{itemize}
+  \item Non è un vicolo cieco: esistono ``trucchi'' per evitare la comparsa di poli instabili nel
+        controllore. Il prof li rimanda.
+  \item Se si implementa una procedura di progetto del controllore per un sistema di controllo su
+        computer, bisogna \emph{assolutamente} conoscere l'equivalente discreto del processo.
+        Altrimenti non si può fornire l'inverso della relazione corretta tra la sequenza di
+        ingresso e quella di uscita.
+  \item Queste sono tecniche di progetto \emph{basate sul modello} (model-based design). Le
+        altre, ``like Bode'', sono approssimate.
+\end{itemize}
+ 
+\begin{oprof}
+Gli zeri instabili compaiono molto più spesso di quanto ci si aspetti. Succede:
+\begin{itemize}
+  \item in presenza di \emph{ritardi} (delays);
+  \item quando il \emph{grado relativo} di $P(s)$ (differenza tra il numero di poli e di zeri) è
+        alto,
+\end{itemize}
+anche se $P(s)$ non ha zeri instabili. Questi si chiamano zeri instabili \emph{spuri}
+(``spurious'' unstable zeros): campionando un sistema continuo, gli zeri instabili
+``appear from nowhere''. Lavorare con un computer è comodo, ma bisogna conoscere gli
+inconvenienti dell'uso dei campioni.
+\end{oprof}
+ 
+\begin{labesame}
+Il legame ``zero instabile $\Rightarrow$ controllore instabile tramite inversione'' è il motivo
+per cui il DTE e la posizione dei suoi zeri verranno studiati nelle prossime lezioni. Conviene
+saperlo spiegare con la \eqref{eq:star}.
+\end{labesame}
+ 
+\paragraph{Prossimi passi.} Dalla prossima settimana si studia come calcolare l'equivalente
+discreto di un dato processo continuo (CT $\Rightarrow$ DTE). Lo si farà sia con i modelli in
+variabili di stato sia con le funzioni di trasferimento. Non sarà la via approssimata di Eulero
+e Tustin: si troverà l'equivalente discreto \emph{esatto}. Poi lo si implementerà su un computer,
+e questo chiuderà la prima parte del corso.
+ 
+% =====================================================================
+\section{Segnali}
+\label{sec:segnali}
+ 
+Il prof si aspetta che tutti abbiano basi di segnali e sistemi: questa parte sarà facile, con
+solo alcune definizioni. È importante però ricordare la definizione di segnale.
+ 
+\begin{definizione}[Segnale]
+In ingegneria un segnale (signal) è una funzione, di solito del tempo, che porta informazione su
+un fenomeno.
+\end{definizione}
+ 
+Esempi del prof (Figura~\ref{fig:segnali}):
+\begin{itemize}
+  \item \textbf{Profilo di una moneta.} Per riprodurre una moneta con una fresatrice serve una
+        mappa: per ogni punto $(x,y)$ del piano, l'altezza del profilo, $\text{altezza}(x,y)$.
+        È un segnale nello spazio, non nel tempo.
+  \item \textbf{Temperatura della stanza.} $T(t)$ cambia tra giorno e notte: è un segnale nel
+        tempo.
+  \item \textbf{Display.} Un display è una matrice di punti. Accendendo i singoli punti si
+        compone una lettera. Se è binario, la luminosità vale $b\in\{0,1\}$ su una suddivisione
+        discreta del piano, $x\in\mathbb{N}$, $y\in\mathbb{N}$. Se è in scala di grigi, $b$ è un
+        reale tra $0$ e $1$.
+  \item \textbf{Immagine statica e dinamica.} Un'immagine statica è $b(x,y)$. Un'immagine
+        dinamica (un video) dipende anche dal tempo: $b(x,y,t)$.
+\end{itemize}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.98\textwidth]{fig_it/signals.pdf}
+\caption{Esempi di segnali del prof. Sinistra: altezza$(x,y)$ del profilo di una moneta (segnale
+nello spazio). Centro: temperatura $T(t)$ della stanza con il ciclo giorno-notte (segnale nel
+tempo). Destra: display binario, $b(x,y)\in\{0,1\}$ con $x,y\in\mathbb{N}$. Le forme specifiche
+(la moneta, la lettera) sono ricostruite: il prof le disegna a mano libera.}
+\label{fig:segnali}
+\end{figure}
+ 
+Un segnale può essere quindi molte cose, ma è sempre un modo di trasportare informazione che
+dipende da una o più \emph{variabili indipendenti}. C'è una variabile indipendente e una
+variabile dipendente, cioè un \emph{dominio} e un \emph{codominio}. La classificazione dei
+segnali dipende proprio dal dominio e dal codominio delle funzioni che li rappresentano.
+ 
+\paragraph{Prossima lezione.} Domani si vedranno la classificazione dei segnali e la conversione
+di un semplice controllore discreto in algoritmo.
+ 
+\begin{notafonti}
+Il prof dice ``tomorrow'' per la classificazione dei segnali e la conversione del controllore. Per
+il calcolo del DTE dice invece ``not tomorrow, next week''. Riporto entrambe le indicazioni così
+come sono state date.
+\end{notafonti}
+ 
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Un controllore continuo $C(s)$ si può approssimare in discreto sostituendo $s$ con
+$(1-z^{-1})/\Ts$ (Eulero all'indietro) o con $\frac{1-z^{-1}}{1+z^{-1}}\frac{2}{\Ts}$ (Tustin),
+ricavate approssimando l'integrale con rettangoli o trapezi, oppure mappando poli e zeri con
+$\e^{p\Ts}$ (corrispondenza poli-zeri), che preserva meglio la risposta in frequenza. Il punto di
+vista migliore è però quello del computer, che richiede l'equivalente discreto esatto $P_d(z)$
+del processo: è indispensabile nel progetto basato sul modello, dove l'inversione del processo
+trasforma gli zeri instabili, frequenti anche come zeri spuri del campionamento, in poli
+instabili del controllore.
+ 
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che cos'è l'equivalente a tempo discreto $P_d(z)$ di un processo? Da
+        quali blocchi è composta la catena di cui è l'equivalente, e con quale ingresso lo si
+        caratterizza?
+  \item \emph{(Derivazione)} Partendo dalla somma dei rettangoli, ricava la forma ricorsiva
+        dell'integrale di Eulero all'indietro e la sostituzione $s\leftrightarrow(1-z^{-1})/\Ts$.
+        Quale proprietà della trasformata Z usi?
+  \item \emph{(Derivazione)} Ripeti la derivazione per Tustin e spiega da dove viene il fattore
+        $(1+z^{-1})/2$.
+  \item \emph{(Perché succede)} Perché, campionando la risposta all'impulso di $1/(s-p)$, si ottiene
+        un polo discreto in $\e^{p\Ts}$? Perché un polo stabile in continuo resta stabile in
+        discreto?
+  \item \emph{(Applicazione numerica)} Con $\Ts=0{,}1$ discretizza $C(s)=1/(s+2)$ con Eulero
+        all'indietro, Tustin e corrispondenza poli-zeri. Calcola la posizione del polo in $z$ nei
+        tre casi e confrontale.
+  \item \emph{(Perché succede)} Per un filtro notch, perché si preferisce la corrispondenza
+        poli-zeri a Eulero o Tustin? In quale caso anche questi ultimi andrebbero bene?
+  \item \emph{(Derivazione)} Ricava $C=\frac{1}{P}\frac{W}{1-W}$ a partire da
+        $W=\frac{CP}{1+CP}$. Perché si dice che il controllore ``cancella'' la dinamica del
+        processo?
+  \item \emph{(Errore tipico)} Un collega progetta un controllore con la formula precedente per un
+        processo con uno zero in $s=+3$. Che cosa ottiene e perché è pericoloso in presenza di
+        saturazione dell'attuatore?
+  \item \emph{(Errore tipico)} Un integratore è instabile come un polo in $s=+1$? Spiega la
+        differenza tra stabilità semplice e instabilità e il ruolo dell'anti-windup.
+  \item \emph{(Legame con i laboratori)} Nel controllo digitale di un sistema reale, perché
+        conviene ragionare dal punto di vista del computer ($u_d\to y_d$) invece che dal punto di
+        vista del processo? Che cosa può comparire nel modello discreto anche se $P(s)$ non lo ha?
+\end{enumerate}
+ 
+\end{document}
+ 

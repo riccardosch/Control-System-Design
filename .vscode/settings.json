@@ -1,0 +1,35 @@
+{
+  // Compila automaticamente ad ogni salvataggio
+  "latex-workshop.latex.autoBuild.run": "onSave",
+  "files.autoSave": "off",
+
+  // Apre il PDF in una tab di VS Code accanto al sorgente
+  "latex-workshop.view.pdf.viewer": "tab",
+  "latex-workshop.view.pdf.tab.editorGroup": "right",
+
+  // File generati in ./build
+  "latex-workshop.latex.outDir": "%DIR%/build",
+
+  "latex-workshop.latex.recipe.default": "first",
+  "latex-workshop.latex.recipes": [
+    { "name": "latexmk (pdf)", "tools": ["latexmk"] }
+  ],
+  "latex-workshop.latex.tools": [
+    {
+      "name": "latexmk",
+      "command": "latexmk",
+      "args": [
+        "-synctex=1",
+        "-interaction=nonstopmode",
+        "-file-line-error",
+        "-pdf",
+        "-outdir=%OUTDIR%",
+        "%DOC%"
+      ]
+    }
+  ],
+
+  // Pulisce i file ausiliari se la compilazione fallisce
+  "latex-workshop.latex.autoClean.run": "onFailed",
+  "latex-workshop.message.warning.show": false
+}
