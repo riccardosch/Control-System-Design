@@ -353,6 +353,9 @@ La \emph{media} delle derivate discrete in due istanti consecutivi è uguale al 
 incrementale. È più accurato di Eulero, purché il segnale non vari troppo entro un periodo $T$.
 \newpage
 \section{Corrispondenza poli-zeri (pole-zero matching)}
+% spazi ridotti per far stare capitolo e confronto in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
 Partendo da un sistema la risposta all'impulso si ottiene antitrasformando e applicando l'impulso
 \noindent
 \begin{minipage}{0.67\textwidth}
@@ -379,6 +382,7 @@ Partendo da un sistema la risposta all'impulso si ottiene antitrasformando e app
 \end{tikzpicture}
 \end{minipage}
 
+\enlargethispage{\baselineskip}
 \paragraph{Campionamento.} risposta all'impulso campionata con periodo $T$
 \begin{equation}
   y_d(k)=\e^{pkT}=\left(\e^{pT}\right)^k
@@ -392,7 +396,7 @@ Partendo da un sistema la risposta all'impulso si ottiene antitrasformando e app
   \;\freccia\;
   Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i.
 \end{equation}
-\begin{itemize}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
   \item Serie geometrica: $\sum_{i\ge0}q^i=\frac{1}{1-q}$ per $|q|<1$.
   \item Qui $q=p_d\,z^{-1}$, quindi converge per $|z|>|p_d|$.
 \end{itemize}
@@ -426,26 +430,23 @@ La mappa preserva la stabilità.
 grossolanamente la risposta in frequenza. La corrispondenza poli-zeri preserva picchi di
 risonanza e notch: è il metodo giusto per i \emph{filtri}.
 
-\newpage
-\subsubsection{Confronto}
-
-Per $C(s)=\frac{1}{s+a}$ il polo discreto vale:
+\vspace{-6pt}
+\section{Confronto}
+\vspace{-4pt}
+Polo discreto per $C(s)=\frac{1}{s+a}$:
 \begin{center}
-\begin{tabular}{lcc}
+\small
+\begin{tabular}{lccc}
 \hline
-Metodo & polo in $z$ & $a=1,\ T=0{,}1$ \\
+Metodo & Eulero all'indietro & Tustin & Poli-zeri \\
 \hline
-Eulero all'indietro & $\dfrac{1}{1+aT}$ & $0{,}9091$ \\[2mm]
-% Eulero in avanti & $1-aT$ & $0{,}9000$ \\[2mm]
-Tustin & $\dfrac{1-aT/2}{1+aT/2}$ & $0{,}9048$ \\[2mm]
-Poli-zeri & $\e^{-aT}$ & $0{,}9048$ \\
+polo in $z$ & $\dfrac{1}{1+aT}$ & $\dfrac{1-aT/2}{1+aT/2}$ & $\e^{-aT}$ \\[1mm]
+% Eulero in avanti: polo 1-aT, valore 0,9000
+$a=1,\ T=0{,}1$ & $0{,}9091$ & $0{,}9048$ & $0{,}9048$ \\
 \hline
 \end{tabular}
 \end{center}
 Per $aT$ piccolo i metodi coincidono; le differenze crescono all'aumentare di $T$.
 
-\paragraph{Osservazione.} Nel corso questo approccio non sarà usato come metodo di progetto: è
-una soluzione rapida e un termine di confronto. In MATLAB: \texttt{c2d(C,T,'tustin')},
-\texttt{c2d(C,T,'matched')}.
 
 \end{document}
