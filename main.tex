@@ -9,7 +9,7 @@
 \usepackage{geometry}
 \geometry{margin=2.5cm}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc,patterns}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
 \usepackage[hidelinks]{hyperref}
 
 % indice: "Unità N" e capitoli rientrati sotto l'unità
@@ -669,5 +669,715 @@ Sistema instabile invece -> diverge già solo spostando la condizione iniziale.
 
 \paragraph{Zeri spuri.} compaiono campionando, anche se $P(s)$ non li ha: con ritardi e con
 grado relativo alto -> serve $P_d(z)$ esatto.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\setcounter{part}{6} % provvisorio: unità 4-6 non ancora scritte -> togliere quando ci saranno
+\part{Identificazione}
+
+\section{Il modello per il controllo}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\begin{definizione}[Procedura di identificazione]
+Procedura per ottenere un modello del sistema basata sull'osservazione dei suoi ingressi e
+delle sue uscite.\\
+Solo sistemi \emph{lineari}: con le non linearità (saturazione, attrito coulombiano) la
+sovrapposizione degli effetti non vale -> segnali di prova piccoli, che non le attivano.
+\end{definizione}
+
+\paragraph{Rappresentazione esigente: il circuito RC.}\leavevmode\par
+
+\noindent
+\begin{minipage}{0.64\textwidth}
+\small
+\begin{equation}
+  v_{in}=RC\,\dot v_{out}+v_{out}
+  \;\freccia[\Lap]\;
+  P(s)=\frac{V_{out}}{V_{in}}=\frac{1}{sRC+1},\ \ \tau=RC.
+\end{equation}
+\normalsize
+Maglia: $v_{in}=v_R+v_{out}$, con $v_R=R\,i$ e $i=C\,\dot v_{out}$.\\
+Per comandarlo inverto: $V_{in}^*=(sRC+1)\,V^*$ -> serve solo $RC$.
+\end{minipage}\hfill
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.7, font=\scriptsize]
+  \draw (0,0.9) circle (0.3); \node at (0,0.9) {$+$};
+  \node[left] at (-0.35,0.9) {$v_{in}$};
+  \draw (0,1.2) -- (0,2) -- (1.0,2);
+  \draw (1.0,1.85) rectangle (2.2,2.15); \node[above] at (1.6,2.15) {$R$};
+  \draw[sig] (0.15,2.3) -- node[above]{$i$} (0.85,2.3);
+  \draw (2.2,2) -- (4.4,2);
+  \draw (3.2,2) -- (3.2,1.1); \draw (2.85,1.1) -- (3.55,1.1);
+  \draw (2.85,0.85) -- (3.55,0.85); \draw (3.2,0.85) -- (3.2,0);
+  \node[left] at (2.85,0.97) {$C$};
+  \draw (0,0.6) -- (0,0) -- (4.4,0);
+  \draw[fill=white] (4.4,2) circle (0.06); \draw[fill=white] (4.4,0) circle (0.06);
+  \draw[sig] (4.65,0.2) -- node[right]{$v_{out}$} (4.65,1.8);
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent
+\begin{minipage}{0.64\textwidth}
+\textbf{Gradino, misuro $v_{out}$.} $v_{out}=1-\e^{-t/\tau}$ -> $63\%$ a $t=\tau$ -> solo $\tau$:
+infinite coppie $(R,C)$ danno la stessa curva.
+
+\smallskip
+\textbf{Gradino, misuro $i$.} con $V_{in}=\frac1s$:
+\small
+\begin{equation}
+  \frac{I}{V_{in}}=\frac{sC}{sRC+1}
+  \;\freccia\;
+  i(t)=\frac1R\,\e^{-t/RC}.
+\end{equation}
+\normalsize
+$i(0)=\frac1R$ -> $R$; $37\%$ a $t=\tau$ -> $RC$ -> $C=\frac{RC}{R}$. Prezzo: un sensore in più.
+\end{minipage}\hfill
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tikzpicture}[x=0.8cm, y=1.3cm, font=\scriptsize]
+  \draw[densely dotted] (1,0) -- (1,0.632) -- (0,0.632);
+  \draw[densely dotted] (1,0.368) -- (0,0.368);
+  \draw[thick] plot[domain=0:4.6, samples=60] (\x,{1-exp(-\x)});
+  \draw[thick, dashed] plot[domain=0:4.6, samples=60] (\x,{exp(-\x)});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,1.25);
+  \node[below] at (1,0) {$\tau$};
+  \node[left] at (0,0.632) {$0{,}63$};
+  \node[left] at (0,0.368) {$0{,}37$};
+  \node[left] at (0,1) {$1$};
+  \node[right] at (2.3,1.07) {$v_{out}$};
+  \node[right] at (2.3,0.3) {$R\,i$};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent -> un esperimento rivela solo alcune combinazioni dei parametri fisici: un esperimento
+``universale'' che li dia tutti è impossibile.
+
+\paragraph{Rappresentazione meno esigente: il motore DC.}\leavevmode\par
+
+\begin{definizione}[Modello per il controllo]
+Modello usato come base per il progetto del controllore: variabili di stato, funzione di
+trasferimento oppure risposta in frequenza.
+\end{definizione}
+
+\paragraph{In corrente.} parametri fisici $k_t$, $J$, $B$:\quad
+$\dfrac{\Omega}{I}=\dfrac{k_t}{Js+B}\;\freccia[\div J]\;\dfrac{k}{s+p}$,\quad
+$k=k_t/J$, $p=B/J$.
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{In tensione ($L=0$).} anello chiuso con la bemf $k_t\Omega$ in retroazione:
+\small
+\begin{equation}
+  \frac{\Omega}{V}=\frac{k_t/R}{sJ+B+k_t^2/R}
+  \;\freccia[\div J]\;
+  \frac{\Omega}{V}=\frac{k'}{s+p'}.
+\end{equation}
+\normalsize
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5mm, minimum width=6mm, inner sep=1pt}]
+  \node (v) {$V$};
+  \node[sum, right=2mm of v] (s1) {};
+  \node[block, right=3mm of s1] (r) {$\frac1R$};
+  \node[block, right=3mm of r] (kt) {$k_t$};
+  \node[sum, right=3mm of kt] (s2) {};
+  \node[block, right=3mm of s2] (m) {$\frac{1}{sJ+B}$};
+  \node[right=4mm of m] (w) {$\Omega$};
+  \node[above=2mm of s2] (d) {$d$};
+  \draw[sig] (v) -- (s1); \draw[sig] (s1) -- (r); \draw[sig] (r) -- (kt);
+  \draw[sig] (kt) -- (s2); \draw[sig] (d) -- (s2); \draw[sig] (s2) -- (m);
+  \draw[sig] (m) -- (w);
+  \node[block, below=3mm of kt] (fb) {$k_t$};
+  \draw[sig] ($(m.east)+(2mm,0)$) |- (fb);
+  \draw[sig] (fb) -| node[pos=0.9, left] {$-$} (s1);
+\end{tikzpicture}
+\end{minipage}
+
+\noindent $k'=\frac{k_t}{RJ}$, $p'=\frac{B+k_t^2/R}{J}$: la bemf pesa come un attrito viscoso in più.
+Es.\ $(R,k_t,J,B)=(2;\,0{,}05;\,10^{-4};\,10^{-4})$ e $(1;\,0{,}05;\,2\cdot10^{-4};\,2\cdot10^{-4})$
+-> stesso modello $k'=250$, $p'=13{,}5$.\\
+In generale: $\frac{N}{D}$ di grado $n$, $D$ monico -> al massimo $n+1+n$ parametri
+(motore: $n=1$, $N$ senza $s$ -> 2). Per $d\to\Omega$ serve un'altra funzione di trasferimento.
+
+\begin{soluzione}[Modello per il controllo]
+Per la relazione ingresso--uscita non servono tutti i parametri fisici:
+3 o 4 parametri fisici $\;\freccia\;$ $\dfrac{k}{s+p}$ (2 parametri).
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{L'identificazione}
+
+Due categorie principali.
+
+\paragraph{(A) Parametrica.} cerco \emph{numeri}: i parametri fisici, se possibile, o almeno
+quelli del modello ingresso--uscita -> coefficienti dell'equazione differenziale, della funzione
+di trasferimento, matrici $A,B,C,D$.
+
+\paragraph{(B) Non parametrica.} cerco il \emph{comportamento} in risposta a certi stimoli ->
+risposta impulsiva, al gradino, sinusoidale.
+
+\paragraph{Risposta impulsiva.} ``the mother of all responses'': con la convoluzione dà la risposta a
+qualunque ingresso.
+\begin{equation}
+  y(t)=\int_0^t g(\tau)\,u(t-\tau)\,d\tau
+  \;\freccia[\Lap]\;
+  Y(s)=G(s)\,U(s),\quad g(t)=\Lap^{-1}[G(s)].
+\end{equation}
+Da $G(j\omega)$ si torna a $g(t)$ (Fourier inversa, sistemi stabili) -> risposta impulsiva,
+funzione di trasferimento e risposta in frequenza: stessa informazione.
+
+\bigskip
+\noindent
+\begin{minipage}{0.62\textwidth}
+\textbf{Risposta in frequenza per punti.} se il sistema è BIBO stabile:
+\small
+\begin{equation}
+  A\sin(\omega t)
+  \;\freccia[t\gg0]\;
+  A\,|G(j\omega)|\sin\big(\omega t+\angle G(j\omega)\big).
+\end{equation}
+\normalsize
+Ripeto a $\omega$ diverse -> punti di modulo e fase -> interpolo (risposta continua) ->
+progetto con Bode e margine di fase.\\
+È un modello \emph{non parametrico}: non un'equazione, ma una sequenza di punti.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, y=0.045cm, font=\scriptsize,
+  declare function={z(\x)=4.605*(\x-1.5); mg(\x)=-4.343*(max(z(\x),0)+ln(1+exp(-abs(z(\x)))));}]
+  \draw[dashed] plot[domain=0:4, samples=60] (\x,{mg(\x)});
+  \foreach \x in {0.25,0.75,...,3.75}{
+    \node at (\x,{mg(\x)}) {$\times$};
+  }
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (4.3,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-50) -- (0,8) node[left] {$|G|_{dB}$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{L'impulso non si applica.} durata nulla, ampiezza infinita -> irrealizzabile. Ma
+$\delta(t)=\frac{d}{dt}\delta_{-1}(t)$ e i blocchi lineari si scambiano:
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (a) {$\frac1s$};
+  \node[block, right=5mm of a] (d) {$s$};
+  \node[block, right=8mm of d] (g) {$G(s)$};
+  \node[right=5mm of g] (o) {$g(t)$};
+  \draw[sig] (a) -- (d); \draw[sig] (d) -- node[above] {$\delta$} (g); \draw[sig] (g) -- (o);
+  \node[right=6mm of o] (eq) {$\equiv$};
+  \node[right=6mm of eq] (a2) {$\frac1s$};
+  \node[block, right=5mm of a2] (g2) {$G(s)$};
+  \node[block, right=14mm of g2] (d2) {$s$};
+  \node[right=5mm of d2] (o2) {$g(t)$};
+  \draw[sig] (a2) -- (g2); \draw[sig] (g2) -- node[above] {gradino} (d2); \draw[sig] (d2) -- (o2);
+\end{tikzpicture}
+\end{center}
+
+\begin{soluzione}[Risposta impulsiva dalla risposta al gradino]
+La risposta impulsiva è la derivata nel tempo della risposta al gradino:
+\begin{equation}
+  \Lap[\text{risposta al gradino}]=\frac{G(s)}{s}
+  \;\freccia[\cdot\, s]\;
+  G(s)=\Lap[g(t)].
+\end{equation}
+Il gradino è facile da applicare e la sua risposta è regolare -> derivarla ``is not a big deal''.
+\end{soluzione}
+
+\newpage
+\section{Limiti dell'identificazione}
+
+\paragraph{Ipotesi strutturali e stabilità BIBO.}\leavevmode\par
+\noindent Le procedure si basano su ipotesi ``strutturali'': stabilità BIBO, nessun polo con
+$\mathrm{Re}[s]>0$, numero di integratori in $G(s)$.\\
+Risposta in frequenza -> applico una sinusoide e aspetto la fine del transitorio -> il
+transitorio deve \emph{finire}.
+
+\noindent
+\begin{minipage}{0.64\textwidth}
+\textbf{Integratore (non BIBO).} $u=\sin(\omega t)$:
+\small
+\begin{equation}
+  Y=\frac{\omega}{s^2+\omega^2}\cdot\frac1s=\frac1\omega\Big[\frac1s-\frac{s}{s^2+\omega^2}\Big]
+  \;\freccia[\Lap^{-1}]\;
+  y(t)=\frac{1-\cos(\omega t)}{\omega}.
+\end{equation}
+\normalsize
+Sinusoide \emph{più una costante}: non è una sinusoide -> niente risposta in frequenza.\\
+\textbf{BIBO,} es.\ $\frac{1}{s+1}$: $y=\frac{\omega}{1+\omega^2}\e^{-t}+|G(j\omega)|\sin(\omega t+\angle G(j\omega))$
+-> il transitorio si spegne.\\
+\textbf{Instabile:} l'uscita diverge -> ampiezza e fase non si leggono.
+\end{minipage}\hfill
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tikzpicture}[x=0.32cm, y=0.6cm, font=\scriptsize]
+  \draw[dashed] (0,1) -- (13,1);
+  \draw[dashed] plot[domain=0:12.6, samples=80] (\x,{sin(\x r)});
+  \draw[thick] plot[domain=0:12.6, samples=80] (\x,{1-cos(\x r)});
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (13.5,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.2) -- (0,2.4);
+  \node[left] at (0,1) {$\frac1\omega$};
+  \node[left] at (0,2) {$\frac2\omega$};
+  \node[right] at (12.6,1.9) {$y$};
+  \node[right] at (12.6,-0.4) {$u$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Identificazione ad anello chiuso.}\leavevmode\par
+\noindent BIBO si può rilassare: stabilizzo $P$ con un
+controllore $C$ \emph{stabile} -> ``everything becomes BIBO again''.
+
+\noindent
+\begin{minipage}{0.60\textwidth}
+\textbf{Esempio:} motore in posizione (c'è solo l'encoder), $\frac{\Theta}{I}=\frac{k}{s(s+p)}$ -> polo in 0, non
+BIBO. Con $C=k_p$:
+\small
+\begin{equation}
+  s^2+ps+k_pk=0
+  \;\freccia\;
+  s=-\frac p2\pm\sqrt{\frac{p^2}{4}-k_pk}.
+\end{equation}
+\normalsize
+$\mathrm{Re}[s]<0$ per ogni $k_p>0$ (fase mai a $-180^\circ$) -> stabile senza conoscere $k$ e
+$p$: ``I'm only relying on structural properties''.
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=6mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- node[above] {$e$} (C);
+  \draw[sig] (C) -- node[above] {$u$} (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+  \node[below=1mm of C] {stabile};
+  \node[below=1mm of P] {instabile};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent Con $r=\sin(\omega t)$ e $W=\frac{CP}{1+CP}$ stabile, a regime è tutto sinusoidale:
+$y=|W|\sin(\omega t+\angle W)$, $e=r-y$, $u=B\sin(\omega t+\Phi)$.
+
+\begin{soluzione}[Identificazione ad anello chiuso]
+Misuro $u$ e $y$, ingresso e uscita del processo, e confronto ampiezze e fasi:
+\begin{equation}
+  |P(j\omega)|=\frac{|W(j\omega)|}{B},
+  \qquad
+  \angle P(j\omega)=\angle W(j\omega)-\Phi .
+\end{equation}
+\end{soluzione}
+\noindent Circolo vizioso? Identifico per progettare il controllore, ma mi serve un controllore per
+identificare -> bastano ipotesi blande sulla \emph{struttura} (es.\ poli in una regione nota:
+dal luogo delle radici, guadagno abbastanza piccolo -> stabile).
+
+\paragraph{Misure con il computer.}\leavevmode\par
+\noindent
+\begin{minipage}{0.64\textwidth}
+Sinusoide generata dal computer -> campioni -> la ZOH
+ricostruisce una \emph{scala}. La sua fondamentale:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item ampiezza più piccola: $\mathrm{sinc}(\omega T/2)$;
+  \item fase in ritardo di $\omega T/2$ (mezzo campione), $-\frac\pi2$ a Nyquist.
+\end{itemize}
+Punti misurati: modulo un po' più basso, fase molto più bassa vicino a $\Omega_N$.\\
+Voglio $G(s)$ continuo -> correggo i due effetti; mi basta il modello discreto -> nessuna
+correzione.
+\end{minipage}\hfill
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {ZOH};
+\end{tikzpicture}
+\end{minipage}
+
+\newpage
+\section{Identificazione non parametrica}
+
+\paragraph{Obiettivo.} calcolare \emph{modulo e fase} della risposta in frequenza su un insieme di
+frequenze -> raccolgo $N$ campioni di ingresso e uscita con ingresso sinusoidale.
+
+\begin{equation}
+  u_d(k)=A\sin(\omega_0kT)
+  \;\freccia[G_d]\;
+  y_d(k)=A\,|G_d(\e^{j\omega_0T})|\sin\big(\omega_0kT+\angle G_d(\e^{j\omega_0T})\big).
+\end{equation}
+
+\noindent
+\begin{minipage}{0.66\textwidth}
+$G_d$ stabile, a regime. Visto dal computer D/A $+$ processo $+$ A/D $=G_d(z)$ (DTE).\\
+Elaboro i campioni con la DFT (FFT = algoritmo veloce, $N\log N$ operazioni).
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node[block] (c) {COMP};
+  \node[block, right=9mm of c] (g) {$G_d(z)$};
+  \draw[sig] (c) -- node[above] {$u_d$} (g);
+  \draw[sig] (g.east) -- ++(3mm,0) |- node[pos=0.75, below] {$y_d$} ($(c.south)+(0,-4mm)$) -- (c.south);
+\end{tikzpicture}
+\end{minipage}
+
+\subsection{Risoluzione e bin}
+
+\par
+\begin{tcbraster}[raster columns=2, raster column skip=4mm, raster equal height,
+  raster before skip=4pt, raster after skip=6pt,
+  enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
+  titlerule=0.6pt, halign title=center,
+  fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, toptitle=0.5mm, bottomtitle=0.5mm,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}}]
+\begin{tcolorbox}[title={DFT su $N$ campioni\strut}]
+\centerline{$Y_m=\sum_{k=0}^{N-1} y(k)\,\e^{-j2\pi\frac{km}{N}},\quad m=0,\dots,N-1$}\par
+$Y_m$ = quanto il segnale somiglia a un esponenziale che fa $m$ giri in $N$ campioni.
+\end{tcolorbox}
+\begin{tcolorbox}[title={Serie geometrica e Eulero\strut}]
+\centerline{$\sum_{k=0}^{N-1}\e^{j2\pi\frac{pk}{N}}=\begin{cases}N & p \text{ multiplo di } N\\ 0 & \text{altrimenti}\end{cases}$}\par
+$\sin x=\frac{\e^{jx}-\e^{-jx}}{2j}$,\quad $\cos x=\frac{\e^{jx}+\e^{-jx}}{2}$
+\end{tcolorbox}
+\end{tcbraster}
+
+\paragraph{Risoluzione.} $m$ giri in $N$ campioni, cioè in $NT$ secondi:
+\begin{equation}
+  \omega=\frac{2\pi m}{NT}
+  \;\freccia\;
+  \omega=m\,\frac{\Omega_s}{N}=m\,\Delta\Omega,\qquad \Delta f=\frac{1}{NT}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.62\textwidth}
+\begin{definizione}[Bin della DFT]
+Le frequenze $\omega_\ell=\ell\,\Delta\Omega$, $\ell\in[0,\frac N2[$ intero: la DFT descrive
+esattamente solo somme di sinusoidi su queste frequenze.
+\end{definizione}
+Es.\ $F_s=1$~kHz: $N=10\,000$ -> $0{,}1$~Hz; $N=1000$ -> $1$~Hz -> griglia più fine =
+registrare più a lungo, non campionare più in fretta.\\
+\textbf{Fuori bin:} periodi non interi nella finestra -> picco allargato con code (finestra
+rettangolare) -> uso solo frequenze sui bin.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.17cm, y=0.9cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.5,0) -- (21,0) node[below] {$m$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[left] {$|Y_m|$};
+  \draw[thick] (4,0) -- (4,1); \fill (4,1) circle (1.2pt);
+  \draw[thick] (16,0) -- (16,1); \fill (16,1) circle (1.2pt);
+  \node[below] at (4,0) {$\ell$}; \node[below] at (16,0) {$N-\ell$};
+  \draw[densely dotted] (10,0) -- (10,1.2); \node[below] at (10,0) {$\frac N2$};
+  \node at (10,-0.95) {su un bin};
+\end{tikzpicture}
+
+\smallskip
+\begin{tikzpicture}[x=0.17cm, y=0.9cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.5,0) -- (21,0) node[below] {$m$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[left] {$|Y_m|$};
+  \foreach \m/\h in {1/0.12,2/0.18,3/0.35,4/0.64,5/0.63,6/0.33,7/0.17,8/0.12,9/0.1}{
+    \draw[thick] (\m,0) -- (\m,\h); \fill (\m,\h) circle (1.2pt);
+    \draw[thick] (20-\m,0) -- (20-\m,\h); \fill (20-\m,\h) circle (1.2pt);}
+  \draw[densely dotted] (10,0) -- (10,1.2); \node[below] at (10,0) {$\frac N2$};
+  \node at (10,-0.85) {fuori bin};
+\end{tikzpicture}
+\end{minipage}
+
+\newpage
+\subsection{DFT dell'ingresso}
+
+Ingresso su un bin: $T$ si semplifica
+\begin{equation}
+  u_d(k)=A\sin(\omega_\ell kT),\ \ \omega_\ell=\ell\,\frac{2\pi}{NT}
+  \;\freccia\;
+  u_d(k)=A\sin\Big(2\pi\frac{\ell k}{N}\Big).
+\end{equation}
+Eulero sul seno, poi raccolgo gli esponenziali:
+{\small
+\begin{equation}
+  U_m=\sum_{k=0}^{N-1}A\sin\Big(2\pi\frac{\ell k}{N}\Big)\e^{-j2\pi\frac{mk}{N}}
+  \;\freccia\;
+  U_m=\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{(\ell-m)k}{N}}-\frac{A}{2j}\sum_{k=0}^{N-1}\e^{-j2\pi\frac{(\ell+m)k}{N}}.
+\end{equation}}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Prima somma: $=N$ solo per $m=\ell$.
+  \item Seconda somma: $=N$ solo per $\ell+m=N$, cioè $m=N-\ell$.
+  \item Altrove entrambe nulle (serie geometrica).
+\end{itemize}
+
+\begin{soluzione}[DFT dell'ingresso]
+\begin{equation}
+  U_\ell=\frac{NA}{2j}=-j\,\frac{NA}{2},
+  \qquad
+  U_{N-\ell}=+j\,\frac{NA}{2},
+  \qquad
+  U_m=0\ \text{altrove}.
+\end{equation}
+Stesso modulo $\frac{NA}{2}$, fase $-90^\circ$ e $+90^\circ$ -> simmetria hermitiana
+$U_{N-\ell}=U_\ell^*$.
+\end{soluzione}
+
+\subsection{DFT dell'uscita}
+
+A transitorio finito, con la formula di addizione del seno:
+\begin{equation}
+  y_d(k)=B_0\sin(\omega_\ell kT+\varphi_0)
+  \;\freccia\;
+  y_d(k)=B_c\cos(\omega_\ell kT)+B_s\sin(\omega_\ell kT),
+\end{equation}
+con $B_0=A\,|G_d|$, $\varphi_0=\angle G_d$ e
+\begin{equation}
+  B_c=B_0\sin\varphi_0,\ \ B_s=B_0\cos\varphi_0
+  \;\freccia\;
+  B_0=\sqrt{B_c^2+B_s^2},\ \ \varphi_0=\mathrm{atan}\frac{B_c}{B_s}.
+\end{equation}
+Contributi al bin $\ell$ (stessi conti dell'ingresso):
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item coseno: $\frac{\e^{jx}+\e^{-jx}}{2}$ -> $+\frac N2$;
+  \item seno: $\frac{\e^{jx}-\e^{-jx}}{2j}$ -> $\frac{N}{2j}=-j\frac N2$.
+\end{itemize}
+
+\begin{soluzione}[DFT dell'uscita]
+\begin{equation}
+  Y_\ell=\frac N2\,B_c-j\,\frac N2\,B_s
+  \;\freccia\;
+  Y_\ell=\frac N2\,(B_c-jB_s),
+\end{equation}
+nulla altrove (tranne $N-\ell$): ingresso e uscita hanno la riga nello \emph{stesso} bin $\ell$.
+\end{soluzione}
+
+\newpage
+\section{Analizzatore di funzioni di trasferimento}
+
+\subsection{Il rapporto delle DFT}
+
+Ingresso e uscita hanno la riga nello stesso bin $\ell$ -> faccio il rapporto:
+\begin{equation}
+  \frac{Y_\ell}{U_\ell}=\frac{\frac N2\,(B_c-jB_s)}{\frac N2\cdot\frac{A}{j}}
+  \;\freccia\;
+  \frac{Y_\ell}{U_\ell}=\frac{j\,(B_c-jB_s)}{A}=\frac{B_s+j\,B_c}{A}.
+\end{equation}
+Con $B_s=B_0\cos\varphi_0$ (parte reale) e $B_c=B_0\sin\varphi_0$ (parte immaginaria):
+\begin{equation}
+  \frac{B_s+j\,B_c}{A}=\frac{B_0(\cos\varphi_0+j\sin\varphi_0)}{A}
+  \;\freccia\;
+  \frac{Y_\ell}{U_\ell}=\frac{B_0}{A}\,\e^{j\varphi_0}=|G_d|\,\e^{j\angle G_d}.
+\end{equation}
+
+\begin{soluzione}[Risposta in frequenza dalla DFT]
+Ingresso sinusoidale su un bin, solo la parte a regime:
+\begin{equation}
+  G_d(\e^{j\omega_\ell T})=\frac{Y_\ell}{U_\ell},
+  \qquad
+  |G_d|=\frac{|Y_\ell|}{|U_\ell|},\quad \angle G_d=\angle Y_\ell-\angle U_\ell .
+\end{equation}
+Per ogni frequenza basta il rapporto fra due numeri complessi.
+\end{soluzione}
+
+\subsection{Una frequenza alla volta}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Analizzatore (TFA).} strumento che genera sinusoidi: programmo frequenza iniziale,
+finale e numero di punti, spaziatura lineare o logaritmica (log -> punti equidistanti sul
+Bode).\\
+Comincia a raccogliere solo quando il transitorio è finito.\\
+Stessa cosa con il computer: sinusoide -> attendo -> DFT -> $Y_\ell/U_\ell$ -> cambio
+frequenza.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.8cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,-0.75) rectangle (3,1.05);
+  \draw[thick] plot[domain=0:11, samples=200] (\x,{0.45*sin(3*\x r - 1.2 r)+0.45*sin(1.2 r)*exp(-\x/0.9)+0.3*(1-exp(-\x/0.9))});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,-0.75) -- (11.4,-0.75) node[below] {$t$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (0,-0.85) -- (3,-0.85)
+    node[midway, below=2pt] {scarto};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (3,-0.85) -- (11,-0.85)
+    node[midway, below=2pt] {analizzo (regime)};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Limiti.} operazione \emph{lunga}: una frequenza alla volta, e per ognuna aspetto la
+fine del transitorio. Frequenze poche e lontane -> posso perdere risonanze e antirisonanze.
+
+\subsection{Il chirp}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+Sinusoide con frequenza che cresce nel tempo e ampiezza modulata:
+\begin{equation}
+  u_d(k)=A_0+w(k)\,\sin\big[\omega_k\,(kT)\big],
+\end{equation}
+\begin{equation}
+  \omega_k=\omega_{START}+\frac kN\,(\omega_{END}-\omega_{START}),
+\end{equation}
+\begin{equation}
+  w(k)=A\,\mathrm{sat}\Big[\frac{k}{0{,}1N}\Big]\,\mathrm{sat}\Big[\frac{N-k}{0{,}1N}\Big].
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.7cm, font=\scriptsize,
+  declare function={w(\x)=min(1,\x)*min(1,10-\x);}]
+  \draw[dashed] plot[domain=0:10, samples=40] (\x,{w(\x)});
+  \draw[dashed] plot[domain=0:10, samples=40] (\x,{-w(\x)});
+  \draw plot[domain=0:10, samples=500] (\x,{w(\x)*sin((2*\x+0.55*\x*\x) r)});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.6,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.2) -- (0,1.4);
+  \node[left] at (0,1) {$A$};
+  \node[below] at (1,-1) {$0{,}1N$}; \node[below] at (9,-1) {$0{,}9N$};
+  \draw[densely dotted] (1,-1) -- (1,1); \draw[densely dotted] (9,-1) -- (9,1);
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent $A_0$ offset; $w$ trapezio ($\mathrm{sat}$ fra 0 e 1) -> ``start slowly and end slowly'':
+niente transitori bruschi all'inizio e alla fine.\\
+Spettro circa \emph{piatto} fra $\omega_{START}$ e $\omega_{END}$, nullo fuori -> tutte le
+frequenze della banda eccitate: nessuna risonanza resta scoperta.
+
+\begin{soluzione}[Strategia]
+\begin{equation}
+  \text{chirp: visione d'insieme veloce}
+  \;\freccia\;
+  \text{una frequenza alla volta attorno ai punti critici}.
+\end{equation}
+Passo largo dove non succede nulla, fitto vicino a risonanze e antirisonanze -> veloce e preciso.
+\end{soluzione}
+
+\newpage
+\section{FFT in MATLAB}
+
+\paragraph{I dati.} $N$ campioni di $u_d$ e $y_d$ in due vettori. Offset e trend da togliere:
+\begin{center}
+\texttt{ft = fft(detrend(u))}
+\end{center}
+\texttt{ft} = $N$ numeri complessi. \texttt{detrend} toglie per default una \emph{retta}: con pochi
+periodi nella finestra deforma la sinusoide -> \texttt{detrend(u,'constant')} toglie solo la media.
+
+\paragraph{Da indice a frequenza.} MATLAB parte da 1 -> tutto spostato di una posizione.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \i in {0,1,2} {\draw (\i*1.4,0) rectangle (\i*1.4+1.4,0.55);}
+  \draw (4.2,0) -- (6.6,0); \draw (4.2,0.55) -- (6.6,0.55); \node at (5.4,0.27) {$\cdots$};
+  \draw (6.6,0) rectangle (8.6,0.55);
+  \node[above] at (0.7,0.6) {$0$}; \node[above] at (2.1,0.6) {$\frac{\Omega_s}{N}$};
+  \node[above] at (3.5,0.6) {$\frac{2\Omega_s}{N}$}; \node[above] at (7.6,0.6) {$\frac{N-1}{N}\Omega_s$};
+  \node[below] at (0.7,0) {\texttt{ft(1)}}; \node[below] at (2.1,0) {\texttt{ft(2)}};
+  \node[below] at (3.5,0) {\texttt{ft(3)}}; \node[below] at (7.6,0) {\texttt{ft(N)}};
+  \node[left] at (-0.1,0.85) {freq.};
+\end{tikzpicture}
+\end{center}
+\begin{equation}
+  \text{bin } m
+  \;\freccia\;
+  \texttt{ft(m+1)},\qquad \Omega_s\ \text{manca (coincide con } 0\text{)}.
+\end{equation}
+Es.\ $\omega_\ell=10\,\Delta\Omega$ -> righe in $m=10$ e $m=N-10$ -> posizioni \texttt{11} e \texttt{N-9}.\\
+Errore tipico: cercare il bin $\ell$ nella posizione $\ell$.
+
+\paragraph{Transitorio.} sinusoide pura solo a regime -> esperimento lungo, scarto l'inizio
+(1/5 o 1/10, ``you can be generous'').\\
+$N$ = campioni \emph{analizzati} dopo lo scarto -> ogni frequenza multiplo intero di
+$\Delta\Omega=\Omega_s/N$, con un numero intero di periodi nella finestra.
+
+\paragraph{Fase.} rapporto fra numeri complessi, non fra moduli. \texttt{angle} dà valori in
+$[-\pi,\pi]$ -> oltre $-180^\circ$ la fase ``salta'' -> \texttt{unwrap} toglie i salti di $2\pi$.
+
+\paragraph{Demo.} $\frac{2\pi}{s+2\pi}$, $T=1$~ms, 30~s per frequenza, uso gli ultimi 20~s:
+$N=20\,000$, $\Delta f=0{,}05$~Hz. A 1~Hz: $-3$~dB e $-45{,}18^\circ$ invece di $-45^\circ$ -> la
+differenza è $\omega T/2=0{,}00314$~rad: il ritardo della ZOH.
+
+\begin{soluzione}[Risposta in frequenza in MATLAB]
+Passi della procedura:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item frequenze di prova sui bin del blocco analizzato;
+  \item per ogni frequenza: simulo o misuro, scarto il transitorio;
+  \item \texttt{fft(detrend(\dots))} di ingresso e uscita, bin $\ell$ in posizione $\ell+1$;
+  \item $G=Y_\ell/U_\ell$ complesso -> modulo in dB, fase \texttt{unwrap} in gradi, \texttt{semilogx}.
+\end{enumerate}
+\end{soluzione}
+
+\newpage
+\section{Metodo di Welch}
+
+\paragraph{Problema.} finora sinusoidi pure. Con il rumore la DFT di un solo blocco è
+irregolare -> le righe emergono a stento dal fondo.
+
+\paragraph{Idea.} ho registrato più dati del necessario ($M$ campioni invece di $N$):
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item divido il record in $K$ blocchi di $N$ campioni (sovrapposti o no);
+  \item DFT di ogni blocco: $\mathrm{dft}_1,\mathrm{dft}_2,\dots,\mathrm{dft}_K$;
+  \item faccio la \emph{media}.
+\end{itemize}
+
+\begin{center}
+\begin{tikzpicture}[x=0.13cm, y=0.0045cm, font=\scriptsize]
+  \pgfmathsetseed{7}
+  \foreach \m in {1,...,40}{
+    \pgfmathsetmacro{\h}{60+120*rnd}
+    \ifnum\m=10 \pgfmathsetmacro{\h}{525}\fi
+    \ifnum\m=20 \pgfmathsetmacro{\h}{371}\fi
+    \ifnum\m=25 \pgfmathsetmacro{\h}{394}\fi
+    \draw (\m,0) -- (\m,\h);}
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (42,0) node[below] {$m$};
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (0,600) node[left] {$|Y_m|$};
+  \draw[dashed] (0,500) -- (41,500); \node[left] at (0,500) {500};
+  \node at (21,-130) {un blocco};
+\end{tikzpicture}
+\hspace{1cm}
+\begin{tikzpicture}[x=0.13cm, y=0.0045cm, font=\scriptsize]
+  \pgfmathsetseed{7}
+  \foreach \m in {1,...,40}{
+    \pgfmathsetmacro{\h}{120+40*rnd}
+    \ifnum\m=10 \pgfmathsetmacro{\h}{500}\fi
+    \ifnum\m=20 \pgfmathsetmacro{\h}{484}\fi
+    \draw (\m,0) -- (\m,\h);}
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (42,0) node[below] {$m$};
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (0,600) node[left] {$|Y_m|$};
+  \draw[dashed] (0,500) -- (41,500); \node[left] at (0,500) {500};
+  \node at (21,-130) {media su 10 blocchi};
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Demo.} sinusoidi a 100 e 200~Hz più rumore, 10~s a 1~kHz -> 10 blocchi da 1000.
+Un blocco: righe 525 e 371, fondo fino a 394 (una riga sotto il rumore). Media: righe 500 e 484,
+fondo fino a 218 -> fondo piatto (rumore bianco), righe di nuovo vicine a $\frac{NA}{2}=500$.
+
+\begin{soluzione}[Metodo di Welch]
+\begin{equation}
+  \text{$K$ blocchi di $N$ campioni}
+  \;\freccia\;
+  \overline{|Y_m|}=\frac1K\sum_{i=1}^{K}\big|\mathrm{dft}_i(y)_m\big|.
+\end{equation}
+La media non abbassa il livello medio del fondo, ma ne riduce le fluttuazioni -> le righe si
+distinguono dal rumore.
+\end{soluzione}
 
 \end{document}

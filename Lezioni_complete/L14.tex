@@ -1,0 +1,961 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+ 
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+ 
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+ 
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+ 
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+ 
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 14 --- La DFT di una sinusoide nei dettagli, frequenza angolare discreta,\\
+correzione della tenuta, \matlab{invfreqs}/\matlab{invfreqz} e rimozione della parte nota del processo}
+\author{Appunti rielaborati dalla videolezione del Prof.\ Roberto Oboe}
+\date{Videolezione online (Moodle), novembre 2026}
+ 
+\begin{document}
+\maketitle
+\tableofcontents
+ 
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts=1/F_s$, $\Omega_s=2\pi/\Ts$ & periodo e frequenza angolare di campionamento \\
+$\Omega_N=\Omega_s/2$ & frequenza di Nyquist \\
+$N$ & numero di campioni analizzati con la DFT, $k=0,\dots,N-1$ \\
+$\Delta\Omega=\Omega_s/N$ & risoluzione in frequenza della DFT \\
+$\omega_\ell=\ell\,\Delta\Omega$ & frequenza della sinusoide, su un bin ($\ell$ intero) \\
+$Y_m$ & componente $m$-esima della DFT, $m=0,\dots,N-1$ \\
+$t=\ell+m$, $b=\ell-m$ & indici delle frequenze ``top'' $\omega_t$ e ``bottom'' $\omega_b$ \\
+$\theta_\ell=\omega_\ell\Ts$ & frequenza angolare discreta (rad per campione) \\
+$H_0(s)$ & tenuta di ordine zero (ZOH) \\
+$\mathrm{sinc}(x)=\sin x/x$ & funzione sinc (convenzione del corso) \\
+$\mathrm{FR}(\omega_\ell)$ & risposta in frequenza misurata (rapporto delle DFT) \\
+$G=B/A$; $G_d=B_d/A_d$ & modello continuo e discreto da stimare \\
+$N(s)$, $D(s)$; $G'(s)$ & parte nota (numeratore, denominatore); parte incognita \\
+$P(s)$ & polinomio di Hurwitz scelto per filtrare i segnali \\
+$V_a$, $i$, $\tau$, $\Omega$, $\theta$ & tensione, corrente, coppia, velocità, posizione \\
+\bottomrule
+\end{tabular}
+\end{center}
+ 
+\paragraph{Corrispondenza dei simboli.}
+\begin{itemize}
+  \item \textbf{Indici.} Il prof chiama l'indice della DFT $n$ nella trascrizione e $m$ negli appunti; qui uso $m$. La trascrizione scrive spesso ``$L$'' per $\ell$.
+  \item \textbf{Frequenza angolare discreta.} Gli appunti la chiamano $\theta_\ell$ a pag.~3--4 e $\omega_d$ a pag.~6--7. È la stessa grandezza: $\omega\Ts$ in radianti per campione. Uso $\theta$ nel testo e $\omega_d$ solo come argomento di \matlab{invfreqz}, come il prof.
+  \item \textbf{Gradi dei polinomi.} I simboli $n$ e $d$ indicano i gradi del numeratore e del denominatore del modello (\matlab{invfreqs}). Nella Sezione~\ref{sec:partenota} il prof riusa $\partial n$ e $\partial d$ per i gradi di $N(s)$ e $D(s)$. Lì scrivo $\deg N$ e $\deg D$.
+\end{itemize}
+ 
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Rifare per intero il conto della DFT di una sinusoide su un bin, per $m=\ell$, $m=N-\ell$, $m=-\ell$ e per tutti gli altri bin.
+  \item Capire da dove viene la simmetria fra le componenti in $\ell$ e in $N-\ell$ (stesso modulo, fase $-90^\circ$ e $+90^\circ$).
+  \item Definire la frequenza angolare discreta $\theta=\omega\Ts$ e capire perché serve in MATLAB.
+  \item Ricavare la correzione della tenuta: $\mathrm{FR}_{\text{corr}}=\mathrm{FR}\cdot\frac{1}{\mathrm{sinc}(\omega\Ts/2)}\,\e^{\jj\omega\Ts/2}$.
+  \item Usare \matlab{invfreqs} (tempo continuo, dati corretti) e \matlab{invfreqz} (tempo discreto, dati grezzi, frequenze in $\omega\Ts$).
+  \item Togliere dall'identificazione una parte nota del processo con due filtri $N/P$ e $D/P$. Esempio: il motore con uscita in posizione.
+\end{itemize}
+ 
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+ 
+È una videolezione breve (``short lesson'') caricata su Moodle che chiude l'identificazione non parametrica della Lezione~13. Lì il prof aveva dato i risultati: la DFT di una sinusoide su un bin ha una sola riga utile, il rapporto delle DFT è la risposta in frequenza, e la tenuta va compensata prima di \matlab{invfreqs}. Qui rifà i conti in dettaglio e mostra la correzione della tenuta sul chirp in MATLAB. Aggiunge poi un ``punto finale'': come non identificare una parte del processo che si conosce già.
+ 
+Sono gli strumenti del Laboratorio~1: \matlab{tfa.m}, \matlab{chirp.m}, compensazione ZOH, \matlab{invfreqs} con zero zeri e un polo, \matlab{invfreqz}.
+ 
+Prerequisiti ripassati da zero nel punto in cui servono:
+\begin{itemize}
+  \item formule trigonometriche di prodotto e di duplicazione;
+  \item somma di un coseno su un numero intero di periodi;
+  \item spettro dell'uscita della tenuta;
+  \item modello del motore in corrente continua;
+  \item polinomio di Hurwitz e funzione di trasferimento propria.
+\end{itemize}
+Il secondo video, con la demo dei programmi di laboratorio, non fa parte di questi appunti: i laboratori verranno trattati a parte.
+\end{supporto}
+ 
+% =====================================================================
+\section{La DFT di una sinusoide su un bin: il conto completo}
+\label{sec:dft}
+ 
+\subsection{Il segnale}
+Si raccolgono $N$ campioni del segnale
+\[
+  y_d(k)=\sin(\omega_\ell k\Ts),\qquad k=0,\dots,N-1,
+\]
+alla frequenza $F_s=1/\Ts$, cioè $\Omega_s=2\pi/\Ts$. La frequenza della sinusoide è su un bin:
+\[
+  \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{\Omega_s}{N},\qquad \ell\ \text{intero}.
+\]
+Ricordo la definizione della trasformata discreta di Fourier (discrete Fourier transform, DFT), già vista nella Lezione~13:
+\begin{equation}
+  Y_m=\mathrm{DFT}[y_d(k)]_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-\jj2\pi km/N},\qquad m=0,\dots,N-1.
+  \label{eq:dft}
+\end{equation}
+ 
+\subsection{Sviluppo con Eulero}
+Con la formula di Eulero $\e^{\jj\vartheta}=\cos\vartheta+\jj\sin\vartheta$ (quindi $\e^{-\jj\vartheta}=\cos\vartheta-\jj\sin\vartheta$) si ottiene
+\[
+  Y_m=\sum_{k=0}^{N-1}\sin(\omega_\ell k\Ts)\Bigl[\cos\Bigl(\frac{2\pi km}{N}\Bigr)-\jj\sin\Bigl(\frac{2\pi km}{N}\Bigr)\Bigr].
+\]
+L'argomento del primo seno si semplifica, perché $T$ si cancella:
+\[
+  \omega_\ell=\ell\,\frac{\Omega_s}{N}=\frac{\ell}{N}\,\frac{2\pi}{\Ts}
+  \quad\Longrightarrow\quad
+  \omega_\ell k\Ts=\frac{\ell}{N}\,\frac{2\pi}{\Ts}\,k\Ts=\frac{2\pi\ell k}{N}.
+\]
+Quindi
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1}\sin\Bigl(\frac{2\pi k\ell}{N}\Bigr)\Bigl[\cos\frac{2\pi km}{N}-\jj\sin\frac{2\pi km}{N}\Bigr].
+  \label{eq:sviluppo}
+\end{equation}
+Il risultato dipende solo dagli interi $\ell$, $m$, $N$, non da $\Ts$.
+ 
+\begin{supporto}[Ripasso: le formule trigonometriche che servono]
+Dalle formule di addizione $\cos(\alpha\mp\beta)=\cos\alpha\cos\beta\pm\sin\alpha\sin\beta$ e $\sin(\alpha\pm\beta)=\sin\alpha\cos\beta\pm\cos\alpha\sin\beta$, sommando e sottraendo:
+\begin{align*}
+  \sin\alpha\cos\beta&=\tfrac12\bigl[\sin(\alpha+\beta)+\sin(\alpha-\beta)\bigr],\\
+  \sin\alpha\sin\beta&=\tfrac12\bigl[\cos(\alpha-\beta)-\cos(\alpha+\beta)\bigr].
+\end{align*}
+Con $\beta=\alpha$ si ottengono le formule di duplicazione:
+\[
+  \sin\alpha\cos\alpha=\tfrac12\sin2\alpha,\qquad \sin^2\alpha=\tfrac12(1-\cos2\alpha)\iff \cos2\alpha-1=-2\sin^2\alpha.
+\]
+\end{supporto}
+ 
+\begin{supporto}[Ripasso: somma su un numero intero di periodi]
+Sia $q$ un intero. La somma $\sum_{k=0}^{N-1}\e^{\jj2\pi kq/N}$ è una serie geometrica di ragione $r=\e^{\jj2\pi q/N}$.
+\begin{itemize}
+  \item Se $q$ \emph{non} è multiplo di $N$, allora $r\ne1$ e
+  \[
+    \sum_{k=0}^{N-1}r^k=\frac{1-r^N}{1-r}=\frac{1-\e^{\jj2\pi q}}{1-r}=0,
+  \]
+  perché $\e^{\jj2\pi q}=1$.
+  \item Se $q$ è multiplo di $N$, ogni termine vale 1 e la somma è $N$.
+\end{itemize}
+Prendendo parte reale e immaginaria:
+\[
+  \sum_{k=0}^{N-1}\cos\frac{2\pi kq}{N}=\begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases},\qquad
+  \sum_{k=0}^{N-1}\sin\frac{2\pi kq}{N}=0\ \ \text{sempre}.
+\]
+In altre parole: un seno o un coseno che compie un numero intero (non nullo) di periodi negli $N$ campioni ha media nulla. È esattamente la frase che il prof usa più avanti.
+\end{supporto}
+ 
+\subsection{Caso \texorpdfstring{$\ell=m$}{l = m}}
+Con $m=\ell$ i due argomenti di \eqref{eq:sviluppo} coincidono:
+\[
+  Y_\ell=\sum_{k=0}^{N-1}\Bigl[\sin\frac{2\pi k\ell}{N}\cos\frac{2\pi k\ell}{N}-\jj\sin^2\frac{2\pi k\ell}{N}\Bigr].
+\]
+Il primo termine è $\sin\alpha\cos\alpha=\frac12\sin2\alpha$:
+\[
+  Y_\ell=\sum_{k=0}^{N-1}\Bigl[\tfrac12\sin\frac{4\pi\ell k}{N}-\jj\sin^2\frac{2\pi k\ell}{N}\Bigr].
+\]
+I due pezzi si comportano in modo diverso.
+\begin{itemize}
+  \item \textbf{Il seno a frequenza doppia somma a zero.} $\frac12\sin(4\pi\ell k/N)$ compie $2\ell$ periodi interi negli $N$ campioni. Per $0<\ell<N/2$, $2\ell$ non è multiplo di $N$.
+  \item \textbf{Il seno al quadrato resta.} $\sin^2$ non è mai negativo, quindi la sua somma non si annulla. Con $\sin^2\alpha=\frac12(1-\cos2\alpha)$:
+  \[
+    \sum_{k=0}^{N-1}\sin^2\frac{2\pi k\ell}{N}=\frac N2-\frac12\sum_{k=0}^{N-1}\cos\frac{4\pi k\ell}{N}=\frac N2.
+  \]
+\end{itemize}
+Quindi
+\[
+  Y_\ell=-\jj\,\frac N2,\qquad\text{e per }y_d(k)=A\sin(\omega_\ell k\Ts):\quad Y_\ell=-\jj\frac{NA}{2}=\frac{NA}{2\jj}.
+\]
+Negli appunti il prof cerchia questo termine e lo indica con ``A'': il risultato dipende dal numero di campioni e dall'ampiezza. È il valore $U_\ell=NA/(2\jj)$ usato nella Lezione~13.
+ 
+Il prof disegna i tre segnali (Figura~\ref{fig:prodotti}):
+\begin{itemize}
+  \item la sinusoide di partenza;
+  \item il seno a frequenza doppia e ampiezza metà, ``should be green and half of the amplitude'';
+  \item il seno al quadrato, sempre positivo, con valore medio $\frac12$.
+\end{itemize}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/prodotti_seno.pdf}
+\caption{Il prodotto della sinusoide per l'esponenziale alla stessa frequenza produce un seno a frequenza doppia e ampiezza metà (media nulla) e un seno al quadrato (media $\frac12$, punteggiata). Ricostruzione della figura a colori di pag.~2.}
+\label{fig:prodotti}
+\end{figure}
+ 
+\begin{altreparole}
+La DFT ``moltiplica e media''. Moltiplicare la sinusoide per un seno alla stessa frequenza dà un segnale che sta sempre dalla stessa parte dello zero ($\sin^2\ge0$): la media non si annulla e resta $\frac12$ per campione, cioè $N/2$ in totale. Tutto ciò che invece oscilla un numero intero di volte (il seno a frequenza doppia) si annulla nella somma.
+\end{altreparole}
+ 
+\subsection{Caso generale \texorpdfstring{$\ell\ne m$}{l diverso da m}}
+Con le formule di prodotto, posti $\alpha=2\pi k\ell/N$ e $\beta=2\pi km/N$, la \eqref{eq:sviluppo} diventa
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1}\frac12\Bigl[\sin\frac{2\pi k(\ell+m)}{N}+\sin\frac{2\pi k(\ell-m)}{N}\Bigr]
+  -\jj\,\frac12\Bigl[\cos\frac{2\pi k(\ell-m)}{N}-\cos\frac{2\pi k(\ell+m)}{N}\Bigr].
+  \label{eq:generale}
+\end{equation}
+Negli appunti il prof segna in verde i due tipi di argomento:
+\begin{itemize}
+  \item $\ell+m$, legato a una frequenza ``top'' $\omega_t$;
+  \item $\ell-m$, legato a una frequenza ``bottom'' $\omega_b$.
+\end{itemize}
+La \eqref{eq:generale} vale per ogni $m$: con $m=\ell$ ridà il caso precedente, perché $\sin0=0$, $\cos0=1$ e $1-\cos2\alpha=2\sin^2\alpha$.
+ 
+\subsection{Caso \texorpdfstring{$m=N-\ell$}{m = N - l}}
+Sostituisco $m=N-\ell$ nella \eqref{eq:generale}.
+\begin{itemize}
+  \item $\ell+m=N$: $\sin(2\pi kN/N)=\sin(2\pi k)=0$ per ogni $k$, e $\cos(2\pi k)=1$.
+  \item $\ell-m=2\ell-N$: $\sin\bigl(\frac{2\pi k(2\ell-N)}{N}\bigr)=\sin\bigl(\frac{4\pi k\ell}{N}-2\pi k\bigr)=\sin\frac{4\pi k\ell}{N}$, e lo stesso per il coseno. Togliere $2\pi k$ non cambia nulla, e infatti negli appunti il prof scrive direttamente $2\ell$.
+\end{itemize}
+Quindi
+\[
+  Y_{N-\ell}=\sum_{k=0}^{N-1}\frac12\sin\frac{4\pi k\ell}{N}\;-\;\jj\,\frac12\sum_{k=0}^{N-1}\Bigl(\cos\frac{4\pi k\ell}{N}-1\Bigr).
+\]
+La prima somma è nulla, per lo stesso motivo del caso $\ell=m$. Nella seconda uso $\cos2\alpha-1=-2\sin^2\alpha$ con $\alpha=2\pi k\ell/N$:
+\[
+  Y_{N-\ell}=-\jj\,\frac12\sum_{k=0}^{N-1}\Bigl(-2\sin^2\frac{2\pi k\ell}{N}\Bigr)
+  =+\jj\sum_{k=0}^{N-1}\sin^2\frac{2\pi k\ell}{N}=+\jj\,\frac N2.
+\]
+È lo stesso termine cerchiato ``A'' del caso $\ell=m$, con il segno opposto: stesso modulo, parte immaginaria di segno opposto.
+ 
+\begin{notafonti}
+Negli appunti (pag.~2) c'è scritto ``$\cos2\alpha-1=2\sin^2\alpha$''. Come risultato c'è scritto ``$+\frac12\jj\sin^2(2\pi k\ell/N)$''.
+\begin{itemize}
+  \item \textbf{Il segno.} L'identità corretta è $\cos2\alpha-1=-2\sin^2\alpha$. Nella trascrizione il prof se ne accorge e si corregge a voce (``sorry it's $\cos2\alpha-1$ so it is $-2\sin^2\alpha$'').
+  \item \textbf{Il fattore.} Con l'identità corretta il risultato è $+\jj\sin^2(\cdot)$ senza il fattore $\frac12$: il $\frac12$ davanti e il $-2$ dell'identità danno $-1$, che con il $-\jj$ fa $+\jj$. Con il $\frac12$ in più la somma darebbe $\jj N/4$, e i moduli in $\ell$ e $N-\ell$ non sarebbero più uguali, contro quanto il prof dice subito dopo.
+\end{itemize}
+La conclusione del prof (stesso modulo e segno opposto) è corretta. Lo conferma la verifica numerica dell'Appendice~\ref{app:python}: $Y_5=-16\jj$ e $Y_{27}=+16\jj$ con $N=32$.
+\end{notafonti}
+ 
+\subsection{Caso \texorpdfstring{$m=-\ell$}{m = -l}}
+Il prof prova anche $m=-\ell$:
+\begin{itemize}
+  \item $\ell+m=0$: $\sin0=0$ e $\cos0=1$;
+  \item $\ell-m=2\ell$.
+\end{itemize}
+Dalla \eqref{eq:generale}:
+\[
+  Y_{-\ell}=\sum_{k=0}^{N-1}\frac12\Bigl[\sin0+\sin\frac{2\pi k\,2\ell}{N}\Bigr]-\jj\,\frac12\Bigl[\cos\frac{2\pi k\,2\ell}{N}-\cos0\Bigr]
+  =\sum_{k=0}^{N-1}\Bigl[\frac12\sin\frac{4\pi k\ell}{N}-\jj\,\frac12\Bigl(\cos\frac{4\pi k\ell}{N}-1\Bigr)\Bigr],
+\]
+``identical to the case $N-\ell$'': $Y_{-\ell}=+\jj N/2$.
+ 
+\begin{supporto}[Perché $-\ell$ e $N-\ell$ sono la stessa componente]
+L'esponenziale della DFT è periodico in $m$ con periodo $N$:
+\[
+  \e^{-\jj2\pi k(m+N)/N}=\e^{-\jj2\pi km/N}\,\e^{-\jj2\pi k}=\e^{-\jj2\pi km/N}.
+\]
+Quindi $Y_{m+N}=Y_m$ e in particolare $Y_{-\ell}=Y_{N-\ell}$. La componente in $-\ell$ (frequenza negativa) e quella in $N-\ell$ sono lo stesso numero, visto in due finestre diverse dell'asse delle frequenze.
+\end{supporto}
+ 
+\subsection{Il risultato: modulo e fase}
+Per $y_d(k)=\sin(\omega_\ell k\Ts)$ la DFT è diversa da zero solo in $\ell$ e in $N-\ell$ (Figura~\ref{fig:simmetria}):
+\begin{itemize}
+  \item \textbf{modulo:} lo stesso, $N/2$, nei due bin;
+  \item \textbf{fase:} $-90^\circ$ in $\ell$ ($-\jj N/2$) e $+90^\circ$ in $N-\ell$ ($+\jj N/2$);
+  \item \textbf{in $-\ell$} (in rosso negli appunti): lo stesso modulo e fase $+90^\circ$, come in $N-\ell$.
+\end{itemize}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/dft_simmetria.pdf}
+\caption{Modulo e fase della DFT di $\sin(2\pi\ell k/N)$ con $N=32$, $\ell=5$ (valori calcolati). In rosso, tratteggiata, la componente in $-\ell$, uguale a quella in $N-\ell$. Ricostruzione del disegno di pag.~3, dove i valori di $N$ e $\ell$ non sono indicati.}
+\label{fig:simmetria}
+\end{figure}
+ 
+\begin{oprof}
+È una \emph{simmetria hermitiana}: il modulo è lo stesso e la fase è opposta in $\ell$ e $-\ell$. Nella trasformata di Fourier siamo abituati a vedere le componenti da tutte e due le parti dell'origine. La componente in $N-\ell$ si può leggere come l'``aliasing'' della frequenza negativa $-\ell$. Il prof sottolinea che qui non la si aggiunge per definizione: ``this comes out also from the computation''. Per come è fatto l'algoritmo, se c'è la componente in $\ell$ c'è anche quella in $N-\ell$, con fase opposta.
+\end{oprof}
+ 
+\begin{supporto}[Da dove viene la simmetria per un segnale reale qualsiasi]
+Per ogni $y_d(k)$ reale, coniugando la \eqref{eq:dft} si ha $Y_m^*=\sum_k y_d(k)\,\e^{+\jj2\pi km/N}=Y_{-m}=Y_{N-m}$. Quindi $|Y_{N-m}|=|Y_m|$ e $\angle Y_{N-m}=-\angle Y_m$. Il caso della sinusoide è un esempio di questa proprietà generale.
+\end{supporto}
+ 
+\subsection{Perché tutti gli altri bin sono nulli}
+\label{sec:altribin}
+Resta da mostrare che $Y_m=0$ per $m\ne\ell$ (e $m\ne N-\ell$). Il prof prende
+\[
+  0\le\ell<\frac N2,\qquad 0\le m<\frac N2,
+\]
+cioè le frequenze fino a Nyquist. Allora
+\[
+  0\le t=\ell+m<N,\qquad -\frac N2<b=\ell-m<\frac N2,
+\]
+con le frequenze associate $\omega_t=t\,\Delta\Omega$ e $\omega_b=b\,\Delta\Omega$. Nella \eqref{eq:generale} compaiono solo seni e coseni di $2\pi kt/N$ e $2\pi kb/N$, cioè i campioni di sinusoidi a $\omega_t$ e $\omega_b$:
+\begin{itemize}
+  \item la sinusoide a $\omega_t$ compie $t$ periodi interi negli $N$ campioni;
+  \item quella a $\omega_b$ ne compie $|b|$.
+\end{itemize}
+Se $m\ne\ell$, allora $b\ne0$, e $t$ non è né $0$ né $N$. Sono quindi segnali a media nulla: ``for $t$, $b$ I will have zero-mean signals $\Rightarrow0$ from DFT''. Ogni somma della \eqref{eq:generale} si annulla e $Y_m=0$.
+ 
+\begin{notafonti}
+Gli appunti (pag.~3, in verde) e la trascrizione dicono ``$t$ periods in $N-1$ samples''. I campioni sono $N$ ($k=0,\dots,N-1$): le sinusoidi compiono $t$ e $|b|$ periodi in $N$ campioni, cioè nella finestra lunga $N\Ts$. Lo dice anche il prof poco dopo, a voce: ``$T$ full periods in the $N$ sample long time window''. Uso $N$.
+\end{notafonti}
+ 
+\begin{oprof}
+Per questo, se si usano frequenze che sono multipli interi di $\Delta\Omega$, la DFT è sempre zero ovunque tranne che nella componente della sinusoide e nella sua immagine in $N-\ell$. È la giustificazione della regola ``ogni frequenza di prova deve stare su un bin'' della Lezione~13.
+\end{oprof}
+ 
+% =====================================================================
+\section{La frequenza angolare discreta}
+\label{sec:theta}
+ 
+Il prof aggiunge un termine che serve in MATLAB. $\sin(\omega_\ell k\Ts)$ è la versione campionata di $\sin(\omega_\ell t)$ negli istanti $t=k\Ts$, e si può scrivere
+\[
+  \sin(\omega_\ell k\Ts)=\sin(\theta_\ell k),\qquad \theta_\ell=\omega_\ell\Ts .
+\]
+ 
+\begin{definizione}[Frequenza angolare discreta]
+La frequenza angolare discreta (discrete angular frequency) $\theta=\omega\Ts$ è l'incremento di fase dell'argomento della sinusoide a ogni campione (``the phase increment at each step''). Si misura in radianti per campione.
+\end{definizione}
+ 
+Con $\Ts=1/F_s=2\pi/\Omega_s$ e $\omega_\ell=\ell\,\Omega_s/N$:
+\[
+  \theta_\ell=\omega_\ell\Ts=\ell\,\frac{\Omega_s}{N}\cdot\frac{2\pi}{\Omega_s}=\ell\,\frac{2\pi}{N}.
+\]
+Se $\omega_\ell\in[0,\Omega_N[$, cioè fino alla frequenza di Nyquist, allora
+\[
+  \theta_\ell=\omega_\ell\Ts\in[0,\pi[,
+\]
+perché $\Omega_N\Ts=\frac{\Omega_s}{2}\cdot\frac{2\pi}{\Omega_s}=\pi$. Gli estremi corrispondono così: $\theta=0\leftrightarrow\omega=0$ e $\theta=\pi\leftrightarrow\omega=\Omega_N=\Omega_s/2$.
+ 
+\begin{oprof}
+Il prof la introduce perché, dice, tutti gli strumenti MATLAB di analisi in frequenza a tempo discreto rappresentano la frequenza non in rad/s, ma come frequenza angolare discreta. Per tornare ai rad/s si divide per $\Ts$.
+\end{oprof}
+ 
+\begin{supporto}[Quali funzioni MATLAB usano $\theta$]
+Lavorano in rad/campione, con $\pi$ alla frequenza di Nyquist, le funzioni del Signal Processing Toolbox: \matlab{freqz} e \matlab{invfreqz}, che è quella che serve qui. Il \matlab{bode} del Control System Toolbox applicato a un sistema discreto con il passo $\Ts$ specificato mostra invece le frequenze in rad/s, fino a $\pi/\Ts$. La frase del prof va letta pensando a \matlab{invfreqz}: prima di chiamarla, le frequenze vanno convertite con $\omega_d=\omega\Ts$ (Sezione~\ref{sec:invfreqz}).
+\end{supporto}
+ 
+\begin{altreparole}
+Con $\Ts=1$~ms una sinusoide a 10~Hz avanza di $\theta=2\pi\cdot10\cdot0{,}001\approx0{,}063$~rad a ogni campione, cioè circa $3{,}6^\circ$. Servono 100 campioni per un giro completo. Alla frequenza di Nyquist (500~Hz) avanza di $\pi$ a ogni campione: un campione positivo e uno negativo, alternati.
+\end{altreparole}
+ 
+% =====================================================================
+\section{La correzione della tenuta}
+\label{sec:tenuta}
+ 
+\subsection{Il problema}
+Nell'esperimento il computer genera la sequenza $u_d(k)=\sin(\omega_\ell k\Ts)$: sono i campioni (punti rossi) della sinusoide continua $u(t)=\sin(\omega_\ell t)$ (Figura~\ref{fig:campioni}). La sequenza passa per la tenuta di ordine zero, che produce $u_H(t)$. Questa entra nel processo $G(s)$, la cui uscita $y(t)$ viene campionata in $y_d(k)$ (Figura~\ref{fig:catena14}).
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{fig_it/campioni_sinusoide.pdf}
+\caption{La sinusoide continua $u(t)$ (nera) e i campioni $u_d(k)$ (rossi) che il computer genera e registra. Ricostruzione di pag.~4.}
+\label{fig:campioni}
+\end{figure}
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=13mm]
+  \node (u) {$u_d(k)$};
+  \node[block, right=of u] (h) {$H_0$};
+  \node[block, right=16mm of h] (g) {$G(s)$};
+  \coordinate[right=10mm of g] (c);
+  \node[right=12mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (h);
+  \draw[sig] (h) -- node[above]{$u_H(t)$} (g);
+  \draw (g) -- node[above]{$y(t)$} (c);
+  \draw[thick] (c) -- ++(0.45,0.28);
+  \draw[sig] ($(c)+(0.55,0)$) -- (y);
+\end{tikzpicture}
+\caption{Catena di misura: il computer conosce $u_d(k)$ e $y_d(k)$, ma l'ingresso vero del processo è $u_H(t)$, non $u(t)$ (pag.~4).}
+\label{fig:catena14}
+\end{figure}
+ 
+I punti misurati legano i campioni d'ingresso ai campioni d'uscita. Noi però vogliamo la risposta in frequenza del processo continuo $G(s)$.
+ 
+\subsection{Che cosa fa la tenuta}
+Ripasso dalla Lezione~10 (Figura~\ref{fig:spettrotenuta}). La tenuta ha funzione di trasferimento
+\[
+  H_0(s)=\frac{1-\e^{-s\Ts}}{s},\qquad |H_0(\jj\omega)|=\Ts\,\mathrm{sinc}\Bigl(\frac{\omega\Ts}{2}\Bigr),\qquad \angle H_0(\jj\omega)=-\frac{\omega\Ts}{2}.
+\]
+L'uscita della tenuta contiene:
+\begin{itemize}
+  \item la riga alla frequenza della sinusoide, $\pm\omega_\ell$;
+  \item le repliche attorno a $\pm\Omega_s$, $\pm2\Omega_s$, \dots, pesate dall'inviluppo sinc.
+\end{itemize}
+La fase scende linearmente e arriva a $-\pi$ in $\Omega_s$.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/spettro_tenuta.pdf}
+\caption{Spettro dell'uscita della tenuta per una sinusoide campionata: righe (triangoli verdi) alla frequenza $\omega_\ell$ e nelle repliche, inviluppo sinc (tratteggiato), un processo passa-basso (punteggiato rosso). Sotto, la fase $-\omega\Ts/2$ fino a $-\pi$ in $\Omega_s$. Ricostruzione di pag.~4: la scala e la forma del passa-basso sono dedotte.}
+\label{fig:spettrotenuta}
+\end{figure}
+ 
+\begin{oprof}
+Le repliche si possono trascurare se il processo è un passa-basso, perché le filtra. Resta allora solo la prima armonica, alla frequenza $\omega_\ell$.
+\end{oprof}
+ 
+\subsection{La prima armonica: attenuazione e ritardo}
+Nella Lezione~10 il campionamento è stato modellato con il campionatore impulsivo: lo spettro della sequenza è quello di $u(t)$ ripetuto ogni $\Omega_s$ e moltiplicato per $1/\Ts$. La replica centrale ($n=0$), passando per la tenuta, viene moltiplicata per $\frac1\Ts H_0(\jj\omega_\ell)$:
+\[
+  \frac1\Ts H_0(\jj\omega_\ell)=\mathrm{sinc}\Bigl(\frac{\omega_\ell\Ts}{2}\Bigr)\,\e^{-\jj\omega_\ell\Ts/2}.
+\]
+Quindi la prima armonica dell'uscita della tenuta è
+\begin{equation}
+  u_{H1}(t)=\underbrace{\mathrm{sinc}\Bigl(\frac{\omega_\ell\Ts}{2}\Bigr)}_{\text{attenuazione}}\,
+  \sin\Bigl(\omega_\ell t-\underbrace{\omega_\ell\frac\Ts2}_{\text{ritardo di fase}}\Bigr).
+  \label{eq:uH1}
+\end{equation}
+Negli appunti: ``attenuation due to holder'' e ``phase delay due to holder''.
+ 
+\begin{altreparole}
+La scala che esce dalla tenuta segue la sinusoide ``in media'' con mezzo campione di ritardo: ogni gradino vale il campione all'inizio dell'intervallo, e il suo centro è a $\Ts/2$. Inoltre la scala smussa un po' i picchi, da cui l'attenuazione sinc. Con $\Ts=1$~ms e 1~Hz: $\mathrm{sinc}=0{,}9999984$ e ritardo $0{,}18^\circ$. Con 10~Hz: ritardo $1{,}8^\circ$. L'attenuazione è trascurabile, il ritardo di fase no.
+\end{altreparole}
+ 
+\subsection{Che cosa succede alla misura}
+Calcoliamo la risposta in frequenza di $G(s)$ a $\omega_\ell$ come rapporto fra $\mathrm{DFT}[y_d(k)]$ e $\mathrm{DFT}[u_d(k)]$. Il punto chiave è che
+\begin{center}
+$y_d(k)$ \emph{non} è la risposta campionata di $G(s)$ a $u(t)$.
+\end{center}
+L'ingresso vero di $G(s)$ è $u_{H1}(t)$, più piccolo e ritardato. Quindi:
+\begin{itemize}
+  \item a regime, $y(t)=|G(\jj\omega_\ell)|\,\mathrm{sinc}(\omega_\ell\Ts/2)\,\sin\bigl(\omega_\ell t-\omega_\ell\Ts/2+\angle G(\jj\omega_\ell)\bigr)$;
+  \item la DFT di $u_d$ vede invece la sinusoide piena, senza ritardo;
+  \item il guadagno ottenuto da $\mathrm{DFT}[y]/\mathrm{DFT}[u]$ è più piccolo di $|G|$, e la fase è più bassa di $\omega_\ell\Ts/2$.
+\end{itemize}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_it/bode_misurato_vero.pdf}
+\caption{Bode del processo vero $G(\jj\omega)$ (nero) e della risposta misurata (rossa, tratteggiata). Esempio $G(s)=2\pi/(s+2\pi)$ con $\Ts=20$~ms, scelto grande per rendere visibile l'effetto. A una frequenza $\omega_x$ la fase va alzata di $\omega_x\Ts/2$. Ricostruzione qualitativa del disegno di pag.~5.}
+\label{fig:bodemisurato}
+\end{figure}
+ 
+Nel Bode (Figura~\ref{fig:bodemisurato}) bisogna quindi ``alzare un po' il guadagno e un po' la fase''. A una frequenza $\omega_x$ la fase va aumentata di $\omega_x\Ts/2$.
+ 
+\subsection{La formula di correzione}
+Se la risposta misurata è
+\[
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell},
+\]
+la risposta corretta si ottiene dividendo per l'attenuazione e annullando il ritardo:
+\begin{equation}
+  \boxed{\;\mathrm{FR}_{\text{corretta}}(\omega_\ell)=\mathrm{FR}(\omega_\ell)\cdot\frac{1}{\mathrm{sinc}\bigl(\frac{\omega_\ell\Ts}{2}\bigr)}\cdot\e^{\jj\omega_\ell\Ts/2}\;}
+  \label{eq:correzione}
+\end{equation}
+In altre parole: il modulo si divide per la sinc e la fase si anticipa di $\omega_\ell\Ts/2$. È la compensazione già usata nella Lezione~13, qui ricavata passo per passo.
+ 
+\begin{notafonti}
+Nella trascrizione si sente ``sinc of $\omega_L T_f$'' e ``phase increased by $\omega_x T_f$''. Gli appunti scrivono chiaramente $\mathrm{sinc}(\omega_\ell\Ts/2)$ ed $\e^{\jj\omega_\ell\Ts/2}$, e anche a pag.~5 la freccia è $\omega_x\Ts/2$. La trascrizione ha probabilmente perso il ``/2'', e ``$T_f$'' è un errore di riconoscimento per $T$. Seguo gli appunti, coerenti con $\angle H_0=-\omega\Ts/2$, che arriva a $-\pi$ in $\Omega_s$ come dice il prof.
+\end{notafonti}
+ 
+\begin{supporto}[La sinc in MATLAB]
+In MATLAB \matlab{sinc(x)} vale $\sin(\pi x)/(\pi x)$ (sinc ``normalizzata''), non $\sin x/x$. Per la sinc del corso:
+\[
+  \mathrm{sinc}\Bigl(\frac{\omega\Ts}{2}\Bigr)=\frac{\sin(\omega\Ts/2)}{\omega\Ts/2}=\matlab{sinc(w*T/(2*pi))}=\matlab{sinc(f*T)},\qquad f=\omega/2\pi\ \text{in Hz}.
+\]
+Se si scrive \matlab{sinc(w*T/2)} si sbaglia la correzione. Nell'appendice uso \texttt{np.sinc}, che ha la stessa convenzione di MATLAB.
+\end{supporto}
+ 
+\begin{supporto}[Il legame con l'equivalente discreto]
+Il prodotto
+\[G(\jj\omega)\,\mathrm{sinc}(\omega\Ts/2)\,\e^{-\jj\omega\Ts/2}\]
+è, a meno delle repliche, la risposta in frequenza dell'equivalente discreto $G_d(\e^{\jj\omega\Ts})$ della catena tenuta--processo--campionatore. È proprio quello che si misura, come visto nella Lezione~13. La correzione \eqref{eq:correzione} toglie la tenuta e riporta al processo continuo.
+\end{supporto}
+ 
+% =====================================================================
+\section{Dai punti al modello: \texorpdfstring{\matlab{invfreqs}}{invfreqs} e \texorpdfstring{\matlab{invfreqz}}{invfreqz}}
+\label{sec:invfreqs}
+ 
+\subsection{I punti della risposta in frequenza}
+Nell'esperimento (vero o simulato) si sceglie un vettore di frequenze, per esempio \matlab{frequenze = [0.1, 0.2, ...]}. Si ottiene un vettore \matlab{ft} di numeri complessi, uno per frequenza: la risposta in frequenza nei punti provati. Per disegnarla non ci sono problemi: frequenze in ascissa, modulo e fase in ordinata, in scala logaritmica, ed ecco il diagramma di Bode per punti (Figura~\ref{fig:punti}). La domanda del prof (pag.~6) è: ``Is it possible to get the $G(s)$ that generated the F.R.?''
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/punti_fr.pdf}
+\caption{La risposta in frequenza misurata è un insieme di punti (modulo e fase) alle frequenze provate. Ricostruzione di pag.~6 con i punti di $2\pi/(s+2\pi)$.}
+\label{fig:punti}
+\end{figure}
+ 
+\subsection{In tempo continuo: \texorpdfstring{\matlab{invfreqs}}{invfreqs}}
+Il prof riprende la Lezione~13. Ipotesi: $G(s)$ è razionale,
+\[
+  G(s)=\frac{B(s)}{A(s)},\qquad A(s)=a_0+a_1s+\dots+a_ds^d,\qquad B(s)=b_0+b_1s+\dots+b_ns^n,
+\]
+con $n$ e $d$ (gradi di numeratore e denominatore) scelti da noi. La funzione
+\begin{center}
+\matlab{[B,A] = invfreqs(ft, w, n, d, weight)}
+\end{center}
+riceve:
+\begin{itemize}
+  \item i punti complessi \matlab{ft};
+  \item le frequenze \matlab{w} in rad/s;
+  \item i due gradi;
+  \item i pesi.
+\end{itemize}
+Restituisce i coefficienti che minimizzano la distanza fra dati sperimentali e modello:
+\[
+  \min_{\{a\},\{b\}}\;\sum_{k=1}^{N}\mathrm{weight}(k)\,\Bigl|\underbrace{\mathrm{ft}(k)}_{\text{esperimento}}-\underbrace{\frac{B(\jj\omega(k))}{A(\jj\omega(k))}}_{\text{modello}}\Bigr|^2 .
+\]
+Qui $N$ è il numero di punti misurati. Il prof avverte che la formula è ``approximately like this'': come visto nella Lezione~13, l'algoritmo minimizza una versione linearizzata, $\sum\mathrm{weight}\,|\mathrm{ft}\,A-B|^2$. I pesi servono a dare più importanza ad alcune frequenze. A \matlab{invfreqs} si possono passare i dati corretti o quelli non corretti, ``and we will see the differences'' (Sezione~\ref{sec:demo}).
+ 
+\subsection{In tempo discreto: \texorpdfstring{\matlab{invfreqz}}{invfreqz}}
+\label{sec:invfreqz}
+``The same can be done in discrete time.'' Si cerca direttamente l'equivalente discreto (DTE)
+\[
+  G_d(z)=\frac{B_d(z)}{A_d(z)}
+\]
+della catena dalla sequenza $u_d(k)$ alla sequenza $y_d(k)$ (Figura~\ref{fig:catenaGd}). Per questo modello tenuta e campionatore sono ``nascosti'' dentro $G_d(z)$: i punti misurati sono già la sua risposta in frequenza, e non serve alcuna correzione di modulo e fase.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=12mm]
+  \node (u) {$u_d(k)$};
+  \node[block, right=of u] (h) {$H_0$};
+  \node[block, right=10mm of h] (g) {$G(s)$};
+  \coordinate[right=8mm of g] (c);
+  \node[right=12mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (h); \draw[sig] (h) -- (g); \draw (g) -- (c);
+  \draw[thick] (c) -- ++(0.45,0.28);
+  \draw[sig] ($(c)+(0.55,0)$) -- (y);
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror}] ($(h.south west)+(-0.3,-0.25)$) -- ($(c)+(0.7,-0.6)$)
+    node[midway,below=7pt] {$G_d(z)=B_d(z)/A_d(z)$ (DTE)};
+\end{tikzpicture}
+\caption{Con \matlab{invfreqz} si identifica il sistema dalla sequenza $u_d(k)$ alla sequenza $y_d(k)$: tenuta, processo e campionatore insieme (pag.~6).}
+\label{fig:catenaGd}
+\end{figure}
+ 
+La sintassi è simile:
+\begin{center}
+\matlab{[Bd,Ad] = invfreqz(ft, wd, nd, dd, weight)},\qquad $\omega_d=\omega\,\Ts\in[0,\pi[$.
+\end{center}
+Le frequenze non sono più in rad/s ma in frequenza angolare discreta (Sezione~\ref{sec:theta}). Si ottengono moltiplicando per $\Ts$ il vettore delle frequenze continue: ``very easy''. La funzione cerca
+\[
+  \min_{\{a_d\},\{b_d\}}\;\sum_{k=1}^{N}\mathrm{weight}(k)\,\Bigl|\underbrace{\mathrm{ft}(k)}_{\text{misura}}-\underbrace{\frac{B_d(\e^{\jj\omega_d(k)})}{A_d(\e^{\jj\omega_d(k)})}}_{\text{modello }G_d(\e^{\jj\omega(k)\Ts})}\Bigr|^2 .
+\]
+ 
+\begin{labesame}
+Il Laboratorio~1 chiede entrambe le strade: \matlab{invfreqs} (tempo continuo, prima zero zeri e un polo, poi modelli più ricchi) e \matlab{invfreqz} (tempo discreto, con le stesse varianti). Errore tipico: passare a \matlab{invfreqz} le frequenze in rad/s invece di $\omega\Ts$, oppure passare a \matlab{invfreqs} i dati non corretti.
+\end{labesame}
+ 
+% =====================================================================
+\section{La demo in MATLAB con il chirp}
+\label{sec:demo}
+ 
+\subsection{I dati}
+Il prof usa il chirp, ``because it is much clearer how it works'', con lo stesso schema Simulink della Lezione~13.
+\begin{itemize}
+  \item \textbf{Processo:} passa-basso con un polo a 1~Hz, cioè $2\pi$~rad/s: $G(s)=2\pi/(s+2\pi)$. L'uscita ``decresce'' quando la frequenza del chirp sale.
+  \item \textbf{Chirp:} da 0,1 a 10~Hz. Il prof esita: ``maybe is 100~Hz here\dots\ no, 10~Hz''.
+  \item \textbf{Campionamento:} 100\,000 campioni a 1~kHz, cioè 100~s. La frequenza di campionamento è 100 volte la massima frequenza del segnale. (A voce il prof dice ``10 times higher'', ma 1~kHz contro 10~Hz è un fattore 100.)
+  \item \textbf{Banda utile:} lo spettro dell'ingresso è significativo solo fra 0,1 e 10~Hz, cioè nel primo 1\% delle righe, da 1 a 1000.
+  \item \textbf{Risoluzione:} $\Omega_s/N$, cioè $\Delta f=1000/100\,000=0{,}01$~Hz.
+\end{itemize}
+ 
+\begin{notafonti}
+Nella Lezione~13 la frequenza finale del chirp non era chiara. Avevo scelto 10~Hz per coerenza con le 1000 righe utili. Qui il prof lo conferma esplicitamente.
+\end{notafonti}
+ 
+\subsection{L'elaborazione}
+\begin{enumerate}
+  \item Spettri di ingresso e uscita con \matlab{fft(detrend(\dots))}, guardando solo il modulo. Lo spettro d'uscita mostra l'effetto filtrante del processo e va a zero dove l'ingresso non ha energia.
+  \item Guadagno come rapporto dei moduli delle FFT e fase come differenza delle fasi, solo nella zona in cui l'ingresso è attivo (righe 1--1000).
+  \item \matlab{unwrap} sulla fase, per togliere i salti di $2\pi$, ``due to computational errors''. La curva corretta è quella rossa nella demo.
+  \item Bode con le frequenze da 0,01 a 10~Hz. A 1~Hz la fase è ``meno 40 e qualcosa, un po' più bassa'' di quella del processo continuo, per effetto della tenuta. Nella ricostruzione (Appendice~\ref{app:python}) vale $-45{,}179^\circ$ contro $-45^\circ$: il ritardo della tenuta a 1~Hz è $0{,}18^\circ$.
+\end{enumerate}
+ 
+\subsection{Il fit e la correzione}
+\begin{enumerate}
+  \item Il vettore complesso del rapporto (il ``ft'' degli appunti) va a \matlab{invfreqs}, con le frequenze in rad/s e un peso che trascura le prime 100 e le ultime 100 frequenze: le zone dove l'inviluppo del chirp sale e scende. Si ottengono \matlab{(A1,B1)}.
+  \item Il rapporto viene corretto con la \eqref{eq:correzione}: modulo diviso per la sinc e ``some phase lead equal to the contribution of the holder with the opposite sign''. Poi un secondo \matlab{invfreqs} dà \matlab{(A2,B2)}.
+  \item Infine si usano i dati \emph{non corretti} con \matlab{invfreqz}, con le frequenze in $\omega\Ts$ e gli stessi pesi e gradi. Si ottengono \matlab{Ad}, \matlab{Bd}: l'equivalente discreto.
+  \item Tutti i Bode vengono sovrapposti.
+\end{enumerate}
+ 
+\begin{oprof}
+Il fattore di correzione si applica con un prodotto \emph{elemento per elemento}: il primo punto di $H$ per la prima correzione, e così via. I due vettori sono di numeri complessi, quindi bisogna fare attenzione a come si moltiplicano e si traspongono, ``otherwise you get wrong results''.
+\end{oprof}
+ 
+\begin{supporto}[Prodotto e trasposta di vettori complessi in MATLAB]
+La frase del prof nella trascrizione non è chiara (``you have to use the conjugate of transpose of $H_0$''). La regola di MATLAB è questa:
+\begin{itemize}
+  \item \matlab{a .* b} è il prodotto elemento per elemento; \matlab{a * b} è il prodotto matriciale (righe per colonne), che fra due vettori dà un numero o una matrice.
+  \item \matlab{a'} è la trasposta \emph{coniugata}: cambia il segno della parte immaginaria, cioè della fase.
+  \item \matlab{a.'} è la trasposta semplice, senza coniugare.
+\end{itemize}
+Per mettere nella stessa forma (riga o colonna) un vettore complesso di correzione si usa quindi \matlab{.'}. Se si usa \matlab{'}, la correzione di fase $+\omega\Ts/2$ diventa $-\omega\Ts/2$ e raddoppia l'errore invece di toglierlo. Nell'appendice, per esempio, $1+\jj$ (fase $+45^\circ$) diventa $1-\jj$ ($-45^\circ$) dopo \matlab{'}. Per i vettori reali (le frequenze) le due trasposte coincidono.
+\end{supporto}
+ 
+\subsection{I risultati}
+Ricostruzione in Python (Appendice~\ref{app:python}), con gli stessi dati della demo:
+ 
+\begin{center}
+\begin{tabular}{@{}llll@{}}
+\toprule
+Modello & Funzione di trasferimento & Polo & Guadagno statico \\
+\midrule
+vero & $6{,}2832/(s+6{,}2832)$ & $2\pi=6{,}2832$ & 1 \\
+\matlab{(A1,B1)} non corretti & $6{,}2635/(s+6{,}0484)$ & $6{,}0484$ & $1{,}0356$ \\
+\matlab{(A2,B2)} corretti & $6{,}2838/(s+6{,}2834)$ & $6{,}2834$ & $1{,}0001$ \\
+\matlab{invfreqz} & $0{,}006263\,z^{-1}/(1-0{,}993737\,z^{-1})$ & $z=0{,}993737$ & $1{,}0000$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+ 
+Il modello discreto coincide con l'equivalente ZOH esatto, $(1-\e^{-2\pi\Ts})z^{-1}/(1-\e^{-2\pi\Ts}z^{-1})$, e il suo polo riportato in $s$ è $\ln(0{,}993737)/\Ts=-6{,}2832$.
+ 
+\begin{oprof}
+Con \matlab{A1}, \matlab{B1} il polo ``non è davvero simile a $2\pi$'' e il guadagno statico non è 1. Con \matlab{A2}, \matlab{B2} il polo è ``exactly in $2\pi$'' e il guadagno statico è praticamente 1. Nei Bode sovrapposti la correzione si vede nel guadagno, mentre nella fase la differenza è piccola: ``one is smaller and the other one is larger''. Il discreto (\matlab{sys}) dà il quadro finale, ``it seems that we got a correct result''.
+\end{oprof}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/confronto_fit.pdf}
+\caption{A sinistra: il rapporto delle FFT (punti) e i tre modelli stimati. A destra: lo scostamento in modulo dei due modelli continui dal processo vero. Quello non corretto sbaglia di circa $0{,}3$~dB in bassa frequenza (guadagno statico $1{,}0356$), quello corretto è sovrapposto allo zero. Ricostruzione in Python della demo.}
+\label{fig:confrontofit}
+\end{figure}
+ 
+\begin{altreparole}
+Perché un ritardo di appena $1{,}8^\circ$ a 10~Hz sposta il polo del 4\%? Il modello ha un solo polo e nessun ritardo, quindi l'unico modo che ha per ``spiegare'' una fase più bassa del previsto è abbassare il polo: un polo più basso dà più ritardo di fase a ogni frequenza. Abbassando il polo, però, scende anche il modulo in alta frequenza, e il fit compensa alzando il guadagno. Risultato: polo a $6{,}05$ invece di $6{,}28$ e guadagno statico $1{,}036$. Con un modello sbagliato nella struttura, l'ottimizzazione distribuisce l'errore sui parametri che ha a disposizione.
+\end{altreparole}
+ 
+\begin{labesame}
+Nel Laboratorio~1 la stessa sequenza (rapporto FFT, \matlab{unwrap}, pesi, compensazione ZOH, \matlab{invfreqs} e \matlab{invfreqz}) si applica ai dati del motore QUBE, prima in simulazione e poi sul banco. All'orale serve saper spiegare perché senza compensazione il polo stimato è sbagliato.
+\end{labesame}
+ 
+% =====================================================================
+\section{Punto finale: la parte nota del processo}
+\label{sec:partenota}
+ 
+\subsection{L'idea}
+``I forgot one very important thing.'' A volte una parte del sistema da identificare è nota:
+\[
+  G(s)=\frac{N(s)}{D(s)}\,G'(s),\qquad N(s),\ D(s)\ \text{noti}.
+\]
+Allora non serve identificarli: basta identificare la parte incognita $G'(s)$. Per toglierla dall'identificazione, l'idea ideale (Figura~\ref{fig:parte_nota}) è filtrare l'ingresso con $N(s)$ e l'uscita con $D(s)$:
+\[
+  U'(s)=N(s)\,U(s),\qquad Y'(s)=D(s)\,Y(s).
+\]
+Poiché $Y(s)/U(s)=G(s)=\frac{N(s)}{D(s)}G'(s)$,
+\[
+  \frac{Y'(s)}{U'(s)}=\frac{D(s)\,Y(s)}{N(s)\,U(s)}=\frac{D(s)}{N(s)}\cdot\frac{N(s)}{D(s)}\,G'(s)=G'(s).
+\]
+Il rapporto fra i segnali filtrati contiene solo la parte incognita.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=12mm]
+  \node (u) {$U(s)$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y(s)$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=8mm of ub] (n) {$N(s)$};
+  \node[block, below=8mm of yb] (d) {$D(s)$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=6mm of n] (u1) {$U'(s)$}; \node[below=6mm of d] (y1) {$Y'(s)$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\caption{Rimozione ideale della parte nota: l'ingresso filtrato da $N(s)$ e l'uscita filtrata da $D(s)$ sono legati da $G'(s)$ (pag.~7).}
+\label{fig:parte_nota}
+\end{figure}
+ 
+\subsection{Il problema: i filtri devono essere realizzabili}
+``This seems to be very smart and simple, but\dots'' $D(s)$ o $N(s)$, o entrambi, possono non essere fisicamente realizzabili.
+ 
+\begin{supporto}[Ripasso: funzione di trasferimento propria e causalità]
+Un filtro $F(s)=\frac{\text{numeratore}}{\text{denominatore}}$ si può realizzare (con un circuito o con un algoritmo che usa solo i campioni presenti e passati) se è \emph{propria}: grado del numeratore $\le$ grado del denominatore. Un polinomio da solo, come $D(s)=s$, ha numeratore di grado 1 e denominatore di grado 0. È un derivatore ideale: per calcolarlo servirebbe il valore futuro del segnale, quindi è non causale (``a polynomial means that I'm using an anti-causal system''). In più amplifica il rumore senza limite, perché $|\jj\omega|$ cresce con la frequenza.
+\end{supporto}
+ 
+\subsection{Esempio: il motore con uscita in posizione}
+\label{sec:motore}
+Il motore del laboratorio è comandato in tensione ($V_a$ è l'ingresso) e si misura la posizione $\theta$ (l'uscita).
+ 
+\begin{supporto}[Ripasso: il modello del motore in corrente continua, da zero]
+\textbf{Parte elettrica.} Il circuito d'armatura ha resistenza $R$ e induttanza $L$. Il rotore che gira genera una forza controelettromotrice (back electromotive force, bemf) proporzionale alla velocità, $e=k_t\,\Omega$ (in unità SI la costante di bemf coincide con la costante di coppia $k_t$). Per la legge delle maglie:
+\[
+  V_a=R\,i+L\frac{\mathrm di}{\mathrm dt}+k_t\,\Omega
+  \quad\xrightarrow{\ \Lap\ }\quad
+  I(s)=\frac{V_a(s)-k_t\,\Omega(s)}{sL+R}.
+\]
+\textbf{Parte meccanica.} La coppia motrice è proporzionale alla corrente, $\tau=k_t\,i$. Muove un carico con inerzia $J$ e attrito viscoso $B$, che frena con una coppia $B\,\Omega$. Per la seconda legge di Newton per le rotazioni:
+\[
+  J\frac{\mathrm d\Omega}{\mathrm dt}=\tau-B\,\Omega
+  \quad\xrightarrow{\ \Lap\ }\quad
+  \Omega(s)=\frac{1}{Js+B}\,\tau(s),\qquad \theta(s)=\frac1s\,\Omega(s).
+\]
+\textbf{Induttanza trascurata.} La dinamica elettrica ($L/R$) è molto più veloce di quella meccanica, quindi si pone $L\simeq0$ (negli appunti la $s L$ è barrata). Allora $I=(V_a-k_t\Omega)/R$ e
+\[
+  (Js+B)\,\Omega=\frac{k_t}{R}\bigl(V_a-k_t\Omega\bigr)
+  \;\Longrightarrow\;
+  \Bigl(Js+B+\frac{k_t^2}{R}\Bigr)\Omega=\frac{k_t}{R}V_a .
+\]
+La bemf si comporta come un attrito viscoso in più, $k_t^2/R$.
+\end{supporto}
+ 
+Lo schema a blocchi del prof è in Figura~\ref{fig:motore}. La funzione di trasferimento da $V_a$ a $\theta$ è
+\[
+  G(s)=\frac{\theta(s)}{V_a(s)}=\frac{k_t/R}{Js+B+k_t^2/R}\cdot\frac1s=\frac{k}{s+p}\cdot\frac1s,
+  \qquad k=\frac{k_t}{RJ},\quad p=\frac{B+k_t^2/R}{J}.
+\]
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=9mm]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=8mm of va] (s) {};
+  \node[block,right=of s] (el) {$\dfrac{1}{sL+R}$};
+  \node[block,right=of el] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=8mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (el);
+  \draw[sig] (el) -- node[above]{$I$} (kt); \draw[sig] (kt) -- node[above]{$\tau$} (m);
+  \draw[sig] (m) -- node[above](om){$\Omega$} (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=10mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \node[above=0mm of fb, xshift=-9mm] {\footnotesize bemf};
+  \node[below=1mm of va] {\footnotesize ingresso}; \node[below=1mm of th] {\footnotesize uscita};
+\end{tikzpicture}
+\caption{Motore in corrente continua comandato in tensione, con uscita in posizione (pag.~8). La dinamica elettrica $sL$ viene trascurata.}
+\label{fig:motore}
+\end{figure}
+ 
+\begin{oprof}
+``$1/s$ is known!'': il legame fra velocità e posizione è sicuramente un integratore. Quindi
+\[
+  G'(s)=\frac{k}{s+p},\qquad N(s)=1,\qquad D(s)=s,
+\]
+e $D(s)=s$ non è realizzabile (``$D(s)$ is not feasible'').
+\end{oprof}
+ 
+\subsection{La soluzione: un polinomio di Hurwitz}
+\begin{supporto}[Ripasso: polinomio di Hurwitz]
+Un polinomio è di Hurwitz se tutte le sue radici hanno parte reale strettamente negativa. Usato come denominatore, dà un filtro asintoticamente stabile. Esempio: $P(s)=s+\alpha$ con $\alpha>0$ (radice in $-\alpha$).
+\end{supporto}
+ 
+Si sceglie un polinomio di Hurwitz $P(s)$ (arbitrario, ``let's choose an arbitrary polynomial'') con
+\[
+  \deg P\ge\max(\deg D,\ \deg N).
+\]
+Con questa scelta $N/P$ e $D/P$ sono proprie (o strettamente proprie), quindi realizzabili. Si filtrano ingresso e uscita (Figura~\ref{fig:hurwitz}):
+\[
+  U''=\frac{N}{P}\,U,\qquad Y''=\frac{D}{P}\,Y
+  \quad\Longrightarrow\quad
+  \frac{Y''}{U''}=\frac{Y\,D/P}{U\,N/P}=\frac{Y'}{U'}=G'.
+\]
+$P$ si semplifica, ``magic'': si ottiene la parte incognita ``in a very elegant way''.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=12mm]
+  \node (u) {$U$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=8mm of ub] (n) {$\dfrac{N(s)}{P(s)}$};
+  \node[block, below=8mm of yb] (d) {$\dfrac{D(s)}{P(s)}$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=6mm of n] (u1) {$U''$}; \node[below=6mm of d] (y1) {$Y''$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\caption{Con un polinomio di Hurwitz $P(s)$ i due filtri diventano propri e il rapporto $Y''/U''$ resta $G'(s)$ (pag.~8).}
+\label{fig:hurwitz}
+\end{figure}
+ 
+\subsection{Nel nostro motore}
+Con $N=1$, $D=s$ e $P(s)=s+\alpha$ (grado $1=\max(1,0)$) i due filtri sono (Figura~\ref{fig:motorealfa}):
+\[
+  V_a'=\frac{\alpha}{s+\alpha}\,V_a,\qquad \theta'=\frac{s\,\alpha}{s+\alpha}\,\theta .
+\]
+Il fattore $\alpha$ al numeratore ``is only to keep the unity gain'': $\alpha/(s+\alpha)$ ha guadagno statico 1, e $s\alpha/(s+\alpha)$ si comporta come $s$ (un derivatore) per $\omega\ll\alpha$. Allora
+\[
+  \frac{\theta'}{V_a'}=\frac{s\alpha/(s+\alpha)}{\alpha/(s+\alpha)}\cdot\frac{\theta}{V_a}=s\cdot\frac{k}{s(s+p)}
+  =\frac{k_t/R}{Js+B+k_t^2/R}=\frac{k}{s+p}.
+\]
+È la parte incognita: la procedura deve restituire due parametri, $k$ e $p$. In termini di fit, è una funzione di trasferimento con ``zero zeros and one pole''.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=8mm]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=12mm of va] (s) {};
+  \node[block,right=of s] (r) {$\dfrac1R$};
+  \node[block,right=of r] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=6mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (r); \draw[sig] (r) -- (kt); \draw[sig] (kt) -- (m);
+  \draw[sig] (m) -- (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=9mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \coordinate (vb) at ($(va)!0.5!(s)$); \fill (vb) circle (1.2pt);
+  \node[block,below=16mm of vb] (fa) {$\dfrac{\alpha}{s+\alpha}$};
+  \draw[sig] (vb) -- (fa); \node[below=5mm of fa] (va1) {$V_a'$}; \draw[sig] (fa) -- (va1);
+  \coordinate (tb) at ($(int.east)!0.5!(th)$); \fill (tb) circle (1.2pt);
+  \node[block,below=16mm of tb] (ft) {$\dfrac{s\,\alpha}{s+\alpha}$};
+  \draw[sig] (tb) -- (ft); \node[below=5mm of ft] (th1) {$\theta'$}; \draw[sig] (ft) -- (th1);
+\end{tikzpicture}
+\caption{Nel motore: $V_a$ filtrata da $\alpha/(s+\alpha)$ e $\theta$ filtrata da $s\alpha/(s+\alpha)$. Il rapporto $\theta'/V_a'=k/(s+p)$ è la parte incognita, con due parametri (pag.~9).}
+\label{fig:motorealfa}
+\end{figure}
+ 
+\begin{supporto}[Verifica numerica e scelta di $\alpha$]
+Nella teoria $\alpha$ si semplifica, quindi qualsiasi $\alpha>0$ va bene. In pratica conviene sceglierlo sopra la banda che si vuole identificare, così $\theta'$ è quasi la velocità e i segnali filtrati restano leggibili.
+ 
+Nell'Appendice~\ref{app:python} simulo un motore con parametri di esempio ($k=250$, $p=10{,}05$~rad/s), con la tenuta e $\Ts=1$~ms, eccitato da un chirp 0,1--10~Hz. I due filtri hanno $\alpha=2\pi\cdot50$~rad/s e sono applicati ai campioni (trasformazione di Tustin). Il rapporto delle FFT dei segnali filtrati, compensato per la tenuta e passato al fit con zero zeri e un polo, dà $250{,}03/(s+10{,}05)$: errore dello $0{,}01\%$ su entrambi i parametri (Figura~\ref{fig:motorefit}).
+ 
+C'è anche un vantaggio pratico, non detto a lezione. Con un ingresso a media nulla la posizione $\theta$ non torna a zero, perché l'integratore accumula. Non è quindi periodica nella finestra, e la DFT del rapporto diretto $\theta/V_a$ soffre di dispersione spettrale (come la frequenza fuori bin della Lezione~13). La velocità filtrata $\theta'$ invece torna a zero, e il suo rapporto è pulito.
+\end{supporto}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/motore_fit.pdf}
+\caption{Simulazione del motore (parametri di esempio). A sinistra: la posizione $\theta$ non torna a zero, la velocità filtrata $\theta'$ sì. A destra: il rapporto diretto $\theta/V_a$ (punti neri, disturbato) e il rapporto filtrato $\theta'/V_a'$ (punti blu) con il fit $k/(s+p)$ (rosso). Figura di supporto, non disegnata dal prof.}
+\label{fig:motorefit}
+\end{figure}
+ 
+\begin{labesame}
+Il punto 3 del Laboratorio~1 chiede di identificare il motore con \matlab{invfreqs} con zero zeri e un polo: è esattamente $G'(s)=k/(s+p)$. Si misura la posizione con l'encoder, ma il modello che si stima è quello da tensione a velocità: o si usa la velocità, o si tolgono l'integratore con i due filtri di questa sezione. All'orale è un buon esempio da saper rifare: perché $D(s)=s$ non si può usare da solo, come si sceglie $P(s)$ e perché $P$ si semplifica.
+\end{labesame}
+ 
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+La DFT di una sinusoide su un bin vale $-\jj NA/2$ in $\ell$ e $+\jj NA/2$ in $N-\ell$ (o $-\ell$) ed è nulla altrove, perché le sinusoidi a $\omega_{\ell\pm m}$ compiono un numero intero di periodi nella finestra; il rapporto delle DFT misura però la catena con la tenuta, quindi prima di \matlab{invfreqs} va corretto con $\frac{1}{\mathrm{sinc}(\omega\Ts/2)}\e^{\jj\omega\Ts/2}$, mentre \matlab{invfreqz} usa i dati grezzi con le frequenze in rad/campione $\omega\Ts\in[0,\pi[$. Se una parte $N(s)/D(s)$ del processo è nota, si filtrano ingresso e uscita con $N/P$ e $D/P$, con $P$ di Hurwitz e $\deg P\ge\max(\deg N,\deg D)$, e si identifica solo $G'$: nel motore con uscita in posizione i filtri $\alpha/(s+\alpha)$ e $s\alpha/(s+\alpha)$ tolgono l'integratore e lasciano i due parametri di $k/(s+p)$.
+ 
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Derivazione)} Partendo da \eqref{eq:sviluppo}, mostra che per $m=\ell$ la DFT di $A\sin(2\pi\ell k/N)$ vale $-\jj NA/2$. Quale termine si annulla e perché?
+  \item \emph{(Derivazione)} Ripeti il conto per $m=N-\ell$. Dove serve l'identità $\cos2\alpha-1=-2\sin^2\alpha$, e che cosa sbaglieresti dimenticando il segno meno?
+  \item \emph{(Perché succede)} Perché, con $0\le\ell,m<N/2$ e $m\ne\ell$, la DFT è nulla? Che ruolo hanno le frequenze $\omega_t$ e $\omega_b$?
+  \item \emph{(Definizione)} Che cos'è la frequenza angolare discreta? Quanto vale per 50~Hz con $\Ts=1$~ms? Che valore corrisponde a Nyquist?
+  \item \emph{(Derivazione)} Ricava la prima armonica $u_{H1}(t)$ dell'uscita della tenuta e da lì la formula di correzione \eqref{eq:correzione}.
+  \item \emph{(Applicazione numerica)} Con $\Ts=1$~ms, di quanti gradi va anticipata la fase misurata a 10~Hz e a 100~Hz? Di quanti dB va alzato il modulo a 100~Hz?
+  \item \emph{(Errore tipico)} Uno studente in MATLAB scrive
+  \begin{center}\matlab{H2 = H .* (1./sinc(w*T/2) .* exp(1j*w*T/2))'}\end{center}
+  Elenca i due errori.
+  \item \emph{(Perché succede)} Perché senza correzione \matlab{invfreqs} dà un polo più basso di $2\pi$ e un guadagno statico maggiore di 1, mentre \matlab{invfreqz} sui dati grezzi dà il modello giusto?
+  \item \emph{(Applicazione)} Per il motore $\theta/V_a=k/[s(s+p)]$: quali sono $N$, $D$ e $P$? Scrivi i due filtri e verifica che il rapporto dei segnali filtrati sia $k/(s+p)$.
+  \item \emph{(Legame con i laboratori)} Nel Laboratorio~1 si stima con \matlab{invfreqs} un modello con zero zeri e un polo. A quale funzione di trasferimento del motore corrisponde, e come la si ottiene dai dati di posizione?
+\end{enumerate}
+ 
+% =====================================================================
+\appendix
+\section{Verifiche in Python}
+\label{app:python}
+ 
+\begin{supporto}
+Le demo del prof sono in MATLAB/Simulink; qui sono ricostruite in Python con \texttt{numpy} e \texttt{scipy}. Il file \texttt{chirp\_fit.py} è quello della Lezione~13 (generazione del chirp e fit lineari a minimi quadrati, equivalenti a \matlab{invfreqs} e \matlab{invfreqz} per un polo e nessuno zero).
+\end{supporto}
+ 
+\textbf{I casi della DFT} (\texttt{dft\_casi.py}).
+\lstinputlisting[language=Python]{dft_casi.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+N = 32, ell = 5
+ell = m   : sum 1/2 sin(4 pi m k/N) = +1.20e-15,  sum sin^2 = 16.0000  (N/2 = 16.0)
+            Y_ell = 0 - j sum sin^2 = 0.0000-16.0000j
+m = N-ell : sum 1/2 sin(4 pi l k/N) = +1.20e-15,  sum (cos(4 pi l k/N) - 1) = -32.0000  (-N)
+            Y_(N-ell) = -j/2 * (-32.0) = 0.0000+16.0000j
+max |cos 2a - 1 + 2 sin^2 a| = 2.2e-16
+bin non nulli: [5, 27] (N - ell = 27 )
+  Y[ 5] = -0.000 -16.000j   |Y| = 16.000   fase = -90.0 gradi
+  Y[27] = -0.000 +16.000j   |Y| = 16.000   fase = +90.0 gradi
+max |Y| fuori da ell, N-ell: 7.3e-15
+periodicita': Y[-ell] (indice Python -ell) == Y[N-ell]: True
+ell = 5, m = 3: t = 8, b = 2; media sin(2 pi t k/N) = +1.4e-16, media cos(2 pi b k/N) = -2.5e-17
+theta_ell = w_ell T = 0.981748 rad,  2 pi ell/N = 0.981748 rad
+Nyquist: Omega_N T = 3.141593 = pi
+\end{verbatim}
+}
+ 
+\textbf{Correzione della tenuta, \matlab{invfreqs} e \matlab{invfreqz}} (\texttt{correzione\_tenuta.py}).
+\lstinputlisting[language=Python]{correzione_tenuta.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+w_d = w T: da 0.000063 a 0.062832 rad (pi = 3.141593)
+a 1 Hz: sinc(wT/2) = 0.99999836, 1/sinc = 1.00000164, anticipo wT/2 = 0.180 gradi
+        FR    : -3.0103 dB, -45.179 gradi
+        FRcorr: -3.0102 dB, -44.999 gradi  (continuo: -3.0103 dB, -45.000)
+a 10 Hz: 1/sinc = 1.000165 (0.00143 dB), anticipo 1.80 gradi
+ 
+(A1,B1) non corretti: G1(s) = 6.2635/(s + 6.0484),  polo 6.0484, guadagno statico 1.0356
+(A2,B2) corretti    : G2(s) = 6.2838/(s + 6.2834),  polo 6.2834, guadagno statico 1.0001
+vero                : G(s)  = 6.2832/(s + 6.2832)
+(Ad,Bd) invfreqz    : Gd(z) = 0.006263 z^-1/(1 -0.993737 z^-1),  guadagno statico 1.0000
+ZOH esatto          : Gd(z) = 0.006263 z^-1/(1 -0.993737 z^-1)
+polo di Gd riportato in s: ln(z_p)/T = -6.2832
+ 
+v = [1.+1.j 2.-1.j]  v' (coniugata) = [1.-1.j 2.+1.j]  v.' = [1.+1.j 2.-1.j]
+fase di v[0]: +45 gradi; dopo ' : -45 gradi
+\end{verbatim}
+}
+ 
+\textbf{Motore: rimozione della parte nota} (\texttt{motore\_parte\_nota.py}).
+\lstinputlisting[language=Python]{motore_parte_nota.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+parametri veri: k = 250.000, p = 10.050 rad/s  (polo a 1.600 Hz)
+theta finale = 10.917 rad (non torna a zero: l'integratore accumula)
+theta' finale = -9.32e-03 rad/s (velocita' filtrata: torna a zero)
+fit su theta'/V_a': G'(s) = 250.028/(s + 10.051)   (vero 250.000/(s + 10.050))
+errori relativi: k +0.01 %, p +0.01 %
+a 1 Hz: |theta/V_a| misurato 3.866, vero 3.357  (pendenza -40 dB/dec oltre il polo)
+\end{verbatim}
+}
+Le figure si generano con \texttt{python3 figs14.py it en} (dopo aver eseguito gli script, che salvano i dati in \texttt{.npz}).
+ 
+\end{document}
+ 

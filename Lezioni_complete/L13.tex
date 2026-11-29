@@ -1,0 +1,1077 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+ 
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+ 
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+ 
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+ 
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+ 
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 13 --- Identificazione non parametrica: risposta in frequenza con la DFT,\\
+analizzatore di funzioni di trasferimento, chirp, metodo di Welch e stima con \matlab{invfreqs}}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{Novembre 2026 (data non indicata)}
+ 
+\begin{document}
+\maketitle
+\tableofcontents
+ 
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts=1/F_s$, $\Omega_s=2\pi F_s=2\pi/\Ts$ & periodo e frequenza di campionamento \\
+$N$ & numero di campioni analizzati con la DFT \\
+$\Delta\Omega=\Omega_s/N$ ($\Delta f=F_s/N$) & risoluzione in frequenza della DFT \\
+$\omega_\ell=\ell\,\Delta\Omega$ & frequenza di un \emph{bin} della DFT ($\ell$ intero) \\
+$u_d(k)$, $y_d(k)$ & campioni di ingresso e uscita, $k=0,\dots,N-1$ \\
+$U_m$, $Y_m$ & componente $m$-esima della DFT di $u_d$ e di $y_d$ \\
+$G_d(z)$, $W_d(z)$ & equivalente discreto (DTE) del processo da identificare \\
+$B_0,\varphi_0$; $B_c,B_s$ & ampiezza e fase dell'uscita; sue componenti in coseno e seno \\
+$w(k)$ & inviluppo (peso) del segnale chirp \\
+$\matlab{ft}$ & vettore restituito da \matlab{fft} in MATLAB \\
+\bottomrule
+\end{tabular}
+\end{center}
+ 
+\paragraph{Corrispondenza dei simboli.} Negli appunti il processo si chiama $W_d(z)$ a pag.~1 e $G_d(z)$ da
+pag.~3 in poi: è lo stesso oggetto, l'equivalente discreto del processo continuo comandato dal computer.
+Uso $G_d$. Il prof scrive la frequenza di campionamento sia $\Omega_s$ sia ``omega sampling'': qui sempre $\Omega_s$.
+ 
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Capire che cosa restituisce la trasformata discreta di Fourier (DFT) di $N$ campioni e che cos'è
+        un \emph{bin}.
+  \item Dimostrare che, con una sinusoide su un bin, il rapporto fra la componente della DFT dell'uscita e
+        quella dell'ingresso è la risposta in frequenza a quella frequenza.
+  \item Conoscere i due modi di raccogliere i punti: una frequenza alla volta (analizzatore di funzioni di
+        trasferimento) e con il segnale chirp.
+  \item Saper usare \matlab{fft}, \matlab{detrend}, l'indicizzazione da 1, lo scarto del transitorio,
+        \matlab{unwrap} e il metodo di Welch.
+  \item Passare dai punti a un modello parametrico con \matlab{invfreqs} (tempo continuo, dopo la
+        compensazione della tenuta) o \matlab{invfreqz} (tempo discreto).
+\end{itemize}
+ 
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+ 
+Nella Lezione 12 il prof ha definito l'identificazione e ha detto che un modello non parametrico, la
+risposta in frequenza ``per punti'', basta per il progetto con i diagrammi di Bode. Ha anche detto che,
+misurando con il computer, la tenuta altera modulo e fase. Questa lezione è il \emph{come}: con quali
+segnali eccitare il processo, come elaborare i campioni (la DFT) e come passare dai punti a una funzione
+di trasferimento. Sono esattamente i programmi del Laboratorio 1 (\matlab{tfa.m}, \matlab{chirp.m},
+\matlab{invfreqs}, \matlab{invfreqz}).
+ 
+Prerequisiti ripassati da zero nel punto in cui servono: DFT e FFT, forma rettangolare e polare di un
+numero complesso, minimi quadrati.
+\end{supporto}
+ 
+\begin{oprof}
+L'anno scorso si approfondivano sia l'identificazione non parametrica sia quella parametrica. Tenendo conto
+del background degli studenti, quest'anno il prof salta gran parte della parte parametrica (chi è
+interessato la trova nei Lecture Notes). Farà solo l'identificazione non parametrica, e userà la risposta
+in frequenza ottenuta sperimentalmente per ricavare una rappresentazione parametrica del processo.
+\end{oprof}
+ 
+% =====================================================================
+\section{Identificazione non parametrica: l'idea}
+\label{sec:idea}
+ 
+\textbf{Obiettivo}: calcolare \emph{modulo e fase} della risposta in frequenza su un insieme di frequenze.
+\textbf{Come}: raccogliendo $N$ campioni dell'ingresso e dell'uscita del sistema sottoposto a un ingresso
+sinusoidale.
+ 
+Se il sistema discreto $G_d(z)$ è stabile e l'ingresso è $u_d(k)=A\sin(\omega_0k\Ts)$, a regime l'uscita è (Lezione 10)
+\[
+  y_d(k)=\bigl|G_d(\e^{\jj\omega_0\Ts})\bigr|\,A\,\sin\bigl(\omega_0k\Ts+\angle G_d(\e^{\jj\omega_0\Ts})\bigr).
+\]
+In pratica (Figura~\ref{fig:catena}) il computer genera i campioni $u_d(k)$, che attraverso la catena D/A,
+tenuta, processo, A/D tornano al computer come $y_d(k)$. Visto dal computer, tutto ciò che sta in mezzo è
+l'equivalente discreto $G_d(z)$ del processo continuo $G(s)$ (Lezione 5).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[block] (c) at (0,0) {COMP};
+  \draw[sig] (c.east) -- node[above]{$u_d(k)$} (3.0,0);
+  \node[block, anchor=west] (g) at (3.0,0) {$G_d(z)$};
+  \node[below=1mm of g, font=\footnotesize] {DTE di $G(s)$};
+  \draw (g.east) -- node[above]{$y_d(k)$} ++(1.6,0) coordinate (e);
+  \draw[sig] (e) -- ++(0,-1.2) -| (c.south);
+\end{tikzpicture}
+\caption{Il computer genera $u_d(k)$ e raccoglie $y_d(k)$; in mezzo c'è l'equivalente discreto del processo (pag.~1).}
+\label{fig:catena}
+\end{figure}
+ 
+Per elaborare i dati si usa la \textbf{trasformata discreta di Fourier} (discrete Fourier transform, DFT), nella
+sua implementazione veloce, la \textbf{FFT} (fast Fourier transform). È la trasformata di Fourier quando:
+\begin{enumerate}
+  \item il segnale è campionato a $F_s=1/\Ts$;
+  \item se ne raccoglie un numero \emph{finito} $N$ di campioni, $y_d(0),y_d(1),\dots,y_d(N-1)$.
+\end{enumerate}
+ 
+\begin{oprof}
+La DFT si è vista in Segnali e sistemi: chi non la ricorda deve ristudiarla da sé. Il principio è quello
+di sempre: un segnale può essere rappresentato nel tempo o in frequenza; se si discretizza il tempo e si
+prende un numero finito di campioni, anche la frequenza diventa un insieme discreto di valori.
+\end{oprof}
+ 
+\subsection{Ripasso: la DFT}
+ 
+\begin{supporto}
+Data una sequenza di $N$ campioni $y(0),\dots,y(N-1)$, la DFT è la sequenza di $N$ numeri complessi
+\[
+  Y_m=\sum_{k=0}^{N-1}y(k)\,\e^{-\jj2\pi\frac{km}{N}},\qquad m=0,\dots,N-1 .
+\]
+Ogni $Y_m$ misura ``quanto'' il segnale somiglia a un esponenziale complesso che compie $m$ giri completi in
+$N$ campioni. Se i campioni sono presi ogni $\Ts$, $N$ campioni durano $N\Ts$, e $m$ giri in $N\Ts$ secondi sono la
+frequenza
+\[
+  \omega=\frac{2\pi m}{N\Ts}=m\,\frac{\Omega_s}{N}=m\,\Delta\Omega .
+\]
+La FFT è solo un algoritmo veloce per calcolare la stessa somma ($N\log N$ operazioni invece di $N^2$).
+ 
+Il fatto chiave, che si usa in tutta la lezione, è la somma di una serie geometrica: per un intero $p$,
+\[
+  \sum_{k=0}^{N-1}\e^{\jj2\pi\frac{pk}{N}}=\begin{cases}N & \text{se }p\text{ è multiplo di }N\\ 0 & \text{altrimenti}\end{cases}
+\]
+Se $p$ è multiplo di $N$ ogni termine vale 1. Altrimenti, con $r=\e^{\jj2\pi p/N}\neq1$, la somma vale $\frac{1-r^N}{1-r}$ e
+$r^N=\e^{\jj2\pi p}=1$, quindi è zero: i vettori sono distribuiti uniformemente sul cerchio e si annullano.
+\end{supporto}
+ 
+\subsection{Risoluzione e bin}
+ 
+Se i campioni sono raccolti a $F_s=1/\Ts$, con $\Omega_s=2\pi F_s=2\pi/\Ts$, la DFT su $N$ campioni restituisce ampiezza e
+fase di $N/2$ componenti sinusoidali (segnali) alle frequenze
+\[
+  n\,\Delta\Omega,\qquad n\in\Bigl[0,\frac N2\Bigr],\qquad \Delta\Omega=\frac{\Omega_s}{N}.
+\]
+Sommando tutte le componenti si riottiene $y_d(k)$. Questo però è esatto solo se $y_d(k)$ è la somma di sinusoidi
+a frequenze
+\[
+  \omega_\ell=\ell\,\Delta\Omega,\qquad \ell\in\Bigl[0,\frac N2-1\Bigr],
+\]
+cioè proprio sulle frequenze ``della griglia''. Queste frequenze si chiamano \textbf{bin} della DFT (DFT bins).
+ 
+\begin{notafonti}
+A pag.~2 gli estremi sono scritti $n\in[0,N/2]$ e poco sotto $\ell\in[0,N/2-1]$. La piccola differenza riguarda solo la
+componente esattamente a Nyquist ($n=N/2$), che per una sinusoide dà il caso limite della Lezione 9.
+\end{notafonti}
+ 
+\begin{altreparole}
+$\Delta\Omega$ è il ``passo'' della griglia di frequenze. Dipende solo da quanto dura la registrazione: $\Delta f=\frac{F_s}{N}=\frac{1}{N\Ts}$.
+Registrare per 1 secondo dà bin ogni 1~Hz, per 10 secondi ogni $0{,}1$~Hz. Per avere una griglia più fine bisogna
+registrare più a lungo, non campionare più in fretta.
+\end{altreparole}
+ 
+\subsection{La DFT di una sinusoide su un bin}
+ 
+Se
+\[
+  y_d(k\Ts)=A\sin(\omega_\ell k\Ts+\varphi_\ell),\qquad \omega_\ell=\ell\Delta\Omega,
+\]
+allora
+\[
+  Y_m=\bigl[\mathrm{DFT}(y_d(k))\bigr]_m=\sum_{k=0}^{N-1}y_d(k\Ts)\,\e^{-\jj2\pi\frac{km}{N}}
+  =\begin{cases}|\cdot|\,\e^{\jj\varphi_\ell} & m=\ell\\ 0 & m\neq\ell\end{cases}
+\]
+(oltre a $m=\ell$, è diversa da zero solo la componente speculare $m=N-\ell$). La DFT è fatta di due sole righe
+(Figura~\ref{fig:dftbin}): in $\ell$ e in $N-\ell$, simmetriche rispetto a $N/2$.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/dft_bin.pdf}
+\caption{Sinusoide a 200~Hz campionata a 1~kHz e modulo della DFT su $N=1000$ campioni: due sole righe, in $\ell=200$
+e in $N-\ell=800$ (pag.~2; \texttt{dft\_demo.py}).}
+\label{fig:dftbin}
+\end{figure}
+ 
+\subsection{Frequenza fuori dai bin}
+ 
+Se si sceglie una frequenza $\omega_x\neq\ell\Delta\Omega$ (con $\ell$ intero), la DFT non è più una riga singola: c'è un picco
+``allargato'' alla frequenza del bin più vicino a $\omega_x$, con code che scendono lentamente (Figura~\ref{fig:fuoribin}).
+ 
+\begin{oprof}
+È l'immagine della \emph{finestra rettangolare} con cui si sono ``tagliati'' i dati: si prendono $N$ campioni e si
+butta via tutto il resto, e questo taglio, se nella finestra non c'è un numero intero di periodi, sparge la
+sinusoide su molte frequenze.
+\end{oprof}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/dft_fuoribin.pdf}
+\caption{Modulo della DFT ($N=1000$, $\Delta f=1$~Hz) per una sinusoide a 100~Hz, su un bin (una riga alta 500), e a
+$100{,}5$~Hz, fuori bin (due valori quasi uguali, 319 e 318, e code lunghe) (pag.~3 e demo).}
+\label{fig:fuoribin}
+\end{figure}
+ 
+\subsection{Esempio numerico}
+ 
+Campionando a 1~kHz:
+\[
+  N=10000:\quad \Omega_s=2\pi\cdot10^{3}~\text{rad/s},\quad \Delta\Omega=\frac{\Omega_s}{N}=2\pi\cdot10^{-1}~\text{rad/s}\ \equiv\ 0{,}1~\text{Hz};
+\]
+\[
+  N'=1000:\quad \Delta\Omega'=\frac{\Omega_s}{N'}\ \equiv\ 1~\text{Hz}.
+\]
+ 
+% =====================================================================
+\section{La prima demo in MATLAB}
+\label{sec:demo1}
+ 
+Il prof mostra un modello Simulink con tre sorgenti: una sinusoide a 200~Hz, una a 100~Hz e del rumore
+(usato più avanti). La simulazione dura 10~s con passo fisso di 1~ms: si generano $10\,000$ campioni. Il codice
+prende i primi 1000, toglie offset e trend con \matlab{detrend}, applica \matlab{fft} e ne disegna il modulo
+(\matlab{abs}). Con 1000 campioni a 1~kHz la risoluzione è 1~Hz.
+ 
+\begin{itemize}
+  \item \textbf{Solo la sinusoide a 200~Hz}: due righe, alle frequenze 200 e 800 (la speculare). Facendo lo zoom, la
+        riga non è nella posizione 200 ma nella \textbf{201}: in MATLAB il primo elemento di un vettore ha indice 1,
+        non 0. La componente $n$ dell'algoritmo sta nella posizione $n+1$ del vettore.
+  \item \textbf{Aggiungendo la sinusoide a 100~Hz}: compaiono le righe a 100 e 200 (e le speculari).
+  \item \textbf{Con una frequenza a metà fra due bin}: non c'è più una riga ma l'immagine della finestra rettangolare,
+        con due valori quasi uguali (alle posizioni 101 e 102) e l'ampiezza sbagliata (Figura~\ref{fig:fuoribin}).
+\end{itemize}
+ 
+\begin{teorema}
+La DFT rivela bene ampiezza e fase di un segnale \emph{solo se la sua frequenza corrisponde a un bin}. Per questo,
+nell'identificazione, non conviene usare frequenze intermedie: si usano solo frequenze che corrispondono ai
+bin della DFT.
+\end{teorema}
+ 
+\begin{labesame}
+Errore tipico in MATLAB: cercare la componente del bin $\ell$ nella posizione $\ell$ del vettore restituito da \matlab{fft}.
+Va cercata nella posizione $\ell+1$.
+\end{labesame}
+ 
+% =====================================================================
+\section{Il rapporto delle DFT è la risposta in frequenza}
+\label{sec:rapporto}
+ 
+Si vuole determinare la risposta in frequenza del sistema $u_d(k)\to G_d(z)\to y_d(k)$. \textbf{Ipotesi}: $G_d(z)$ è stabile BIBO.
+ 
+\begin{oprof}
+All'inizio dell'identificazione si è visto che questa ipotesi si può aggirare stabilizzando il processo in
+anello chiuso (Lezione 12), ma qui non lo si considera.
+\end{oprof}
+ 
+\subsection{La DFT dell'ingresso}
+ 
+Si sceglie l'ingresso su un bin:
+\[
+  u_d(k)=A\sin(\omega_\ell k\Ts),\qquad \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{2\pi}{\Ts}\cdot\frac1N
+  \quad\Longrightarrow\quad \omega_\ell k\Ts=\frac{2\pi\ell k}{N},
+\]
+quindi $u_d(k)=A\sin\bigl(2\pi\frac{\ell k}{N}\bigr)$. La sua DFT:
+\[
+  U_m=\bigl[\mathrm{DFT}(u_d(k))\bigr]_m=\sum_{k=0}^{N-1}A\sin\Bigl(2\pi\frac{\ell k}{N}\Bigr)\e^{-\jj2\pi\frac{mk}{N}}
+  =\begin{cases}\dfrac{NA}{2\jj} & \text{se }m=\ell\\[2mm] 0 & \text{altrove (tranne }m=N-\ell)\end{cases}
+\]
+È un numero complesso.
+ 
+\begin{supporto}
+I passaggi. Con Eulero, $\sin x=\frac{\e^{\jj x}-\e^{-\jj x}}{2\jj}$, quindi
+\[
+  U_m=\frac{A}{2\jj}\sum_{k=0}^{N-1}\e^{\jj2\pi\frac{(\ell-m)k}{N}}-\frac{A}{2\jj}\sum_{k=0}^{N-1}\e^{-\jj2\pi\frac{(\ell+m)k}{N}} .
+\]
+Per la serie geometrica del ripasso, la prima somma vale $N$ solo se $m=\ell$, la seconda solo se $m=N-\ell$; altrimenti
+entrambe sono zero. Quindi $U_\ell=\frac{NA}{2\jj}=-\jj\frac{NA}{2}$ e $U_{N-\ell}=+\jj\frac{NA}{2}$: modulo $\frac{NA}{2}$, fase $-90^\circ$ (il seno è un coseno
+ritardato di $90^\circ$).
+\end{supporto}
+ 
+\begin{notafonti}
+A pag.~3, nella somma che definisce $U_m$, l'esponente è scritto $\e^{+\jj2\pi\frac{mk}{N}}$. Deve essere $\e^{-\jj2\pi\frac{mk}{N}}$, come nella
+definizione di $Y_m$ a pag.~2 e nel risultato $\frac{NA}{2\jj}$ scritto subito sotto (con il segno $+$ si otterrebbe $-\frac{NA}{2\jj}$).
+\end{notafonti}
+ 
+\begin{esempio}[La verifica in MATLAB]
+Il prof torna in MATLAB con una sola sinusoide di ampiezza $A=1$ e 1000 campioni. Si aspetta una riga alta
+$\frac{NA}{2}=500$, e la trova. Poi toglie il modulo e guarda il numero complesso nella posizione 201: la parte reale è
+trascurabile e la parte immaginaria vale $-500$, cioè $-500\jj=\frac{1000}{2\jj}$. ``It's correct'': anche la fase torna. Le
+posizioni vicine sono trascurabili. Lo stesso risultato si ottiene con \texttt{dft\_demo.py}: $Y_{200}=-0{,}004-499{,}994\jj$.
+\end{esempio}
+ 
+\subsection{La DFT dell'uscita}
+ 
+\emph{Una volta finito il transitorio} (``once the transient is over''), l'uscita è
+\[
+  y_d(k)=\bigl|G_d(\e^{\jj\omega_\ell\Ts})\bigr|\,A\,\sin\bigl(\omega_\ell k\Ts+\angle G_d(\e^{\jj\omega_\ell\Ts})\bigr)=B_0\sin(\omega_\ell k\Ts+\varphi_0).
+\]
+Con la formula di addizione del seno, $\sin(a+b)=\sin a\cos b+\cos a\sin b$, la si scompone in una parte in coseno
+e una in seno:
+\[
+  y_d(k)=B_c\cos(\omega_\ell k\Ts)+B_s\sin(\omega_\ell k\Ts),\qquad B_c=B_0\sin\varphi_0,\quad B_s=B_0\cos\varphi_0,
+\]
+e viceversa
+\[
+  B_0=\sqrt{B_c^2+B_s^2},\qquad \varphi_0=\operatorname{atan}\Bigl(\frac{B_c}{B_s}\Bigr).
+\]
+Ancora con $\omega_\ell=\ell\Delta\Omega$:
+\[
+  Y_m=\bigl[\mathrm{DFT}(y_d(k))\bigr]_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-\jj2\pi\frac{km}{N}}
+  =\sum_{k=0}^{N-1}y_d(k)\Bigl(\cos\Bigl(2\pi\frac{km}{N}\Bigr)-\jj\sin\Bigl(2\pi\frac{km}{N}\Bigr)\Bigr),
+\]
+\[
+  Y_m=\begin{cases}\dfrac N2\,(B_c-\jj B_s) & \text{se }m=\ell\\[2mm] 0 & \text{altrove}\end{cases}
+\]
+``Magically'' è di nuovo un numero complesso, diverso da zero solo al bin $\ell$.
+ 
+\begin{supporto}
+Perché: per il ripasso, il coseno $\cos(2\pi\ell k/N)=\frac{\e^{\jj\cdot}+\e^{-\jj\cdot}}{2}$ dà al bin $\ell$ il contributo $\frac N2$, e il seno dà $\frac{N}{2\jj}=-\jj\frac N2$ (come per
+l'ingresso). Sommando: $\frac N2B_c-\jj\frac N2B_s=\frac N2(B_c-\jj B_s)$.
+\end{supporto}
+ 
+\subsection{Il rapporto}
+ 
+Al bin $m=\ell$:
+\[
+  \frac{\mathrm{DFT}(\ell,y)}{\mathrm{DFT}(\ell,u)}=\frac{\frac N2(B_c-\jj B_s)}{\frac N2\cdot\frac{A}{\jj}}
+  =\frac{\jj(B_c-\jj B_s)}{A}=\frac{B_s+\jj B_c}{A},
+\]
+\[
+  \frac{B_s+\jj B_c}{A}=\frac{B_0(\cos\varphi_0+\jj\sin\varphi_0)}{A}=\frac{B_0}{A}\,\e^{\jj\varphi_0}=|G|\,\e^{\jj\varphi_0}.
+\]
+Il rapporto delle due componenti è un numero complesso con modulo $B_0/A=|G_d|$ (rapporto delle ampiezze) e fase $\varphi_0$
+(sfasamento dell'uscita rispetto all'ingresso): esattamente la risposta in frequenza a $\omega_\ell$.
+ 
+\begin{notafonti}
+A pag.~4 il passaggio intermedio è scritto $\frac{B_c+\jj B_s}{A}$. Facendo il conto, $\jj(B_c-\jj B_s)=B_s+\jj B_c$: $B_c$ e $B_s$ sono scambiati. Il
+risultato finale $|G|\e^{\jj\varphi_0}$ è comunque corretto, perché con le definizioni del prof $B_s=B_0\cos\varphi_0$ è la parte reale e
+$B_c=B_0\sin\varphi_0$ la parte immaginaria.
+\end{notafonti}
+ 
+\begin{supporto}
+\textbf{Ripasso: forma rettangolare e polare.} Un numero complesso si scrive come $x+\jj y$ (parte reale e immaginaria)
+oppure come $\rho\,\e^{\jj\theta}$ (modulo e angolo), con $\rho=\sqrt{x^2+y^2}$ e $\theta=\operatorname{atan2}(y,x)$. Il modulo di un rapporto è il rapporto dei
+moduli e l'angolo è la differenza degli angoli: per questo $|Y_\ell/U_\ell|=|Y_\ell|/|U_\ell|$ e $\angle(Y_\ell/U_\ell)=\angle Y_\ell-\angle U_\ell$. In MATLAB:
+\matlab{abs} e \matlab{angle}.
+\end{supporto}
+ 
+\begin{teorema}[Risposta in frequenza dalla DFT]
+Scegliendo un ingresso sinusoidale a una frequenza che corrisponde a un bin della DFT, \textbf{il rapporto
+complesso fra l'unica componente non nulla della DFT dell'uscita e la corrispondente componente della DFT
+dell'ingresso} è la risposta in frequenza a quella frequenza:
+\[
+  G_d(\e^{\jj\omega_\ell\Ts})=\frac{Y_\ell}{U_\ell}.
+\]
+\end{teorema}
+ 
+Questo risolve il problema: servono i punti della risposta a frequenze diverse? Non si scelgono frequenze a
+caso, ma frequenze che corrispondono ai bin della DFT. Per ciascuna basta un rapporto fra due numeri.
+ 
+% =====================================================================
+\section{L'analizzatore di funzioni di trasferimento}
+\label{sec:tfa}
+ 
+Esistono strumenti che fanno proprio questo: gli \textbf{analizzatori di funzioni di trasferimento} (transfer
+function analyzer, TFA). Generano sinusoidi a frequenze diverse. Si programmano la frequenza iniziale, quella
+finale e quante frequenze esplorare fra le due, con spaziatura \emph{lineare} o \emph{logaritmica}.
+ 
+\begin{oprof}
+Con la spaziatura logaritmica i punti sono equidistanti sull'asse logaritmico delle frequenze: unendoli si
+ottiene direttamente un diagramma di Bode.
+\end{oprof}
+ 
+Lo schema è quello di Figura~\ref{fig:tfa}. Se il processo è, per esempio, $\frac{1}{s+1}$, la risposta a ogni sinusoide è
+fatta di un transitorio esponenziale con sopra l'oscillazione. Lo strumento scarta da solo la parte iniziale dei
+dati: \textbf{comincia a raccogliere quando il transitorio è finito} (Figura~\ref{fig:finestra}).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[block] (t) at (0,0) {TFA};
+  \draw[sig] (t.east) -- node[above]{sinusoidi} node[below, font=\footnotesize]{lin/log} (3.2,0);
+  \node[block, anchor=west] (p) at (3.2,0) {$\dfrac{1}{s+1}$};
+  \draw (p.east) -- ++(1.4,0) coordinate (e);
+  \draw[sig] (e) -- ++(0,-1.2) -| (t.south);
+\end{tikzpicture}
+\caption{Analizzatore di funzioni di trasferimento collegato al processo (pag.~5).}
+\label{fig:tfa}
+\end{figure}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/finestra_transitorio.pdf}
+\caption{Risposta di un sistema del primo ordine a una sinusoide (con un offset, così il transitorio si vede bene):
+la parte iniziale va scartata, si analizza solo la parte a regime (pagg.~5 e 7).}
+\label{fig:finestra}
+\end{figure}
+ 
+\begin{teorema}
+È un'operazione \textbf{lunga} (time consuming): \textbf{una frequenza alla volta}, e per ognuna bisogna aspettare la fine
+del transitorio.
+\end{teorema}
+ 
+Si può fare la stessa cosa con il computer: si genera la sinusoide, la si applica al sistema, si aspetta qualche
+secondo che il transitorio finisca, si analizzano i dati con la DFT, si fa il rapporto fra uscita e ingresso e si
+ottiene la risposta a quella frequenza; poi si cambia frequenza e si ricomincia.
+ 
+% =====================================================================
+\section{Un'alternativa più veloce: il chirp}
+\label{sec:chirp}
+ 
+Il metodo una frequenza alla volta ha un altro limite, oltre al tempo. Il presupposto è applicare la sinusoide,
+aspettare e analizzare, ma se le frequenze sono poche e lontane si può perdere qualcosa. Il sistema può avere
+una risonanza e un'antirisonanza (Figura~\ref{fig:risonanza}): esplorando a passo largo le si può mancare del tutto.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.6\textwidth]{fig_it/risonanza_persa.pdf}
+\caption{Un sistema con antirisonanza e risonanza: i punti a passo largo (croci) non le vedono, e unendoli si ottiene
+una curva liscia sbagliata (pag.~5; esempio di supporto).}
+\label{fig:risonanza}
+\end{figure}
+ 
+La prima prova da fare è quindi con il \textbf{segnale chirp}: una sinusoide la cui frequenza cambia con continuità nel
+tempo, e che può avere anche un'ampiezza variabile.
+ 
+\subsection{La definizione}
+ 
+\[
+  u_d(k)=A_0+w(k)\,\sin\bigl[\omega_k(k\Ts)\bigr],
+\]
+dove $A_0$ è un eventuale offset e $w(k)$ è un peso, il prodotto di due funzioni di saturazione:
+\[
+  w(k)=A\cdot\operatorname{sat}\Bigl[\frac{k}{0{,}1N}\Bigr]\cdot\operatorname{sat}\Bigl[\frac{N-k}{0{,}1N}\Bigr].
+\]
+La prima sale da 0 a 1 fra $k=0$ e $k=0{,}1N$ e poi resta a 1; la seconda resta a 1 fino a $0{,}9N$ e poi scende a 0 in $N$. Il
+prodotto è un trapezio (Figura~\ref{fig:inviluppo}): l'ampiezza sale da 0 ad $A$, resta costante e torna a zero.
+ 
+\begin{supporto}
+La funzione di saturazione è $\operatorname{sat}(x)=\min(\max(x,0),1)$: vale $x$ fra 0 e 1, 0 sotto, 1 sopra.
+\end{supporto}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/inviluppo.pdf}
+\caption{Le due funzioni di saturazione e il loro prodotto, l'inviluppo $w(k)/A$ del chirp (pag.~5).}
+\label{fig:inviluppo}
+\end{figure}
+ 
+\begin{oprof}
+L'ampiezza è modulata per evitare transitori all'inizio e alla fine: ``we want to start slowly and end slowly''. Si
+parte con oscillazioni piccole, il sistema sale e poi scende senza scossoni.
+\end{oprof}
+ 
+La frequenza cresce linearmente da una frequenza iniziale a una finale:
+\[
+  \omega_k=\omega_{START}+\frac kN\,(\omega_{END}-\omega_{START}).
+\]
+Il segnale ha quindi un inviluppo che va da 0 ad $A$ (e a $-A$) e una frequenza che aumenta nel tempo (Figura~\ref{fig:chirp},
+in alto).
+ 
+\begin{supporto}
+Un dettaglio utile per scrivere il chirp da sé. Se si scrive letteralmente $\sin(\omega_k\,k\Ts)$ con $\omega_k$ che cresce con $k$,
+la frequenza \emph{istantanea} (la derivata della fase) è $\omega_{START}+2\frac kN(\omega_{END}-\omega_{START})$: alla fine arriva a $2\omega_{END}-\omega_{START}$,
+quasi il doppio. Per avere davvero una frequenza da $\omega_{START}$ a $\omega_{END}$ la fase deve essere l'integrale della frequenza,
+$\omega_{START}\,t+\frac{(\omega_{END}-\omega_{START})}{2\,N\Ts}t^2$. È quello che fanno la funzione \matlab{chirp} di MATLAB, il blocco Chirp di Simulink e lo
+script \texttt{chirp\_fit.py}.
+\end{supporto}
+ 
+\subsection{Lo spettro del chirp}
+ 
+La DFT del chirp (Figura~\ref{fig:chirp}, in basso a sinistra) è circa \emph{piatta} fra $\omega_{START}$ e $\omega_{END}$, e scende a zero
+fuori da quella banda: il segnale contiene, con ampiezza simile, tutte le frequenze dell'intervallo. È molto
+utile per esplorare sistemi con risonanze o antirisonanze difficili da ``catturare'' con una spaziatura grossolana:
+con il chirp nessuna frequenza resta scoperta.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/chirp.pdf}
+\caption{In alto: forma di un chirp (versione breve, da 1 a 40~Hz in 4~s, solo per vederla). In basso: modulo della
+DFT di ingresso e uscita per il chirp della demo, da $0{,}1$ a 10~Hz in 100~s, applicato a $\frac{2\pi}{s+2\pi}$: l'ingresso è piatto
+nella banda, l'uscita mostra l'azione passa-basso (pag.~6; \texttt{chirp\_fit.py}).}
+\label{fig:chirp}
+\end{figure}
+ 
+\begin{teorema}[Strategia]
+Prima un chirp, che dà rapidamente una visione d'insieme su tutte le frequenze. Poi, se serve un'identificazione
+precisa, si restringe la ricerca intorno ai punti importanti (risonanze, antirisonanze) con il metodo una
+frequenza alla volta: passo largo nelle zone non critiche, passo fitto dove c'è qualcosa da analizzare. Così si
+è veloci e precisi.
+\end{teorema}
+ 
+% =====================================================================
+\section{In pratica: \texorpdfstring{\matlab{fft}}{fft} in MATLAB}
+\label{sec:pratica}
+ 
+\subsection{I dati e la funzione \texorpdfstring{\matlab{fft}}{fft}}
+ 
+Il processo $G_d$ è sottoposto a $u_d$; si memorizzano $N$ campioni di $u_d$ e di $y_d$ in due vettori (Figura~\ref{fig:dati}).
+La funzione MATLAB per la DFT è \matlab{fft}.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$u_d(k)$} (1.6,0);
+  \node[block, anchor=west] (g) at (1.6,0) {$G_d$};
+  \draw[sig] (g.east) -- node[above]{$y_d(k)$} ++(1.6,0);
+  \draw[sig] (0.8,0) -- (0.8,-0.8); \draw (0.3,-0.8) rectangle (1.3,-1.6); \node[font=\footnotesize] at (0.8,-1.2) {$u$};
+  \draw[sig] (3.8,0) -- (3.8,-0.8); \draw (3.3,-0.8) rectangle (4.3,-1.6); \node[font=\footnotesize] at (3.8,-1.2) {$y$};
+  \node[right, align=left] at (5.0,-0.8) {si raccolgono\\$N$ campioni di $u_d$, $y_d$};
+\end{tikzpicture}
+\caption{Si memorizzano $N$ campioni dell'ingresso e dell'uscita (pag.~6).}
+\label{fig:dati}
+\end{figure}
+ 
+I segnali raccolti possono non essere sinusoidi perfette: possono avere un \emph{offset} (valore medio non nullo) o un
+\emph{trend} (deriva lenta). Per questo non si usano i dati così come sono, ma
+\begin{center}
+\matlab{ft = fft(detrend(u))}
+\end{center}
+dove \matlab{detrend} riporta i dati a media nulla e senza deriva (Figura~\ref{fig:detrend}).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[xscale=1.0, yscale=0.8]
+  \draw[->] (0,-0.2) -- (5.6,-0.2); \draw[->] (0,-0.4) -- (0,2.8);
+  \draw[domain=0:5.2, samples=200, smooth, thick, blue!70!black] plot (\x, {0.9+0.35*\x+0.25*sin(8*\x r)});
+  \draw[domain=0:5.2, samples=200, smooth, thick, red!70!black, dashed] plot (\x, {1.2+0.25*sin(8*\x r)});
+  \draw[domain=0:5.2, samples=200, smooth, thick, black] plot (\x, {0.25*sin(8*\x r)});
+  \node[right, font=\footnotesize, blue!70!black] at (5.2,2.7) {offset + trend};
+  \node[right, font=\footnotesize, red!70!black] at (5.2,1.2) {offset};
+  \node[right, font=\footnotesize] at (5.2,0) {dopo \matlab{detrend}};
+\end{tikzpicture}
+\caption{Segnali con offset e trend e lo stesso segnale dopo \matlab{detrend} (pag.~6).}
+\label{fig:detrend}
+\end{figure}
+ 
+\matlab{ft} è un vettore della stessa lunghezza dei dati, $N$ numeri complessi ($\mathrm{Re}+\jj\,\mathrm{Im}$):
+\[
+  \matlab{ft}(m)=\sum_{k=0}^{N-1}u_d(k)\,\e^{-\jj2\pi\frac{km}{N}},\qquad m\in[0,N-1].
+\]
+ 
+\begin{supporto}
+\textbf{Attenzione a \matlab{detrend}} (verificato con \texttt{risposta\_tfa.py}). In MATLAB, \matlab{detrend} toglie per default una \emph{retta}.
+Una sinusoide che nella finestra compie pochi periodi ha una sua ``pendenza media'' non nulla, e \matlab{detrend} ne toglie
+un pezzo, deformandola un po'. Nella simulazione di $\frac{2\pi}{s+2\pi}$ con 20~s di dati, a $0{,}1$~Hz (2 periodi) l'errore di fase
+che ne nasce è di circa $1^\circ$; a 1~Hz di $0{,}04^\circ$; a 10~Hz è trascurabile. Con \matlab{detrend(u,'constant')}, che toglie solo
+la media, l'errore sparisce. Alle basse frequenze conviene quindi registrare molti periodi oppure togliere solo
+la media.
+\end{supporto}
+ 
+\subsection{Da indice a frequenza}
+ 
+Se si sono raccolti $N$ campioni a $F_s=1/\Ts$, con $\Omega_s=2\pi/\Ts$, ogni valore del vettore rappresenta la componente alla
+frequenza
+\[
+  \frac{\Omega_s}{N}\cdot m,\qquad m\in[0,N-1].
+\]
+Ma MATLAB parte da 1 (Figura~\ref{fig:vettore}):
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \foreach \i in {0,1,2,3} {\draw (\i*1.4,0) rectangle (\i*1.4+1.4,0.6);}
+  \draw (5.6,0) -- (8.4,0); \draw (5.6,0.6) -- (8.4,0.6); \node at (7.0,0.3) {$\cdots$};
+  \draw (8.4,0) rectangle (10.4,0.6);
+  \node[above] at (0.7,0.65) {$0$}; \node[above] at (2.1,0.65) {$\frac{\Omega_s}{N}$}; \node[above] at (3.5,0.65) {$\frac{2\Omega_s}{N}$};
+  \node[above] at (9.4,0.65) {$\frac{N-1}{N}\Omega_s$};
+  \node[left] at (-0.1,1.0) {freq.};
+  \node[below] at (0.7,-0.05) {\matlab{ft(1)}}; \node[below] at (2.1,-0.05) {\matlab{ft(2)}}; \node[below] at (3.5,-0.05) {\matlab{ft(3)}};
+  \node[below] at (9.4,-0.05) {\matlab{ft(N)}};
+\end{tikzpicture}
+\caption{Corrispondenza fra posizione nel vettore \matlab{ft} e frequenza (pag.~7).}
+\label{fig:vettore}
+\end{figure}
+ 
+\matlab{ft(1)} è la componente a frequenza 0, \matlab{ft(2)} a $\frac{\Omega_s}{N}$, \matlab{ft(3)} a $\frac{2\Omega_s}{N}$, fino a \matlab{ft(N)} a $\frac{N-1}{N}\Omega_s$.
+L'ultima frequenza, $\Omega_s$, non c'è, perché coinciderebbe con la prima. Tutto è spostato di una posizione.
+ 
+\subsection{Togliere il transitorio}
+ 
+Si è già detto più volte: applicando una sinusoide, ci si aspetta una sinusoide pura in uscita solo \emph{alla
+fine} del transitorio. Bisogna quindi fare un esperimento lungo e considerare significativa solo l'ultima parte
+dei dati (Figura~\ref{fig:finestra}).
+ 
+\begin{teorema}
+\textbf{Togliere la parte iniziale dei dati per eliminare il transitorio.} Degli $N$ campioni raccolti si può
+scartare, per esempio, un quinto o un decimo (``you can be generous'').
+\end{teorema}
+ 
+\subsection{Ogni frequenza deve stare su un bin}
+ 
+\textbf{Ogni frequenza deve essere un multiplo intero di $\Delta\Omega=\Omega_s/N$}, dove $N$ è il numero di campioni \emph{effettivamente
+analizzati} (dopo lo scarto).
+ 
+\begin{esempio}
+Se $\omega_\ell=10\,\Delta\Omega=10\,\frac{\Omega_s}{N}$, facendo la FFT e il modulo si ottiene un vettore in cui solo la componente $m=10$ e la
+componente $m=N-10$ sono diverse da zero; tutte le altre sono nulle. Nel vettore MATLAB \matlab{ft = fft(detrend(u))}
+queste due componenti stanno nelle posizioni \textbf{11} e \textbf{N-9} (Figura~\ref{fig:indici}).
+\end{esempio}
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \foreach \i/\v in {0/0,1/0} {\draw (\i*1.1,0) rectangle (\i*1.1+1.1,0.6); \node at (\i*1.1+0.55,0.3) {\v};}
+  \draw (2.2,0) -- (3.3,0); \draw (2.2,0.6) -- (3.3,0.6); \node at (2.75,0.3) {$\cdots$};
+  \draw (3.3,0) rectangle (4.4,0.6); \node at (3.85,0.3) {$\times$};
+  \draw (4.4,0) -- (6.6,0); \draw (4.4,0.6) -- (6.6,0.6); \node at (5.5,0.3) {$\cdots$};
+  \draw (6.6,0) rectangle (7.7,0.6); \node at (7.15,0.3) {$\times$};
+  \draw (7.7,0) -- (8.8,0); \draw (7.7,0.6) -- (8.8,0.6); \node at (8.25,0.3) {$\cdots$};
+  \draw (8.8,0) rectangle (9.9,0.6); \node at (9.35,0.3) {0};
+  \node[above] at (0.55,0.65) {$m=0$}; \node[above] at (1.65,0.65) {1}; \node[above] at (3.85,0.65) {10}; \node[above] at (7.15,0.65) {$N-10$};
+  \node[below] at (0.55,-0.05) {\footnotesize pos.\ 1}; \node[below] at (1.65,-0.05) {\footnotesize 2}; \node[below] at (3.85,-0.05) {\footnotesize 11};
+  \node[below] at (7.15,-0.05) {\footnotesize $N-9$}; \node[below] at (9.35,-0.05) {\footnotesize $N$};
+\end{tikzpicture}
+\caption{Con $\omega_\ell=10\Delta\Omega$ solo le componenti $m=10$ e $m=N-10$ sono diverse da zero; in MATLAB stanno nelle posizioni 11 e $N-9$ (pag.~8).}
+\label{fig:indici}
+\end{figure}
+ 
+% =====================================================================
+\section{Il rumore e il metodo di Welch}
+\label{sec:welch}
+ 
+Finora non si è tenuto conto del rumore: si è creduto che i segnali fossero sinusoidi pure. Ma il rumore
+disturba tutto. Il prof aggiunge un generatore di numeri casuali alla demo: nel tempo la sinusoide si vede a
+fatica, e anche nella DFT di un solo blocco di dati le due righe emergono a stento dal fondo (Figura~\ref{fig:welch},
+a sinistra). Il rumore altera lo \emph{spettro}, cioè l'insieme delle ampiezze della DFT alle varie frequenze.
+ 
+Se si sono raccolti più dati, per esempio $10\,000$ campioni invece di 1000, c'è un trucco per migliorare la stima:
+il \textbf{metodo di Welch} (Welch method).
+\begin{itemize}
+  \item Il record lungo, di $M$ campioni, si divide in blocchi (chunks) tutti della stessa lunghezza $N$; possono essere
+        sovrapposti oppure no.
+  \item Per ogni blocco si calcola la DFT: $\mathrm{dft}_1,\mathrm{dft}_2,\mathrm{dft}_3,\dots$
+  \item Si fa la \textbf{media}.
+\end{itemize}
+Con la media l'effetto del rumore si riduce. Nella demo: 10~s di dati divisi in 10 blocchi da 1000 campioni; per ogni
+blocco il modulo della DFT, poi la media. Il fondo diventa piatto (uno spettro piatto corrisponde al rumore bianco)
+e le ampiezze delle righe tornano molto vicine a 500 (Figura~\ref{fig:welch}, a destra).
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/welch.pdf}
+\caption{Sinusoidi a 100 e 200~Hz con rumore: modulo della DFT di un solo blocco (sinistra) e media su 10 blocchi
+(destra). Con la media le righe tornano a circa 500 e il fondo si appiattisce (pag.~8; \texttt{dft\_demo.py}).}
+\label{fig:welch}
+\end{figure}
+ 
+\begin{supporto}
+In numeri (\texttt{dft\_demo.py}, rumore con deviazione standard 5): con un solo blocco le righe valgono 525 e 371 e il
+fondo arriva a 394, quindi una riga è più bassa del rumore massimo; con la media di 10 blocchi valgono 500 e 484 e il
+fondo arriva a 218. La media non abbassa il livello medio del fondo ma lo rende regolare, riducendo le sue
+fluttuazioni, e così le righe si distinguono.
+\end{supporto}
+ 
+% =====================================================================
+\section{La seconda demo: risposta in frequenza punto per punto}
+\label{sec:demo2}
+ 
+Il codice sembra complicato ma si appoggia a un diagramma Simulink. Le scelte:
+\begin{itemize}
+  \item un insieme di frequenze più o meno da $0{,}1$ a 10~Hz, con spaziatura logaritmica;
+  \item il processo è $\frac{2\pi}{s+2\pi}$, un primo ordine con frequenza di taglio 1~Hz;
+  \item il generatore è a tempo continuo; un campionatore a 1~ms lo trasforma in sequenza, la tenuta di ordine zero
+        ricostruisce il segnale a tempo continuo che entra nel processo; ingresso e uscita sono campionati a 1~ms e
+        salvati in due vettori;
+  \item la frequenza di prova è un \emph{parametro} del modello Simulink, impostato dal programma prima di ogni
+        simulazione e poi lanciato con il comando \matlab{sim};
+  \item ogni simulazione dura 30~s (30\,000 campioni a 1~kHz); per evitare il transitorio si usano solo gli ultimi
+        20~s, cioè $N=20\,000$ campioni, con $\Delta f=1000/20\,000=0{,}05$~Hz.
+\end{itemize}
+Per ogni frequenza: \matlab{detrend} e \matlab{fft} di ingresso e uscita, scelta del bin giusto con una formula per l'indice,
+\[
+  |G|=\frac{|Y_\ell|}{|U_\ell|},\qquad \angle G=\angle Y_\ell-\angle U_\ell
+\]
+(il rapporto fra numeri complessi, senza prendere prima il modulo), poi il Bode con l'asse delle frequenze
+logaritmico (\matlab{semilogx}), il modulo in dB e la fase in gradi.
+ 
+\begin{oprof}
+È importante che nella finestra di analisi ci sia un numero intero di periodi. Nelle prime simulazioni si vede il
+transitorio: il primo periodo dell'uscita è più alto degli altri, tanto più quanto più alta è la frequenza. Per
+questo si scarta la parte iniziale, ``and I've been generous''.
+\end{oprof}
+ 
+Il risultato (Figura~\ref{fig:tfabode}) è la tipica risposta di un primo ordine. A 1~Hz il modulo è circa $-3$~dB (``a bit
+less than 3''); la fase è circa $-45{,}18^\circ$. Perché non $-45^\circ$? La differenza vale circa $0{,}0031$~rad, ed è esattamente il
+ritardo di fase introdotto dalla tenuta, $\omega\Ts/2=2\pi\cdot1\cdot10^{-3}/2\approx0{,}00314$~rad (Lezione 10).
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/tfa_bode.pdf}
+\caption{Risposta in frequenza misurata una frequenza alla volta (cerchi) e quella del processo continuo (linea);
+le croci sono le fasi dopo la compensazione della tenuta (\texttt{risposta\_tfa.py}).}
+\label{fig:tfabode}
+\end{figure}
+ 
+\begin{teorema}
+Le misure fatte con il computer danno la risposta del processo continuo \emph{più} il ritardo di fase e la variazione
+di ampiezza dovuti alla tenuta. Se si vuole la funzione di trasferimento a tempo continuo che ha generato i dati,
+bisogna compensarli.
+\end{teorema}
+ 
+\subsection{La compensazione della tenuta}
+ 
+\begin{supporto}
+Il prof dice che la spiegherà nella sessione online; ecco l'idea, che usa solo risultati della Lezione 10. A bassa
+frequenza la misura vale circa
+\[
+  G_d(\e^{\jj\omega\Ts})\approx G(\jj\omega)\cdot\frac{H_0(\jj\omega)}{\Ts},\qquad
+  \frac{H_0(\jj\omega)}{\Ts}=\frac{\sin(\omega\Ts/2)}{\omega\Ts/2}\,\e^{-\jj\omega\Ts/2}.
+\]
+Quindi si \emph{divide} ogni punto misurato per $\frac{H_0(\jj\omega)}{\Ts}$: si divide il modulo per la sinc e si \emph{aggiunge} $\omega\Ts/2$ alla fase. Nella
+simulazione (\texttt{risposta\_tfa.py}) la fase a 1~Hz passa da $-45{,}180^\circ$ a $-45{,}000^\circ$. Vicino a Nyquist la correzione è solo
+approssimata, perché contano anche le repliche dello spettro (Lezione 12). Il Laboratorio 1 chiede esplicitamente
+questa compensazione.
+\end{supporto}
+ 
+\subsection{Frequenze fuori bin}
+ 
+\begin{supporto}
+Con lo stesso programma, a $1{,}025$~Hz (a metà fra due bin) si stima un modulo di $0{,}707$ invece di $0{,}698$ e una fase di
+$-46{,}6^\circ$ invece di $-45{,}7^\circ$: un errore paragonabile a quelli che si vogliono misurare. È il motivo per cui le frequenze
+vanno arrotondate ai bin.
+\end{supporto}
+ 
+% =====================================================================
+\section{La terza demo: il chirp}
+\label{sec:demo3}
+ 
+L'ultimo esperimento usa il chirp. Nel modello c'è un selettore che sceglie il segnale. Il chirp ha ampiezza costante,
+frequenza da $0{,}1$~Hz a 10~Hz in 100~s, ed è moltiplicato per una sequenza ripetuta che sale da 0 a 1 nei primi 2~s e scende
+da 1 a 0 fra 98 e 100~s (l'inviluppo). Nella simulazione si vede la frequenza crescere, e in uscita l'oscillazione
+diminuisce sempre più, per l'azione passa-basso del sistema.
+ 
+\begin{notafonti}
+Nella trascrizione la frequenza finale del chirp si sente prima come ``10 Hz'' e poi come ``100 Hz''. Seguo 10~Hz: con 100~s
+di dati la risoluzione è $0{,}01$~Hz, e il prof usa 1000 frequenze (con peso zero per le prime e le ultime 100), cioè
+proprio i bin da $0{,}01$ a 10~Hz; anche il confronto ``a 1~Hz circa $-45^\circ$'' è coerente. Nella Mappa del Passo 0 avevo indicato
+100~Hz: correggo qui.
+\end{notafonti}
+ 
+L'elaborazione (programma \matlab{chirp}):
+\begin{enumerate}
+  \item \matlab{detrend} di ingresso e uscita e loro FFT; si guardano prima gli spettri (Figura~\ref{fig:chirp}). Quello
+        dell'ingresso è largo e quasi piatto nella banda (``it's not perfectly flat, but I don't care''); quello
+        dell'uscita scende con la frequenza: è l'azione filtrante del processo.
+  \item Si fa il rapporto fra FFT dell'uscita e FFT dell'ingresso \emph{solo} nell'intervallo in cui la DFT dell'ingresso
+        non è nulla: le posizioni da 2 a 1001, cioè le frequenze dal primo bin a 10~Hz.
+  \item Si disegnano modulo e fase su scala lineare.
+\end{enumerate}
+ 
+\subsection{I salti di fase e \texorpdfstring{\matlab{unwrap}}{unwrap}}
+ 
+Il primo grafico è ``very strange'': la fase ha dei salti. Il rapporto fra due numeri complessi dà la fase corretta solo
+\emph{a meno di $2\pi$}: \matlab{angle} restituisce sempre un valore fra $-\pi$ e $\pi$, e quando la fase vera supera $-180^\circ$ il valore
+restituito ``salta'' a $+180^\circ$. Per avere una curva continua si usa \matlab{unwrap}, che toglie i salti di $2\pi$ supponendo che
+la fase sia continua (Figura~\ref{fig:unwrap}).
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_it/unwrap.pdf}
+\caption{Fase grezza (\matlab{angle}) con un salto di $360^\circ$ e fase dopo \matlab{unwrap}. Esempio di supporto: il processo della demo con un
+ritardo aggiunto di 50~ms, così la fase scende oltre $-180^\circ$ (\texttt{chirp\_fit.py}).}
+\label{fig:unwrap}
+\end{figure}
+ 
+\begin{supporto}
+Nella simulazione Python di $\frac{2\pi}{s+2\pi}$ la fase resta sopra $-90^\circ$ e non ci sono salti; i salti visti in aula nascono
+probabilmente dalle frequenze in cui l'ingresso è quasi nullo, dove il rapporto è dominato dagli errori
+numerici. Con processi di ordine più alto o con ritardi (come il motore in laboratorio) la fase scende oltre $-180^\circ$
+e \matlab{unwrap} è indispensabile.
+\end{supporto}
+ 
+Poi si passa alle scale logaritmiche: modulo in dB e frequenza logaritmica, fase su scala lineare. Il risultato è un
+Bode ``very nice''. A 1~Hz la fase è circa $-45^\circ$ (``45 something''): il prof è soddisfatto, ``considering that I didn't
+consider the zero-order hold'' (Figura~\ref{fig:chirpfit}).
+ 
+\begin{oprof}
+(Digressione) Il prof richiama chi esce alle 15:30, quando la lezione finisce alle 16: anche se la lezione è registrata,
+per chi sta in aula è fastidioso, e gli argomenti di fine lezione sono importanti.
+\end{oprof}
+ 
+% =====================================================================
+\section{Dai punti a un modello parametrico: \texorpdfstring{\matlab{invfreqs}}{invfreqs}}
+\label{sec:invfreqs}
+ 
+Si hanno diversi punti della risposta in frequenza. Si possono usare per ottenere una descrizione \emph{analitica}
+della funzione di trasferimento, cioè un \textbf{modello parametrico}? (Quello ottenuto finora è non parametrico.) La
+risposta è sì: in MATLAB c'è la funzione
+\begin{center}
+\matlab{[B,A] = invfreqs(ft, w, n\_m, n\_d, weight)}
+\end{center}
+\begin{itemize}
+  \item \matlab{ft}: i valori \emph{complessi} della risposta in frequenza (i rapporti delle FFT);
+  \item \matlab{w}: le frequenze corrispondenti, in rad/s;
+  \item \matlab{n\_m}, \matlab{n\_d}: i gradi del numeratore e del denominatore della funzione di trasferimento che si vuole adattare
+        ai dati;
+  \item \matlab{weight}: un vettore di pesi (facoltativo).
+\end{itemize}
+L'ipotesi è che la funzione di trasferimento continua che ha generato i dati sia razionale:
+\[
+  G(s)=\frac{B(s)}{A(s)},\qquad \deg B=n_m,\quad \deg A=n_d .
+\]
+La funzione calcola i coefficienti dei due polinomi:
+\[
+  B(s)=b_0+b_1s+\dots+b_{n_m}s^{n_m}\ \Rightarrow\ \{b_0,\dots,b_{n_m}\}=\{b_i\},
+\]
+\[
+  A(s)=a_0+a_1s+\dots+a_{n_d}s^{n_d}\ \Rightarrow\ \{a_0,\dots,a_{n_d}\}=\{a_j\}.
+\]
+ 
+\subsection{Che cosa minimizza}
+ 
+Le frequenze usate sono quelle dei bin, $\omega_\ell=\ell\Delta\Omega$, fra l'indice $\ell_S$ (corrispondente a $\omega_{START}$) e $\ell_E$ ($\omega_{END}$). La
+funzione cerca i coefficienti che minimizzano
+\[
+  \min_{\{b_i,a_j\}}\ \sum_{k=1}^{N}\matlab{weight}(k)\,\bigl|\matlab{ft}(k)\,A(\jj\omega(k))-B(\jj\omega(k))\bigr|^2,
+\]
+dove qui $N$ è il numero di frequenze in \matlab{w}. Si può dimostrare che questo equivale (a meno di un fattore che
+dipende da $A$) a
+\[
+  \min_{\{b_i,a_j\}}\ \sum_{k=1}^{N}\matlab{weight}(k)\,\Bigl|\matlab{ft}(k)-\frac{B(\jj\omega(k))}{A(\jj\omega(k))}\Bigr|^2 .
+\]
+Si confronta quello che dà la FFT con la risposta in frequenza di una funzione di trasferimento incognita della
+struttura scelta: la funzione cambia i coefficienti per rendere minima la \emph{distanza}, in modulo e in fase, fra la
+risposta misurata e quella del modello (Figura~\ref{fig:distanza}). È una distanza quadratica: nel piano complesso, la
+distanza geometrica fra il punto misurato e il punto del modello.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[->] (-0.3,0) -- (3.6,0) node[right]{Re}; \draw[->] (0,-0.3) -- (0,2.6) node[above]{Im};
+  \draw[thick, red!70!black] (0,0) -- (2.4,1.6);
+  \fill[red!70!black] (2.4,1.6) circle (2pt) node[above left]{\matlab{ft}$(k)$};
+  \fill[green!50!black] (2.8,1.25) circle (2pt) node[right]{$\frac{B(\jj\omega_k)}{A(\jj\omega_k)}$};
+  \draw[<->, green!50!black] (2.45,1.55) -- (2.75,1.3);
+\end{tikzpicture}
+\caption{Nel piano complesso, il punto misurato e il punto del modello alla stessa frequenza: \matlab{invfreqs} rende minima
+la somma (pesata) dei quadrati di queste distanze (pag.~9).}
+\label{fig:distanza}
+\end{figure}
+ 
+\begin{supporto}
+\textbf{Ripasso: minimi quadrati.} Se si hanno più equazioni che incognite, in generale non c'è una soluzione esatta: si
+cerca quella che rende minima la somma dei quadrati degli errori. La forma con $\matlab{ft}\cdot A-B$ è comoda perché è
+\emph{lineare} nei coefficienti $a_j$, $b_i$: il minimo si trova risolvendo un sistema lineare, senza iterazioni. Per esempio con
+$G=\frac{b_0}{s+a_1}$ ogni frequenza dà l'equazione $\matlab{ft}(k)\,(\jj\omega_k+a_1)-b_0\approx0$, cioè $a_1\,\matlab{ft}(k)-b_0\approx-\jj\omega_k\,\matlab{ft}(k)$: due equazioni
+reali (parte reale e immaginaria) in due incognite per ogni frequenza. È quello che fa \texttt{chirp\_fit.py}. Il prezzo è
+che questa forma pesa di più le alte frequenze (il fattore $A(\jj\omega)$ cresce con $\omega$).
+\end{supporto}
+ 
+\subsection{I pesi}
+ 
+Alcune frequenze sono meno affidabili di altre, e i pesi servono a dirlo. Con il chirp si eccitano 1000 frequenze,
+ma nel primo e nell'ultimo 10\% l'ampiezza dell'ingresso è piccola, quindi il rumore entra e rovina l'esperimento.
+Si mette peso zero a quelle: le si ignora. Nella demo: 1000 frequenze, peso zero per le prime 100 e per le ultime 100.
+ 
+\subsection{Il risultato}
+ 
+Il vettore delle frequenze è la spaziatura moltiplicata per 1, 2, \dots, 1000, in rad/s. Il grado del numeratore è 0 e
+quello del denominatore 1, perché il processo ha un polo e nessuno zero.
+\begin{itemize}
+  \item Con i dati \emph{non compensati} il polo stimato non è $2\pi$: ``there is a problem''. Il problema è che bisogna
+        compensare la variazione di ampiezza e di fase introdotta dalla tenuta (``I will tell you in the online
+        session'').
+  \item Con i punti \emph{corretti} in modulo e fase, la stessa elaborazione dà un risultato molto vicino a $2\pi$~rad/s.
+  \item Con \matlab{invfreqz} si possono usare direttamente i dati discreti, senza correzioni, e si ottengono i parametri
+        $A_d$, $B_d$ dell'\emph{equivalente discreto}.
+\end{itemize}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/chirp_bode_fit.pdf}
+\caption{Bode ottenuto dal rapporto delle FFT del chirp (grigio) e i tre modelli stimati: continuo senza compensazione,
+continuo con compensazione, discreto. Le zone grigie sono le frequenze con peso zero (\texttt{chirp\_fit.py}).}
+\label{fig:chirpfit}
+\end{figure}
+ 
+\begin{supporto}
+I numeri della ricostruzione in Python (\texttt{chirp\_fit.py}), con lo stesso esperimento:
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+stima & risultato \\
+\midrule
+\matlab{invfreqs}, senza compensazione & $\frac{6{,}2635}{s+6{,}0484}$ \\
+\matlab{invfreqs}, con compensazione & $\frac{6{,}2838}{s+6{,}2834}$ \quad (vero: $2\pi=6{,}2832$) \\
+\matlab{invfreqz} & $\frac{0{,}006263\,z^{-1}}{1-0{,}993737\,z^{-1}}$ \quad (uguale all'equivalente ZOH esatto) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Se il chirp arriva fino a 100~Hz, dove il ritardo della tenuta è più grande, la stima senza compensazione diventa del
+tutto sbagliata (un polo instabile, $a_1=-11{,}5$), mentre quella compensata resta buona ($\frac{6{,}35}{s+6{,}31}$): la compensazione
+diventa tanto più importante quanto più alta è la banda esplorata.
+\end{supporto}
+ 
+\begin{oprof}
+I tre diagrammi di Bode sono molto vicini fra loro. Anche con i dati non compensati si ottiene un sistema continuo
+equivalente molto vicino a quello simulato; correggendo modulo e fase ci si avvicina ancora di più. Quindi con i dati
+raccolti dal computer si può risalire al sistema continuo che li ha generati. Ma se si vuole progettare il controllore
+direttamente a tempo discreto, la tenuta non interessa: basta l'equivalente discreto, che si ottiene dai dati della
+DFT senza altre elaborazioni, con \matlab{invfreqz} invece di \matlab{invfreqs}.
+\end{oprof}
+ 
+\begin{labesame}
+È esattamente il Laboratorio 1: risposta in frequenza del motore una frequenza alla volta (\matlab{tfa}) e con il chirp, con
+la compensazione della tenuta; poi identificazione continua con \matlab{invfreqs} (0 zeri, 1 polo, poi più poli e zeri) e
+discreta con \matlab{invfreqz}. Le stesse funzioni usate in simulazione si usano sul banco.
+\end{labesame}
+ 
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Se l'ingresso è una sinusoide su un bin della DFT ($\omega_\ell=\ell\,\Omega_s/N$) e si analizza solo la parte a regime, la DFT di ingresso
+e uscita ha una sola componente non nulla e il loro rapporto complesso $Y_\ell/U_\ell$ è la risposta in frequenza a quella
+frequenza; i punti si raccolgono una frequenza alla volta, come un analizzatore di funzioni di trasferimento, oppure
+tutti insieme con un chirp, usando in MATLAB \matlab{fft(detrend(\dots))}, l'indice spostato di uno, \matlab{unwrap} e, con il rumore,
+la media di Welch. Dai punti si ottiene un modello parametrico con \matlab{invfreqs}, che minimizza la distanza pesata fra
+risposta misurata e modello e richiede di compensare prima attenuazione e ritardo $\Ts/2$ della tenuta, oppure
+direttamente l'equivalente discreto con \matlab{invfreqz}.
+ 
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che cos'è un bin della DFT? Quanto vale la risoluzione con $N=4000$ campioni a 2~kHz?
+  \item \emph{(Derivazione)} Mostra che la DFT di $A\sin(2\pi\ell k/N)$ vale $\frac{NA}{2\jj}$ in $m=\ell$ e zero negli altri bin (tranne $N-\ell$).
+  \item \emph{(Derivazione)} Ricava $Y_\ell=\frac N2(B_c-\jj B_s)$ e mostra che $Y_\ell/U_\ell=|G|\e^{\jj\varphi_0}$.
+  \item \emph{(Perché succede)} Perché una sinusoide fuori bin dà una DFT ``allargata''? Che errore produce nella stima
+        della risposta in frequenza?
+  \item \emph{(Applicazione numerica)} Si registrano 25~s a 1~kHz e si scartano i primi 5~s. Quali frequenze di prova sono
+        ammesse? In che posizione del vettore MATLAB si trova la componente a 3~Hz?
+  \item \emph{(Errore tipico)} Uno studente calcola la fase come \matlab{angle(abs(Y)/abs(U))}. Che cosa sbaglia? E se la fase
+        disegnata salta di $360^\circ$?
+  \item \emph{(Perché succede)} Perché il chirp ha un inviluppo che sale e scende? Perché è preferibile al metodo una frequenza
+        alla volta per una prima esplorazione, e perché non basta da solo?
+  \item \emph{(Definizione)} Che cosa minimizza \matlab{invfreqs} e a che cosa servono i pesi?
+  \item \emph{(Applicazione)} Con dati misurati dal computer, quando si usa \matlab{invfreqs} e quando\\ \matlab{invfreqz}? Che cosa bisogna
+        fare prima di \matlab{invfreqs}?
+  \item \emph{(Legame con i laboratori)} Elenca i passi del programma \matlab{tfa} del Laboratorio 1, dalla scelta delle frequenze al
+        diagramma di Bode compensato.
+\end{enumerate}
+ 
+% =====================================================================
+\appendix
+\section{Verifiche in Python}
+\label{app:python}
+ 
+\begin{supporto}
+Le demo del prof sono in MATLAB/Simulink; qui sono ricostruite in Python con \texttt{numpy} e \texttt{scipy}. Gli indici
+Python partono da 0 come le formule; in MATLAB vanno aumentati di 1.
+ 
+\textbf{DFT di sinusoidi e metodo di Welch} (\texttt{dft\_demo.py}).
+\lstinputlisting[language=Python]{dft_demo.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+N = 10000: Delta f = 0.1 Hz;  N = 1000: Delta f = 1.0 Hz
+1) 200 Hz: righe agli indici [200, 800] (MATLAB: [201, 801]),
+   Y[200] = -0.004 -499.994j  (atteso N A/(2j) = -500j)
+2) 200 + 100 Hz: righe agli indici [100, 200, 800, 900]
+3) 100.5 Hz: |Y| agli indici 99..104 = [106.8, 319.0, 317.6, 105.4, 63.0, 44.8]
+   (un solo bin sarebbe 500)
+   indici con |Y| > 10: 32 (la potenza si sparge)
+4) rumore (std 5): un blocco -> righe 525, 371; fondo mediano 127, fondo max 394
+   Welch su 10 blocchi -> righe 500, 484; fondo mediano 141, fondo max 218
+\end{verbatim}
+}
+ 
+\textbf{Una frequenza alla volta} (\texttt{risposta\_tfa.py}).
+\lstinputlisting[language=Python]{risposta_tfa.py}
+Uscita:
+{\scriptsize
+\begin{verbatim}
+                                                         scarto di fase [gradi]
+   f [Hz]  bin  |G| mis.[dB]  |G| vero[dB]  fase mis.  fase vera | detr. lineare  solo media  -wT/2
+    0.10     2     -0.026       -0.043     -6.746     -5.711 |     -1.0359     -0.0180  -0.0180
+    0.15     3     -0.082       -0.097     -9.167     -8.531 |     -0.6367     -0.0270  -0.0270
+    0.20     4     -0.157       -0.170    -11.782    -11.310 |     -0.4717     -0.0360  -0.0360
+    0.25     5     -0.250       -0.263    -14.418    -14.036 |     -0.3814     -0.0450  -0.0450
+    0.35     7     -0.490       -0.502    -19.578    -19.290 |     -0.2876     -0.0631  -0.0630
+    0.50    10     -0.958       -0.969    -26.795    -26.565 |     -0.2302     -0.0901  -0.0900
+    0.70    14     -1.723       -1.732    -35.202    -34.992 |     -0.2097     -0.1261  -0.1260
+    1.00    20     -3.004       -3.010    -45.223    -45.000 |     -0.2235     -0.1802  -0.1800
+    1.40    28     -4.708       -4.713    -54.735    -54.462 |     -0.2730     -0.2523  -0.2520
+    1.95    39     -6.812       -6.815    -63.211    -62.850 |     -0.3604     -0.3514  -0.3510
+    2.70    54     -9.184       -9.186    -70.167    -69.677 |     -0.4901     -0.4865  -0.4860
+    3.75    75    -11.778      -11.779    -75.746    -75.069 |     -0.6770     -0.6757  -0.6750
+    5.20   104    -14.477      -14.478    -80.052    -79.114 |     -0.9374     -0.9370  -0.9360
+    7.20   144    -17.229      -17.230    -83.390    -82.093 |     -1.2975     -1.2974  -1.2960
+   10.00   200    -20.042      -20.043    -86.091    -84.289 |     -1.8019     -1.8019  -1.8000
+ 
+a 1 Hz: N = 20000, Delta f = 0.050 Hz; fase misurata -45.180 gradi (continuo -45)
+        ritardo ZOH wT/2 = 0.00314 rad = 0.180 gradi; fase compensata -45.000
+fuori bin (1.025 Hz, a meta' fra due bin): |G| stimato 0.7074 contro 0.6983,
+        fase -46.59 contro -45.71
+\end{verbatim}
+}
+ 
+\textbf{Chirp e stima parametrica} (\texttt{chirp\_fit.py}).
+\lstinputlisting[language=Python]{chirp_fit.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+N = 100000, Delta f = 0.01 Hz, bin usati 1..1000 (MATLAB 2..1001)
+    0.1 Hz: |H| =  -0.043 dB, fase   -5.728  (continuo:  -0.043 dB,   -5.711)
+    1.0 Hz: |H| =  -3.010 dB, fase  -45.179  (continuo:  -3.010 dB,  -45.000)
+   10.0 Hz: |H| = -20.041 dB, fase  -86.091  (continuo: -20.043 dB,  -84.289)
+ 
+invfreqs senza compensazione:  G(s) = 6.2635/(s + 6.0484)   (vero: 2 pi = 6.2832)
+invfreqs con compensazione:    G(s) = 6.2838/(s + 6.2834)
+invfreqz (discreto):           G_d(z) = 0.006263 z^-1/(1 -0.993737 z^-1)
+ZOH esatto:                    G_d(z) = 0.006263 z^-1/(1 -0.993737 z^-1)
+ 
+chirp fino a 100 Hz: senza compensazione G(s) = 6.256/(s + -11.492)
+                     con compensazione    G(s) = 6.347/(s + 6.309)
+con 50 ms di ritardo: salti di 2 pi nella fase grezza = 1, dopo unwrap = 0
+                      fase a 10 Hz dopo unwrap -266.0 gradi
+\end{verbatim}
+}
+Le figure si generano con \texttt{python3 figs13.py it en}.
+\end{supporto}
+ 
+\end{document}
+ 

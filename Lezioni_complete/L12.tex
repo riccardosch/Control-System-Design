@@ -1,0 +1,1268 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+ 
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+ 
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+ 
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+ 
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+ 
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 12 --- Retroazione e transitori, feedforward,\\
+introduzione all'identificazione: modello per il controllo, metodi parametrici e non parametrici}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{Novembre 2026 (data non indicata)}
+ 
+\begin{document}
+\maketitle
+\tableofcontents
+ 
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$x^*(t)$, $X^*(s)$ & posizione desiderata (riferimento) \\
+$F^*(s)$, $\tilde F(s)$ & forza ideale; forza generata dalla sola retroazione \\
+$F'(s)$ & ``mattone'' della forza: $\tilde F=F'-F'\e^{-st_1}-F'\e^{-st_2}+F'\e^{-st_3}$ \\
+$t_1,t_2,t_3$ & istanti in cui cambia il tratto del profilo \\
+$P(s)$, $C(s)$ & processo e controllore \\
+$T(s)=W(s)=\frac{CP}{1+CP}$ & funzione di trasferimento ad anello chiuso \\
+$u_{ff}$, $u_{fb}$ & comando di feedforward e di retroazione \\
+$v_{in}$, $v_{out}$, $v_R$, $v_C$, $i$ & tensioni e corrente del circuito RC \\
+$\tau=RC$ & costante di tempo \\
+$g(t)$ & risposta impulsiva; $G(s)=\Lap[g(t)]$ \\
+$k_t$, $J$, $B$, $R$ & costante di coppia, inerzia, attrito viscoso, resistenza del motore \\
+$k_p$ & guadagno proporzionale \\
+$\omega_c$, $\varphi_m$ & frequenza di attraversamento e margine di fase \\
+\bottomrule
+\end{tabular}
+\end{center}
+ 
+\paragraph{Corrispondenza dei simboli.} Negli appunti il riferimento è scritto sia $X^*$ sia $Y^*$: uso sempre
+$X^*$ per la posizione della massa. La funzione ad anello chiuso è $T$ nella prima parte e $W$ nella parte
+sull'identificazione: è la stessa cosa. Nell'identificazione ad anello chiuso gli appunti chiamano il
+processo sia $P$ sia $G$: uso $P$. Le matrici del modello di stato che il prof scrive $F,G,H,J$ sono le
+$A,B,C,D$ delle lezioni precedenti.
+ 
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Capire perché la sola retroazione non segue esattamente nemmeno un riferimento semplice, e perché
+        la soluzione è retroazione più feedforward.
+  \item Capire perché per il feedforward serve conoscere il processo, e quindi l'identificazione.
+  \item Con l'esempio del circuito RC, capire che un esperimento rivela solo alcune combinazioni dei
+        parametri fisici, e che per il controllo basta il \emph{modello per il controllo}.
+  \item Definire l'identificazione e distinguere metodi parametrici e non parametrici.
+  \item Sapere che la risposta impulsiva è la derivata della risposta al gradino, e come si raccolgono
+        i punti della risposta in frequenza.
+  \item Capire perché serve la stabilità BIBO e come si identifica un processo non stabile chiudendo un
+        anello.
+  \item Sapere che, misurando con il computer, la tenuta altera modulo e fase.
+\end{itemize}
+ 
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+ 
+La Lezione 11 si era chiusa con un dubbio: in retroazione, dove $|CP|\gg1$, il comando è circa quello
+dell'inversione del processo, ``but we forgot transients''. La prima parte di questa lezione scioglie il
+dubbio: la risposta in frequenza descrive solo il regime, e durante i transitori la retroazione da sola
+sbaglia. La soluzione è aggiungere un feedforward basato sull'inverso del processo, e per questo
+bisogna \emph{conoscere} il processo.
+ 
+Qui finisce la prima parte del corso e comincia la seconda: l'identificazione, cioè come ricavare il
+modello di un processo da esperimenti. Il percorso sarà identificazione non parametrica, poi parametrica,
+poi il Laboratorio 1. Questa lezione ne dà le idee di base; i dettagli operativi (FFT, MATLAB) arrivano
+dalla prossima.
+ 
+Prerequisiti ripassati da zero nel punto in cui servono: circuito RC e legge di Kirchhoff, convoluzione e
+risposta impulsiva, margine di fase e luogo delle radici, sovrapposizione degli effetti.
+\end{supporto}
+ 
+% =====================================================================
+\section{La retroazione non basta: i transitori}
+\label{sec:transitori}
+ 
+\subsection{Ripresa: che cosa dice la risposta in frequenza}
+ 
+Il prof riparte dagli schizzi della Lezione 11: un processo con guadagno alto in bassa frequenza, un
+controllore anch'esso con guadagno alto in bassa frequenza, e quindi una funzione ad anello chiuso
+$|T|$ piatta, uguale a 1, fino a una certa frequenza $\omega_{MAX}$. Nel corso di Controlli automatici
+l'obiettivo era allargare il più possibile la banda dell'anello chiuso: se il riferimento è una sinusoide
+$y^*=\sin(\omega t)$ con frequenza molto sotto la frequenza di taglio, l'uscita è
+$|T(\jj\omega)|\sin(\omega t+\angle T(\jj\omega))$, con modulo circa 1 e ritardo di fase trascurabile
+(Figura~\ref{fig:anello}).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$y^*=\sin(\omega t)$} (2.0,0);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (2.2,0) {};
+  \node[font=\footnotesize] at (1.95,0.3) {$+$}; \node[font=\footnotesize] at (2.45,-0.35) {$-$};
+  \draw[sig] (s) -- (3.2,0);
+  \node[block, anchor=west] (C) at (3.2,0) {$C$};
+  \draw[sig] (C.east) -- ++(0.8,0) node[block, anchor=west] (P) {$P$};
+  \draw[sig] (P.east) -- ++(1.2,0) node[right]{$|T(\jj\omega)|\sin(\omega t+\angle T(\jj\omega))$};
+  \draw ($(P.east)+(0.5,0)$) -- ++(0,-0.9) -| (s.south);
+\end{tikzpicture}
+\caption{Anello di retroazione con riferimento sinusoidale: a regime l'uscita è una sinusoide scalata e
+sfasata da $T(\jj\omega)$ (pag.~1).}
+\label{fig:anello}
+\end{figure}
+ 
+\begin{teorema}
+La risposta in frequenza descrive il comportamento \emph{a regime} (steady state). Ma ci sono anche i
+\emph{transitori}: quello che esce dal sistema dipende non solo dall'ingresso, ma anche dai modi del sistema
+dinamico a cui lo si applica.
+\end{teorema}
+ 
+\begin{oprof}
+Una macchina da taglio che deve tagliare un cerchio usa due moti sinusoidali, un seno per l'asse $x$ e un
+coseno per l'asse $y$. Per avere alta precisione la banda dei due assi deve essere molto più larga della
+frequenza del segnale. Ma questo garantisce la precisione solo a regime, quando tutti i transitori sono
+finiti.
+\end{oprof}
+ 
+\subsection{Il profilo tipico di una macchina CNC}
+ 
+Si considera il profilo di moto tipico di una macchina a controllo numerico (CNC): accelerazione,
+velocità costante, decelerazione. Il sistema è la solita massa $M=1$ su un piano senza attrito, con
+coordinata $x$ e forza $F$ (Lezione 10 e 11):
+\[
+  \frac{X(s)}{F(s)}=\frac{1}{s^2}\quad\Longrightarrow\quad F(s)=s^2X(s).
+\]
+Il profilo desiderato $x^*(t)$ ha tre tratti (Figura~\ref{fig:profilo}): parabolico fra $0$ e $t_1$, lineare fra $t_1$
+e $t_2$, di nuovo parabolico fra $t_2$ e $t_3$. La forza da applicare è proporzionale all'accelerazione
+$\ddot x^*(t)$: costante positiva fra $0$ e $t_1$ (accelerazione), nulla fra $t_1$ e $t_2$ (velocità costante),
+costante negativa fra $t_2$ e $t_3$ (decelerazione).
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/cnc_profilo.pdf}
+\caption{Profilo di posizione $x^*(t)$ (parabola, retta, parabola) e accelerazione, cioè forza ideale
+$F^*(t)$: accelerazione, velocità costante, decelerazione. Valori del disegno: $t_1=1$, $t_2=3$, $t_3=4$ (pag.~1).}
+\label{fig:profilo}
+\end{figure}
+ 
+Il prof dà le trasformate senza dimostrarle (``I don't demonstrate this''):
+\[
+  X^*(s)=\frac{1}{s^3}\bigl[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\bigr],
+\]
+\[
+  F^*(s)=s^2X^*(s)=\frac{1}{s}\bigl[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\bigr].
+\]
+ 
+\begin{supporto}
+Da dove vengono. Partiamo dalla forza: con accelerazione di ampiezza 1, $F^*(t)$ vale $+1$ fra $0$ e $t_1$, $0$ fra
+$t_1$ e $t_2$, $-1$ fra $t_2$ e $t_3$. Si costruisce con quattro gradini traslati:
+\[
+  F^*(t)=\delta_{-1}(t)-\delta_{-1}(t-t_1)-\delta_{-1}(t-t_2)+\delta_{-1}(t-t_3).
+\]
+Il primo accende la forza, il secondo la spegne, il terzo la porta a $-1$, il quarto la riporta a zero.
+Con $\Lap[\delta_{-1}(t)]=1/s$ e il teorema del ritardo $\Lap[f(t-t_i)]=\e^{-st_i}F(s)$ si ottiene $F^*(s)$. La posizione
+è la doppia integrazione della forza: ogni integrazione divide per $s$, quindi $X^*(s)=F^*(s)/s^2$. Nel tempo,
+$1/s^3$ è la parabola $t^2/2$: $x^*(t)$ è la somma di quattro parabole traslate. Perché la massa si fermi
+alla fine, la decelerazione deve durare quanto l'accelerazione: $t_3-t_2=t_1$.
+\end{supporto}
+ 
+Negli appunti, il fattore $\frac1s$ davanti alla parentesi è cerchiato e chiamato $F'_{ideal}$: è il ``mattone''
+con cui è costruita la forza ideale, un gradino. Tutta la parentesi è l'``ideal force input'', l'ingresso
+che crea esattamente questo profilo di moto.
+ 
+\begin{notafonti}
+Nella seconda riga degli appunti (pag.~1) l'esponente del terzo termine è scritto ``$\e^{st_2}$'' senza il
+segno meno: è una svista, deve essere $\e^{-st_2}$ come nella riga sopra.
+\end{notafonti}
+ 
+\subsection{Che cosa succede con la retroazione}
+ 
+``But what happens if I try to use feedback to follow $x^*(t)$?'' Si è detto che con banda sufficiente si
+segue perfettamente un riferimento fino a una certa frequenza: ma qual è la frequenza di \emph{questo}
+segnale? Non è chiaro. Lo schema è quello di Figura~\ref{fig:anello}, con $X^*$ come riferimento, la forza
+$F$ come uscita del controllore e $X$ come uscita:
+\[
+  X=X^*\,\frac{CP}{1+CP}=\frac{1}{s^3}\bigl[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\bigr]\frac{CP}{1+CP}.
+\]
+Il riferimento $X^*$ produce, all'uscita del controllore, il comando
+\[
+  \tilde F=X^*\,\frac{C}{1+CP}=\frac{C}{1+CP}\cdot\frac{1}{s^3}\bigl[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\bigr]
+  =F'-F'\e^{-st_1}-F'\e^{-st_2}+F'\e^{-st_3}.
+\]
+È la ripetizione traslata di un unico segnale $F'$. Siccome $\frac{C}{1+CP}$ è una funzione razionale, la si
+scrive $\frac{N(s)}{D(s)}$, e
+\[
+  F'=\frac{1}{s^3}\cdot\frac{N(s)}{D(s)}=\sum_{i=0}^{n}\sum_{j=1}^{\mu_i}\frac{R_{ij}}{(s-p_i)^j}\ \neq\ \frac1s .
+\]
+Il segnale ideale sarebbe $F'_{ideal}=\frac1s$, un gradino. Invece $F'$ è una combinazione di fratti semplici.
+ 
+\begin{teorema}
+$F'$ non è un gradino: contiene tutti i modi di $\frac{N(s)}{D(s)}$. Quindi
+\[
+  X\neq X^* .
+\]
+Con la sola retroazione non si riesce mai a seguire esattamente il riferimento, nemmeno uno semplice
+come il profilo tipico di una CNC.
+\end{teorema}
+ 
+\begin{notafonti}
+(1) Nel secondo passaggio di $\tilde F$ gli appunti (pag.~2) scrivono $\frac{CP}{1+CP}$: deve essere $\frac{C}{1+CP}$, come nella
+riga sopra e nella definizione di $\frac{N(s)}{D(s)}$ subito sotto. (2) Per $F'$ gli appunti scrivono $\frac{1}{s^3}\frac{N(s)}{D(s)}$;
+nella trascrizione si sente ``one over $s$''. Seguo gli appunti: è il risultato corretto con $X^*=\frac{1}{s^3}[\dots]$.
+\end{notafonti}
+ 
+\begin{altreparole}
+Si può vedere $F'$ in modo ancora più diretto. Siccome $\frac{C}{1+CP}=\frac{T}{P}$ e qui $P=\frac{1}{s^2}$:
+\[
+  F'=\frac{1}{s^3}\cdot s^2\,T(s)=\frac{T(s)}{s}.
+\]
+$F'$ è la \emph{risposta al gradino dell'anello chiuso}. La forza ideale è fatta di gradini netti; la retroazione
+li sostituisce con le risposte al gradino di $T$, cioè con salite graduali, eventuali sovraelongazioni e
+code. Sarebbero gradini solo se $T(s)=1$ a tutte le frequenze, che è impossibile.
+\end{altreparole}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/cnc_retroazione.pdf}
+\caption{A sinistra: forza ideale (tratteggio) e forza generata dalla sola retroazione. A destra: errore
+di inseguimento con la sola retroazione e con retroazione più feedforward (quest'ultimo con un errore
+del 20\% sulla massa). Esempio di supporto: $C(s)=100+20s$, poli dell'anello chiuso in $-10$
+(\texttt{cnc\_feedforward.py}).}
+\label{fig:cncfb}
+\end{figure}
+ 
+\begin{supporto}
+Esempio numerico (\texttt{cnc\_feedforward.py}): con $C(s)=100+20s$ l'anello chiuso ha due poli in $-10$ e
+$T(s)=\frac{20s+100}{s^2+20s+100}$. La forza della retroazione a $t=0{,}05$, $0{,}2$ e $0{,}5$ vale $0{,}70$, $1{,}14$ e $1{,}03$ invece di 1:
+sono proprio i valori della risposta al gradino di $T$. L'errore di posizione arriva a $0{,}010$ in ogni tratto
+di accelerazione (Figura~\ref{fig:cncfb}).
+\end{supporto}
+ 
+\subsection{La soluzione: retroazione più feedforward}
+ 
+\begin{teorema}
+\textbf{La soluzione è la combinazione di retroazione (FBK) e feedforward (FF).} Per questo tutti i sistemi
+di controllo del moto ad alta precisione le usano insieme.
+\end{teorema}
+ 
+Lo schema è quello di Figura~\ref{fig:ffb}. Il processo è inerziale, $\frac{1}{s^2}$. Il riferimento $x^*$:
+\begin{itemize}
+  \item viene confrontato con l'uscita $x$, e l'errore entra nel controllore $C$, che produce $u_{fb}$;
+  \item viene anche usato \emph{direttamente} per produrre il comando necessario a seguire l'uscita voluta:
+        passa per la doppia derivata $\frac{d^2}{dt^2}$, cioè $s^2=P^{-1}$, e dà $u_{ff}$.
+\end{itemize}
+I due comandi si sommano ed entrano nel processo.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw (0,0) node[left]{$x^*$} -- (0.6,0) coordinate (b);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.6,0) {};
+  \draw[sig] (b) -- (s);
+  \node[font=\footnotesize] at (1.35,0.3) {$+$}; \node[font=\footnotesize] at (1.85,-0.35) {$-$};
+  \draw[sig] (s) -- (2.6,0);
+  \node[block, anchor=west] (C) at (2.6,0) {$C$};
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s2) at (5.2,0) {};
+  \draw[sig] (C.east) -- node[below]{$u_{fb}$} (s2);
+  \node[block] (ff) at (3.1,1.5) {$\dfrac{d^2}{dt^2}$};
+  \node[above=1mm of ff] {$s^2=P^{-1}$};
+  \draw[sig] (b) |- (ff.west);
+  \draw[sig] (ff.east) -| node[pos=0.25, above]{$u_{ff}$} (s2.north);
+  \node[font=\footnotesize] at (5.45,0.35) {$+$}; \node[font=\footnotesize] at (4.9,0.3) {$+$};
+  \draw[sig] (s2) -- (6.2,0);
+  \node[block, anchor=west] (P) at (6.2,0) {$\dfrac{1}{s^2}$};
+  \draw[sig] (P.east) -- ++(1.2,0) node[right]{$x$};
+  \draw ($(P.east)+(0.6,0)$) -- ++(0,-1.1) -| (s.south);
+  \node at (9.8,1.3) {99\% FF};
+  \node at (9.8,0.8) {1\% FBK};
+\end{tikzpicture}
+\caption{Retroazione più feedforward per un processo inerziale: il ramo superiore è l'inverso del processo
+(pag.~2).}
+\label{fig:ffb}
+\end{figure}
+ 
+\begin{supporto}
+Perché così l'inseguimento è esatto (se il modello è esatto). Il comando è $U=s^2X^*+C\,(X^*-X)$ e $X=PU$ con
+$P=\frac{1}{s^2}$:
+\[
+  X=\frac{1}{s^2}\bigl[s^2X^*+C(X^*-X)\bigr]\ \Longrightarrow\ X\Bigl(1+\frac{C}{s^2}\Bigr)=X^*\Bigl(1+\frac{C}{s^2}\Bigr)\ \Longrightarrow\ X=X^*.
+\]
+Il feedforward dà esattamente la forza ideale, l'errore resta nullo e il controllore non deve fare nulla.
+Se il modello non è esatto, il controllore corregge il resto. Nell'esempio numerico, con una massa vera
+di $1{,}2$ invece di 1, l'errore massimo è $0{,}002$ con feedforward più retroazione e $0{,}012$ con la sola
+retroazione (Figura~\ref{fig:cncfb}, a destra).
+\end{supporto}
+ 
+\begin{oprof}
+Nel 2013, a una conferenza internazionale di meccatronica organizzata dal gruppo del prof, uno dei
+relatori invitati era uno dei fondatori di ASML, l'azienda che costruisce le macchine per fabbricare i
+circuiti integrati con precisione sub-nanometrica: ``they are quite good in high precision motion control''.
+Il suo messaggio: in un sistema di controllo del moto, \textbf{il 99\% deve essere feedforward e l'1\%
+retroazione}.
+\end{oprof}
+ 
+\begin{oprof}
+A che cosa serve allora il controllore? Ci sono sempre piccole differenze, non linearità e disturbi di cui
+l'azione in avanti non tiene conto. Inoltre non è detto che lo schema sia realizzabile in tempo reale: di
+solito non si implementa la doppia derivata, ma si \emph{progetta} la traiettoria, e quindi l'accelerazione
+necessaria è già nota e la si fornisce direttamente. Se invece il segnale da seguire è arbitrario (un
+missile, un drone), la traiettoria non è nota in anticipo e la doppia derivata va stimata.
+\end{oprof}
+ 
+\begin{teorema}
+\textbf{``It is vital to know the process!''} Per il controllo del moto avanzato il feedforward è l'inverso del
+processo: conoscere il processo è essenziale.
+\end{teorema}
+ 
+Qui finisce la prima parte del corso. La seconda riguarda l'\emph{identificazione}: creare esperimenti che
+forniscano, in qualche forma, la descrizione del processo da controllare.
+ 
+% =====================================================================
+\section{Identificazione: le premesse}
+\label{sec:premesse}
+ 
+\subsection{Solo sistemi lineari}
+ 
+Lasciando la prima parte del corso, il prof ricorda che:
+\begin{itemize}
+  \item le saturazioni e la dinamica dell'attuatore hanno un ruolo \emph{sia nel controllo sia
+        nell'identificazione};
+  \item ci sono quindi limiti di prestazione;
+  \item \textbf{le procedure di identificazione del corso non entreranno nei comportamenti non lineari}, per
+        esempio la saturazione o l'attrito non lineare: si lavora con \textbf{sistemi puramente lineari}.
+\end{itemize}
+ 
+\begin{oprof}
+Un sistema non è lineare se non vale il principio di sovrapposizione degli effetti. Due esempi.
+L'attrito coulombiano dipende dal \emph{segno} della velocità, non dal suo valore: velocità diverse danno lo
+stesso effetto. La saturazione: ``I put one, I get one; I put two, I get two; three, I get two''. Non c'è
+modo di descriverle con un sistema lineare.
+\end{oprof}
+ 
+\begin{supporto}
+\textbf{Sovrapposizione degli effetti} (superposition principle). Un sistema è lineare se, quando l'ingresso
+$u_1$ dà l'uscita $y_1$ e $u_2$ dà $y_2$, l'ingresso $a\,u_1+b\,u_2$ dà $a\,y_1+b\,y_2$ per ogni $a$, $b$. In particolare, raddoppiando
+l'ingresso raddoppia l'uscita. \textbf{Attrito coulombiano} (Coulomb friction): forza di modulo costante che si
+oppone al moto, $F_a=-F_c\operatorname{sign}(v)$; l'attrito viscoso invece è lineare, $F_a=-Bv$.
+\end{supporto}
+ 
+Il piano: prima si ottiene un modello \emph{lineare} del processo, poi si penserà a come trattare le non
+linearità. Per questo le procedure useranno \textbf{segnali piccoli}, che non attivano le parti non lineari
+(Lezione 11: ampiezza, frequenza e forma dei segnali di prova vanno scelte con cura).
+ 
+\subsection{Il percorso della seconda parte}
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1.2cm]
+  \node[block] (a) {Identificazione};
+  \node[block, right=of a] (b) {Identificazione\\non parametrica};
+  \node[block, right=of b] (c) {Identificazione\\parametrica};
+  \node[block, below=0.8cm of c] (d) {Laboratorio 1};
+  \draw[sig] (a) -- (b); \draw[sig] (b) -- (c); \draw[sig] (c) -- (d);
+  \node[below=0.5cm of a] {Parte 2 del corso};
+\end{tikzpicture}
+\caption{Il percorso della seconda parte del corso; la sua conclusione è la prima attività di laboratorio
+(pag.~3).}
+\label{fig:percorso}
+\end{figure}
+ 
+\begin{labesame}
+La seconda parte del corso (Figura~\ref{fig:percorso}) si chiude con il Laboratorio 1: gli argomenti da qui
+in avanti sono i metodi che si useranno sul banco.
+\end{labesame}
+ 
+% =====================================================================
+\section{Un esempio per cominciare: il circuito RC}
+\label{sec:rc}
+ 
+``We start easy.'' Il prof usa un circuito RC per mostrare che cosa un esperimento può e non può rivelare.
+ 
+\subsection{Il modello}
+ 
+\begin{supporto}
+\textbf{Ripasso di elettrotecnica.}
+\begin{itemize}
+  \item \textbf{Resistore}: la tensione ai suoi capi è proporzionale alla corrente (legge di Ohm), $v_R=R\,i$.
+  \item \textbf{Condensatore}: accumula carica $q=C\,v_C$. La corrente è la carica che arriva nell'unità di tempo,
+        $i=\frac{dq}{dt}=C\frac{dv_C}{dt}$. In forma integrale, $v_C(t)=\frac1C\int_0^t i(\tau)\,d\tau$ (condensatore inizialmente scarico).
+  \item \textbf{Legge di Kirchhoff delle tensioni} (Kirchhoff voltage law, KVL): lungo una maglia chiusa, la tensione
+        del generatore è uguale alla somma delle cadute di tensione sui componenti.
+\end{itemize}
+\end{supporto}
+ 
+Il circuito (Figura~\ref{fig:rc}): un generatore di tensione $v_{in}(t)$, un resistore $R$ seguito da un condensatore
+$C$. $v_R$ è la caduta sul resistore, $v_C$ la tensione sul condensatore, $i(t)$ la corrente. L'uscita è la tensione
+sul condensatore, $v_{out}=v_C$. Interessa la relazione fra tensione di ingresso e tensione di uscita. (Il prof scherza: ``you are mechatronic engineers'', mentre a questo punto gli studenti di ingegneria gestionale di solito svengono.)
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw (0,0.9) circle (0.35); \node at (0,0.9) {$+$};
+  \node[left] at (-0.4,0.9) {$v_{in}(t)$};
+  \draw (0,1.25) -- (0,2) -- (1.2,2);
+  \draw (1.2,1.85) rectangle (2.4,2.15); \node[above] at (1.8,2.15) {$R$};
+  \draw[sig] (1.3,2.75) -- node[above]{$v_R(t)$} (2.3,2.75);
+  \draw[sig] (0.3,2.2) -- node[above]{$i(t)$} (1.0,2.2);
+  \draw (2.4,2) -- (5.2,2);
+  \draw (3.6,2) -- (3.6,1.15); \draw (3.25,1.15) -- (3.95,1.15); \draw (3.25,0.9) -- (3.95,0.9); \draw (3.6,0.9) -- (3.6,0);
+  \node[right] at (3.95,1.02) {$C$}; \node[left] at (3.25,1.02) {$v_C(t)$};
+  \draw (0,0.55) -- (0,0) -- (5.2,0);
+  \draw[fill=white] (5.2,2) circle (0.06); \draw[fill=white] (5.2,0) circle (0.06);
+  \draw[sig] (5.5,0.2) -- node[right]{$v_{out}(t)$} (5.5,1.8);
+\end{tikzpicture}
+\caption{Circuito RC: ingresso $v_{in}$, uscita $v_{out}=v_C$ (pag.~3).}
+\label{fig:rc}
+\end{figure}
+ 
+Con la KVL e le leggi dei due componenti:
+\[
+  v_{in}(t)=v_R(t)+v_C(t)=v_R(t)+v_{out}(t),\qquad v_R(t)=R\,i(t),\qquad i(t)=C\frac{dv_C(t)}{dt}=C\frac{dv_{out}(t)}{dt}.
+\]
+Sostituendo la corrente in $v_R$:
+\[
+  v_{in}(t)=RC\,\frac{dv_{out}(t)}{dt}+v_{out}(t).
+\]
+È un'equazione differenziale del primo ordine i cui coefficienti sono combinazioni dei parametri fisici.
+Con la trasformata di Laplace (condizioni iniziali nulle), $V_{in}(s)=sRC\,V_{out}(s)+V_{out}(s)$:
+\[
+  \frac{V_{out}(s)}{V_{in}(s)}=\frac{1}{sRC+1}=P(s),\qquad RC=\tau\ \ \text{(costante di tempo)}.
+\]
+ 
+\subsection{Che cosa serve per comandarlo}
+ 
+Se si vuole una certa tensione di uscita, $v_C(t)=v_{out}(t)=v^*(t)$, quale tensione di ingresso $v_{in}^*(t)$ bisogna
+applicare? Come nella Lezione 11, basta far passare $v^*$ per l'inverso del processo
+(Figura~\ref{fig:rcinv}): $V_{in}^*=P^{-1}V^*=(sRC+1)V^*$, cioè $v_{in}^*=RC\,\frac{dv^*}{dt}+v^*$.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$v^*(t)$} (1.4,0);
+  \node[block, anchor=west] (Pi) at (1.4,0) {$P^{-1}$};
+  \draw[sig] (Pi.east) -- node[below]{$v_{in}^*$} ++(1.3,0) node[block, anchor=west] (P) {$P$};
+  \draw[sig] (P.east) -- node[above]{$v_{out}=v^*$} ++(1.9,0);
+\end{tikzpicture}
+\caption{Inversione del circuito RC (pag.~4).}
+\label{fig:rcinv}
+\end{figure}
+ 
+\begin{teorema}
+Per invertire il processo \textbf{serve il prodotto $RC$}, e solo quello.
+\end{teorema}
+ 
+\subsection{Primo esperimento: gradino di tensione, si misura \texorpdfstring{$v_{out}$}{vout}}
+ 
+Come si ottiene $RC$? Con un esperimento semplice: si applica $v_{in}(t)=\delta_{-1}(t)$. L'uscita è la risposta
+esponenziale del primo ordine con costante di tempo $\tau=RC$ (Figura~\ref{fig:rcstep}).
+ 
+\begin{supporto}
+Il conto: $V_{out}=\frac{1}{s(s\tau+1)}=\frac1s-\frac{1}{s+1/\tau}$, quindi $v_{out}(t)=1-\e^{-t/\tau}$. A $t=\tau$ vale $1-\e^{-1}=0{,}632$.
+La tangente nell'origine ha pendenza $1/\tau$ e raggiunge il valore finale proprio a $t=\tau$.
+\end{supporto}
+ 
+Quando la risposta raggiunge il $63\%$ del valore finale, il tempo trascorso è uguale a $\tau$. Così si misura il
+prodotto $RC$.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/rc_gradino.pdf}
+\caption{Gradino di tensione e risposta $v_{out}(t)$: a $t=\tau=RC$ vale $0{,}63$. La curva è la stessa per $R=1$~k$\Omega$,
+$C=1~\mu$F e per $R=2$~k$\Omega$, $C=0{,}5~\mu$F (tratteggio arancione sovrapposto) (pag.~4).}
+\label{fig:rcstep}
+\end{figure}
+ 
+\begin{teorema}
+Infinite coppie $(R,C)$ danno la stessa $\tau$: questo esperimento rivela solo la costante di tempo, non $R$
+e $C$ separatamente.
+\end{teorema}
+ 
+\begin{oprof}
+Prima domanda: serve davvero separarli? La risposta è no. Ma ``if I'm so picky'' e voglio conoscere i due
+parametri, devo progettare un nuovo esperimento.
+\end{oprof}
+ 
+\subsection{Secondo esperimento: si misura la corrente}
+ 
+Si deriva l'equazione di partenza, ricordando che $v_{out}=\frac1C\int_0^t i(\tau)\,d\tau$:
+\[
+  \frac{d}{dt}\bigl[v_{in}(t)\bigr]=\frac{d}{dt}\bigl[v_R(t)+v_C(t)\bigr]
+  \ \Longrightarrow\
+  \frac{dv_{in}(t)}{dt}=R\,\frac{di(t)}{dt}+\frac{d}{dt}\Bigl[\int_0^t\frac1C\,i(\tau)\,d\tau\Bigr]=R\,\frac{di}{dt}+\frac1C\,i(t),
+\]
+perché la derivata di un integrale è la funzione integranda. Con Laplace:
+\[
+  sV_{in}(s)=sR\,I(s)+\frac1C\,I(s)\quad\Longrightarrow\quad
+  \frac{I(s)}{V_{in}(s)}=\frac{s}{sR+\frac1C}=\frac{sC}{sRC+1}=\frac1R\Bigl[\frac{s}{s+\frac{1}{RC}}\Bigr].
+\]
+L'ultima forma è comoda per antitrasformare. Con lo stesso gradino, $V_{in}(s)=\frac1s$:
+\[
+  I(s)=V_{in}(s)\cdot\frac1R\Bigl[\frac{s}{s+\frac{1}{RC}}\Bigr]=\frac1s\cdot\frac1R\cdot\frac{s}{s+\frac{1}{RC}}
+  =\frac1R\cdot\frac{1}{s+\frac{1}{RC}}
+  \ \xrightarrow{\Lap^{-1}}\ i(t)=\frac1R\,\e^{-t/RC}.
+\]
+La corrente parte da $i(0)=\frac1R$ e scende a zero con la stessa costante di tempo $\tau=RC$
+(Figura~\ref{fig:rccur}). Quindi:
+\begin{itemize}
+  \item dal valore iniziale $i(0)=\frac1R$ si ricava $R$;
+  \item dall'istante in cui la corrente scende al $37\%$ di $i(0)$ ($\e^{-1}=0{,}368$) si ricava $\tau=RC$;
+  \item combinando: $\frac{RC}{R}=C$.
+\end{itemize}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/rc_corrente.pdf}
+\caption{Corrente dopo il gradino di tensione: $i(0)=1/R$ dà $R$, il $37\%$ dà $\tau=RC$ (pag.~5).}
+\label{fig:rccur}
+\end{figure}
+ 
+\begin{supporto}
+Significato fisico: nell'istante iniziale il condensatore è scarico ($v_C=0$), quindi tutta la tensione cade sul
+resistore e $i(0)=v_{in}/R$. Verifica numerica (\texttt{circuito\_rc.py}) con $R=1$~k$\Omega$, $C=1~\mu$F: $i(0)=1$~mA dà $R=1000~\Omega$, il
+$37\%$ a $t=1$~ms dà $C=1~\mu$F. Con $R=2$~k$\Omega$, $C=0{,}5~\mu$F la tensione di uscita è identica, ma $i(0)=0{,}5$~mA: ora le due
+coppie si distinguono.
+\end{supporto}
+ 
+\begin{notafonti}
+Nella trascrizione si sente ``the initial current is zero'' e ``33, 37\%'': sono sviste. Dagli appunti e dal
+conto, $i(0)=\frac1R$ e la percentuale è il $37\%$.
+\end{notafonti}
+ 
+Questo nuovo esperimento rivela entrambi i parametri fisici, ma richiede un \emph{sensore in più}: bisogna
+misurare la corrente. Per un sistema così semplice sono serviti due esperimenti diversi.
+ 
+\begin{teorema}
+\textbf{Trovare un esperimento ``universale'' che dia tutti i parametri fisici è impossibile.}
+\end{teorema}
+ 
+\begin{oprof}
+``Try to challenge me, say that it is not true.'' I parametri sono a volte così tanti che bisogna ricorrere a
+trucchi per metterli in evidenza uno alla volta.
+\end{oprof}
+ 
+% =====================================================================
+\section{Il modello per il controllo}
+\label{sec:modello}
+ 
+\subsection{Una rappresentazione meno esigente}
+ 
+``We may sit back and relax'': in realtà serve una rappresentazione del processo \emph{meno esigente}.
+ 
+\begin{definizione}[Modello per il controllo]
+Un \textbf{modello per il controllo} (model for control) è un modello usato come base per una procedura di
+progetto del controllore. Può essere:
+\begin{itemize}
+  \item una rappresentazione in variabili di stato;
+  \item una funzione di trasferimento;
+  \item una risposta in frequenza.
+\end{itemize}
+\end{definizione}
+ 
+\subsection{Esempio: il motore DC}
+ 
+\paragraph{Comandato in corrente.} La corrente $I$, per la costante di coppia $k_t$, dà la coppia $\tau$; la coppia
+agisce sul carico inerziale con attrito viscoso, $\frac{1}{Js+B}$, e l'uscita è la velocità $\Omega$ (Lezione 11). Il motore
+è descritto da \textbf{3 parametri fisici}: $k_t$, $J$, $B$. Ma dal punto di vista ingresso--uscita:
+\[
+  \frac{\Omega(s)}{I(s)}=\frac{k_t}{Js+B}=\frac{k_t/J}{s+B/J}=\frac{k}{s+p},\qquad k=\frac{k_t}{J},\quad p=\frac{B}{J}:
+\]
+bastano \textbf{2 parametri} (Figura~\ref{fig:motcorr}).
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$I$} (0.9,0);
+  \node[block, anchor=west] (kt) at (0.9,0) {$k_t$};
+  \draw[sig] (kt.east) -- node[above]{$\tau$} ++(0.9,0) node[block, anchor=west] (m) {$\dfrac{1}{Js+B}$};
+  \draw[sig] (m.east) -- node[above]{$\Omega$} ++(0.9,0);
+  \node at (6.3,0) {$\equiv$};
+  \draw[sig] (7.0,0) -- (7.7,0);
+  \node[block, anchor=west] (k) at (7.7,0) {$\dfrac{k}{s+p}$};
+  \draw[sig] (k.east) -- ++(0.7,0);
+  \node at (2.6,-1.0) {3 parametri fisici}; \node at (8.4,-1.0) {2 parametri};
+\end{tikzpicture}
+\caption{Motore DC comandato in corrente: tre parametri fisici, due parametri del modello per il controllo
+(pag.~5).}
+\label{fig:motcorr}
+\end{figure}
+ 
+In generale la funzione di trasferimento è un rapporto di polinomi $\frac{N(s)}{D(s)}$ di grado $n$: servono $n+1$ coefficienti
+per il numeratore e, se si conviene che il denominatore sia monico (coefficiente di $s^n$ uguale a 1), $n$ per
+il denominatore. Quindi $n+1+n$ è il numero di parametri che, in termini di funzione di trasferimento,
+descrive il modello per il controllo: contiene tutta l'informazione sulla relazione fra azione ed effetto.
+ 
+\begin{supporto}
+Per il motore $n=1$: al massimo $2+1=3$ coefficienti. Qui il numeratore non ha il termine in $s$, quindi ne
+restano 2: $k$ e $p$.
+\end{supporto}
+ 
+\begin{oprof}
+Nel laboratorio introduttivo si erano fatti esperimenti specifici per trovare l'attrito viscoso, l'attrito
+coulombiano e la resistenza. Per la resistenza bisognava bloccare il motore, conoscere la tensione
+applicata e misurare la corrente. Per l'attrito viscoso servivano prove a velocità diverse, oppure
+l'osservazione della risposta nel tempo conoscendo l'inerzia. Ci sono vari modi per estrarre qua e là i
+parametri fisici, ma la cosa più importante è la relazione fra ingresso e velocità, descritta da due soli
+parametri.
+\end{oprof}
+ 
+\paragraph{Comandato in tensione, con $L=0$.} Trascurando la dinamica elettrica ($L=0$), il blocco elettrico è $\frac1R$.
+Lo schema è quello di Figura~\ref{fig:mottens}: catena diretta $\frac1R\cdot k_t\cdot\frac{1}{sJ+B}$ e retroazione $k_t$ (forza
+controelettromotrice). Con la formula dell'anello chiuso, catena diretta diviso uno più il guadagno
+d'anello:
+\[
+  \frac{\Omega(s)}{V(s)}=\frac{\dfrac{k_t}{R}\cdot\dfrac{1}{sJ+B}}{1+\dfrac{k_t^2}{R}\cdot\dfrac{1}{sJ+B}}
+  =\frac{k_t/R}{sJ+B+k_t^2/R}=\frac{k'}{s+p'},\qquad k'=\frac{k_t}{RJ},\quad p'=\frac{B+k_t^2/R}{J}.
+\]
+Di nuovo una funzione del tipo $\frac{k}{s+p}$: \textbf{quattro parametri fisici} ($R$, $k_t$, $J$, $B$) si condensano in \textbf{due}.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$V$} (0.9,0);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.1,0) {};
+  \node[font=\footnotesize] at (0.85,0.3) {$+$}; \node[font=\footnotesize] at (1.35,-0.35) {$-$};
+  \draw[sig] (s) -- (1.9,0);
+  \node[block, anchor=west] (r) at (1.9,0) {$\dfrac{1}{R}$};
+  \draw[sig] (r.east) -- ++(0.7,0) node[block, anchor=west] (kt) {$k_t$};
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s2) at (5.3,0) {};
+  \draw[sig] (kt.east) -- (s2);
+  \draw[sig] ($(s2.north)+(0,0.7)$) node[above]{$d$} -- (s2.north);
+  \draw[sig] (s2) -- (6.1,0);
+  \node[block, anchor=west] (m) at (6.1,0) {$\dfrac{1}{sJ+B}$};
+  \draw[sig] (m.east) -- ++(1.1,0) node[right]{$\Omega$};
+  \node[block] (ke) at (4.3,-1.4) {$k_t$};
+  \draw[sig] ($(m.east)+(0.5,0)$) |- (ke.east);
+  \draw[sig] (ke.west) -| (s.south);
+\end{tikzpicture}
+\caption{Motore DC comandato in tensione con $L=0$; $d$ è un disturbo di coppia (pagg.~5--6).}
+\label{fig:mottens}
+\end{figure}
+ 
+\begin{supporto}
+Verifica con \texttt{circuito\_rc.py}. Due motori con parametri
+\[
+  (R,k_t,J,B)=(2;\ 0{,}05;\ 10^{-4};\ 10^{-4})\qquad\text{e}\qquad(1;\ 0{,}05;\ 2\cdot10^{-4};\ 2\cdot10^{-4})
+\]
+sono
+fisicamente diversi ma hanno lo stesso modello, $k'=250$ e $p'=13{,}5$: dal solo legame tensione--velocità non
+si possono distinguere, e per il controllo non serve distinguerli.
+\end{supporto}
+ 
+\begin{teorema}
+Non c'è bisogno di conoscere tutti i parametri fisici se interessa solo la relazione fra ingresso e uscita.
+\end{teorema}
+ 
+\begin{oprof}
+Se interessa anche la relazione fra il disturbo $d$ e l'uscita, è un altro problema: servono due funzioni di
+trasferimento separate, anche se saranno molto simili.
+\end{oprof}
+ 
+L'obiettivo della seconda parte del corso è quindi una procedura ``universale'' che, attraverso esperimenti,
+fornisca il \emph{modello per il controllo} del sistema.
+ 
+% =====================================================================
+\section{Che cos'è l'identificazione}
+\label{sec:definizione}
+ 
+\begin{definizione}[Procedura di identificazione]
+Una \textbf{procedura di identificazione} (identification procedure) è una procedura per ottenere un modello
+del sistema basata sull'osservazione dei suoi ingressi e delle sue uscite.
+\end{definizione}
+ 
+Si agisce sul sistema, si registra la risposta e si elaborano i segnali per ricavare informazioni su ciò
+che c'è dentro il processo. Ci sono \textbf{due categorie principali}.
+ 
+\paragraph{(A) Identificazione parametrica} (parametric identification). L'obiettivo è trovare i parametri fisici, se
+possibile, o almeno i parametri del modello che descrive la relazione ingresso/uscita:
+\begin{itemize}
+  \item i coefficienti di un'equazione differenziale;
+  \item i coefficienti di una funzione di trasferimento (strettamente legati ai precedenti);
+  \item le matrici $A,B,C,D$ ($F,G,H,J$ per il prof) di un modello in variabili di stato.
+\end{itemize}
+Il risultato sono i \emph{numeri} da mettere nel modello.
+ 
+\paragraph{(B) Identificazione non parametrica} (non-parametric identification). Si cerca una descrizione del
+\emph{comportamento} del sistema in risposta a certi stimoli:
+\begin{itemize}
+  \item risposta impulsiva;
+  \item risposta al gradino;
+  \item risposta sinusoidale.
+\end{itemize}
+ 
+\subsection{La risposta impulsiva}
+ 
+\begin{supporto}
+\textbf{Ripasso: risposta impulsiva e convoluzione.} La \textbf{risposta impulsiva} $g(t)$ è l'uscita di un sistema
+lineare quando l'ingresso è l'impulso di Dirac $\delta(t)$. Un ingresso qualunque si può pensare come una
+successione di impulsi, ciascuno pesato dal valore di $u$ in quell'istante; per linearità l'uscita è la somma
+delle risposte a ciascun impulso. È la \textbf{convoluzione}:
+\[
+  y(t)=(g*u)(t)=\int_0^t g(\tau)\,u(t-\tau)\,d\tau .
+\]
+Con Laplace la convoluzione diventa un prodotto, $Y(s)=G(s)U(s)$, con $G(s)=\Lap[g(t)]$.
+\end{supporto}
+ 
+\begin{oprof}
+``The impulsive response is the mother of all responses'': se $g(t)$ è la risposta impulsiva e $u(t)$ è
+l'ingresso, $y(t)=g*u$. Con la convoluzione si ottiene la risposta a qualunque ingresso.
+\end{oprof}
+ 
+La risposta impulsiva è strettamente legata alla funzione di trasferimento:
+\[
+  g(t)=\Lap^{-1}\bigl[G(s)\bigr],
+\]
+per definizione. E anche alla risposta in frequenza: $G(s)\big|_{s=\jj\omega}$ è $G(s)$ calcolata sull'asse immaginario, e da
+quella si può tornare a $g(t)$.
+ 
+\begin{supporto}
+Negli appunti è scritto $G(s)|_{s=\jj\omega}\xrightarrow{\Lap^{-1}}g(t)$. A rigore, da $G(\jj\omega)$ si torna a $g(t)$ con la trasformata inversa di
+\emph{Fourier}, $g(t)=\frac{1}{2\pi}\int_{-\infty}^{+\infty}G(\jj\omega)\e^{\jj\omega t}d\omega$, valida per sistemi stabili. Il messaggio è lo stesso: risposta
+impulsiva, funzione di trasferimento e risposta in frequenza contengono la stessa informazione.
+\end{supporto}
+ 
+\subsection{La risposta in frequenza per punti}
+ 
+La risposta in frequenza si ottiene con esperimenti semplici. Sotto un'ipotesi blanda, la stabilità BIBO, se
+si applica $A\sin(\omega t)$ il sistema risponde, per $t\gg0$ (a transitorio finito), con
+\[
+  A\,|G(\jj\omega)|\,\sin\bigl(\omega t+\angle G(\jj\omega)\bigr).
+\]
+Ripetendo l'esperimento a frequenze diverse si raccolgono \emph{punti} del modulo e \emph{punti} della fase
+(Figura~\ref{fig:punti}). Se si accetta che la risposta in frequenza sia continua, si può interpolare fra i
+punti e usare il risultato, per esempio, per il progetto basato sui diagrammi di Bode.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{fig_it/punti_frequenza.pdf}
+\caption{Punti di modulo e fase misurati frequenza per frequenza e curva interpolata: un modello non
+parametrico (pag.~7; esempio numerico di supporto).}
+\label{fig:punti}
+\end{figure}
+ 
+\begin{teorema}
+La raccolta per punti di modulo e fase è un \textbf{modello non parametrico}, abbastanza ricco da permettere il
+progetto del controllore con il margine di fase (Bode-based design). È un modello per il controllo che non ha
+la forma di un'equazione: è una sequenza di punti.
+\end{teorema}
+ 
+\subsection{L'impulso non si può applicare, ma non serve}
+ 
+Nessuno ha commentato la difficoltà di applicare un vero impulso: ha durata infinitesima e ampiezza
+infinita, è \textbf{irrealizzabile}. Ma, per definizione,
+\[
+  \delta(t)=\frac{d}{dt}\,\delta_{-1}(t):
+\]
+l'impulso è la derivata del gradino. In termini di funzioni di trasferimento (Figura~\ref{fig:scambio}): il
+gradino $\frac1s$ entra in un derivatore $s$, che dà $1$ (l'impulso), che entra in $G(s)$ e dà $g(t)$. Ma i blocchi lineari
+si possono scambiare: è equivalente applicare \emph{prima} il gradino a $G(s)$ e \emph{poi} derivare l'uscita.
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$\frac1s$} node[below]{$\delta_{-1}$} (1.1,0);
+  \node[block, anchor=west] (d) at (1.1,0) {$s$};
+  \draw[sig] (d.east) -- node[above]{$1$} node[below]{$\delta$} ++(1.2,0) node[block, anchor=west] (G) {$G(s)$};
+  \draw[sig] (G.east) -- node[above]{$g(t)$} ++(1.3,0);
+  \node at (7.2,0) {$\equiv$};
+  \draw[sig] (7.9,0) -- node[above]{$\frac1s$} node[below]{$\delta_{-1}$} (9.0,0);
+  \node[block, anchor=west] (G2) at (9.0,0) {$G(s)$};
+  \draw[sig] (G2.east) -- node[below, align=center]{risposta\\al gradino} ++(1.9,0) node[block, anchor=west] (d2) {$s$};
+  \draw[sig] (d2.east) -- node[above]{$g(t)$} ++(1.2,0);
+\end{tikzpicture}
+ 
+\vspace{2mm}
+\includegraphics[width=0.85\textwidth]{fig_it/impulso_gradino.pdf}
+\caption{In alto: derivare il gradino e poi applicarlo a $G(s)$ equivale ad applicare il gradino e poi derivare
+l'uscita. In basso: risposta al gradino di $\frac{1}{s^2+s+4}$ e confronto fra la sua derivata (cerchi) e la risposta
+impulsiva (linea) (pag.~7; \texttt{identificazione\_base.py}).}
+\label{fig:scambio}
+\end{figure}
+ 
+La risposta al gradino è un segnale regolare, e derivarla ``is not a big deal''.
+ 
+\begin{teorema}
+\textbf{La risposta impulsiva è equivalente alla derivata nel tempo della risposta al gradino.} Se serve la
+risposta impulsiva come rappresentazione del sistema, la si ottiene derivando la risposta al gradino, che è
+molto più facile da misurare.
+\end{teorema}
+ 
+\begin{supporto}
+In formule: $\Lap[\text{risposta al gradino}]=\frac{G(s)}{s}$; moltiplicando per $s$ (derivata, con valore iniziale nullo) si ottiene
+$G(s)$, la trasformata di $g(t)$.
+\end{supporto}
+ 
+% =====================================================================
+\section{Ipotesi strutturali e stabilità BIBO}
+\label{sec:bibo}
+ 
+\subsection{Le ipotesi strutturali}
+ 
+Ci sono limiti a questi esperimenti? Per esempio, si può identificare un sistema instabile? È una questione
+complessa, ma bisogna averla presente. \textbf{Per tutte le procedure di identificazione servono di solito
+alcune ipotesi ``strutturali''}, per esempio:
+\begin{itemize}
+  \item stabilità BIBO;
+  \item nessun polo con $\operatorname{Re}[s]>0$ (nessun modo divergente);
+  \item numero di integratori in $G(s)$.
+\end{itemize}
+ 
+\begin{teorema}
+Le procedure di identificazione di solito si basano sulla \textbf{stabilità BIBO} del processo da identificare.
+Questa ipotesi si può rilassare, purché si possa stabilizzare il processo con un controllore stabile:
+allora ``everything becomes BIBO again''.
+\end{teorema}
+ 
+\subsection{Esempio: motore in corrente con uscita in posizione}
+ 
+Si riprende il motore comandato in corrente, ma l'uscita ora è la \emph{posizione} $\Theta$, che è l'integrale della
+velocità (un blocco $\frac1s$ in più, Figura~\ref{fig:motpos}):
+\[
+  \frac{\Theta(s)}{I(s)}=\frac{k_t}{s(Js+B)}=\frac{k}{s(s+p)}.
+\]
+Ancora due parametri da identificare. Ma ora c'è un polo nell'origine: il sistema \textbf{non è stabile BIBO}.
+ 
+\begin{oprof}
+Perché considerare la posizione? Perché l'identificazione richiede comando e \emph{misura}: se c'è solo un
+encoder, si conosce la posizione, non la velocità.
+\end{oprof}
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$I$} (0.9,0);
+  \node[block, anchor=west] (kt) at (0.9,0) {$k_t$};
+  \draw[sig] (kt.east) -- ++(0.7,0) node[block, anchor=west] (m) {$\dfrac{1}{Js+B}$};
+  \draw[sig] (m.east) -- node[above]{$\Omega$} ++(0.9,0) node[block, anchor=west] (i) {$\dfrac1s$};
+  \draw[sig] (i.east) -- node[above]{$\Theta$} ++(0.9,0);
+  % anello
+  \draw[sig] (0,-2.0) -- (0.9,-2.0);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.1,-2.0) {};
+  \node[font=\footnotesize] at (0.85,-1.7) {$+$}; \node[font=\footnotesize] at (1.35,-2.35) {$-$};
+  \draw[sig] (s) -- (1.9,-2.0);
+  \node[block, anchor=west] (kp) at (1.9,-2.0) {$k_p$};
+  \draw[sig] (kp.east) -- ++(0.7,0) node[block, anchor=west] (p) {$\dfrac{k}{s(s+p)}$};
+  \draw[sig] (p.east) -- ++(1.2,0) node[right]{$\Theta$};
+  \draw ($(p.east)+(0.6,0)$) -- ++(0,-0.9) -| (s.south);
+\end{tikzpicture}
+\caption{In alto: motore comandato in corrente con uscita in posizione. In basso: anello con il solo guadagno
+proporzionale $k_p$ (pag.~8).}
+\label{fig:motpos}
+\end{figure}
+ 
+\begin{supporto}
+\textbf{Ripasso: margine di fase.} Per un anello con guadagno d'anello $L(s)=C(s)P(s)$, la \textbf{frequenza di
+attraversamento} $\omega_c$ è quella dove $|L(\jj\omega_c)|=1$ (0~dB). Il \textbf{margine di fase} è $\varphi_m=180^\circ+\angle L(\jj\omega_c)$: quanto manca
+alla fase per arrivare a $-180^\circ$ quando il modulo vale 1. Per i sistemi usuali l'anello chiuso è stabile se $\varphi_m>0$.
+ 
+\textbf{Ripasso: luogo delle radici} (root locus). È il disegno, nel piano $s$, di dove si spostano i poli dell'anello
+chiuso al variare del guadagno $k_p$ da 0 a $\infty$. Parte dai poli dell'anello aperto. L'anello chiuso è stabile per
+i valori di $k_p$ per cui tutto il luogo sta nel semipiano sinistro.
+\end{supporto}
+ 
+Dal diagramma di Bode di $\frac{k}{s(s+p)}$ (Figura~\ref{fig:motbode}, a sinistra): il modulo scende a $-20$~dB/decade e poi a
+$-40$; la fase parte da $-90^\circ$ (il polo nell'origine) e scende verso $-180^\circ$ senza mai raggiungerli. Quindi, per
+\emph{qualunque} frequenza di attraversamento, il margine di fase è positivo. Un semplice guadagno
+proporzionale $k_p$, senza alcuna correzione di fase, sposta il modulo in su o in giù e cambia $\omega_c$, ma
+$\varphi_m$ resta sempre positivo.
+ 
+Lo stesso si vede dal luogo delle radici (Figura~\ref{fig:motbode}, a destra): i due poli, in $0$ e in $-p$, si muovono
+l'uno verso l'altro sull'asse reale, si incontrano in $-p/2$ e poi si separano in verticale, restando sempre
+nel semipiano sinistro. \textbf{Per ogni $k_p>0$ l'anello chiuso è stabile BIBO.}
+ 
+\begin{supporto}
+Il conto: i poli dell'anello chiuso sono le radici di $1+k_p\frac{k}{s(s+p)}=0$, cioè $s^2+ps+k_pk=0$:
+$s=-\frac p2\pm\sqrt{\frac{p^2}{4}-k_pk}$. Per $k_pk<p^2/4$ sono reali e negativi; oltre sono complessi con parte reale $-p/2<0$.
+\end{supporto}
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/motore_posizione.pdf}
+\caption{A sinistra: Bode di $k_p\frac{k}{s(s+p)}$ per tre valori di $k_p$; i cerchi indicano l'attraversamento, dove la fase
+è sempre sopra $-180^\circ$. A destra: luogo delle radici. Esempio con $k=10$, $p=2$ (pag.~8).}
+\label{fig:motbode}
+\end{figure}
+ 
+\begin{oprof}
+``I don't care about the values. I'm only relying on structural properties.'' Non servono i valori dei
+parametri del modello: basta sapere che sono positivi, che c'è un polo nell'origine e che l'altro polo è
+negativo. Un'ipotesi strutturale permette di dire: so stabilizzare questo sistema.
+\end{oprof}
+ 
+\subsection{Perché serve la stabilità BIBO}
+ 
+Uno degli obiettivi dell'identificazione è la risposta in frequenza. Per trovarla sperimentalmente si
+applica una sinusoide e si aspetta che il transitorio finisca. Il problema è che il transitorio può non
+finire.
+ 
+\paragraph{Un sistema non BIBO: l'integratore.} Si applica $u(t)=\sin(\omega t)$ a $\frac1s$:
+\[
+  Y(s)=U(s)\cdot\frac1s=\frac{\omega}{s^2+\omega^2}\cdot\frac1s=\frac1\omega\Bigl[\frac1s-\frac{s}{s^2+\omega^2}\Bigr]
+  \ \xrightarrow{\Lap^{-1}}\ y(t)=\frac1\omega\bigl[1-\cos(\omega t)\bigr]\delta_{-1}(t).
+\]
+ 
+\begin{supporto}
+Verifica della scomposizione: $\frac1s-\frac{s}{s^2+\omega^2}=\frac{s^2+\omega^2-s^2}{s(s^2+\omega^2)}=\frac{\omega^2}{s(s^2+\omega^2)}$, e dividendo per $\omega$ si ritrova $\frac{\omega}{s(s^2+\omega^2)}$.
+\end{supporto}
+ 
+L'ingresso è una sinusoide; l'uscita è una sinusoide \emph{sollevata}: oscilla fra $0$ e $\frac2\omega$ intorno al valore $\frac1\omega$
+(Figura~\ref{fig:sinint}). ``This is not a sinusoidal signal: it's a sinusoid plus a constant.''
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/sin_integratore.pdf}
+\caption{Sinusoide in ingresso all'integratore e uscita $(1-\cos\omega t)/\omega$, che non è una sinusoide pura (pag.~9).}
+\label{fig:sinint}
+\end{figure}
+ 
+\begin{teorema}
+Un sistema non BIBO non restituisce una sinusoide quando l'ingresso è una sinusoide: non si può
+determinare la risposta in frequenza nel modo semplice, confrontando ampiezze e fasi.
+\end{teorema}
+ 
+\paragraph{Un sistema BIBO.} Si applica $\sin(\omega t)$ a $\frac{1}{s+1}$, che è BIBO perché ha il polo in $-1$:
+\[
+  Y(s)=\frac{\omega}{s^2+\omega^2}\cdot\frac{1}{s+1}
+  \ \xrightarrow{\Lap^{-1}}\
+  y(t)=\Bigl[\frac{\omega}{1+\omega^2}\,\e^{-t}+\frac{1}{\sqrt{1+\omega^2}}\sin\bigl(\omega t-\operatorname{atan}(\omega)\bigr)\Bigr]\delta_{-1}(t).
+\]
+(``If you don't remember the antitransform it's not a problem'': è nella tavola fornita dal prof.) La
+risposta è un esponenziale che si spegne più una sinusoide (Figura~\ref{fig:sinbibo}, a sinistra): per $t\to\infty$ resta
+la sinusoide pura, con ampiezza $\frac{1}{\sqrt{1+\omega^2}}=|G(\jj\omega)|$ e fase $-\operatorname{atan}\omega=\angle G(\jj\omega)$. Per leggere ampiezza e fase
+bisogna \textbf{aspettare la fine del transitorio}.
+ 
+\begin{supporto}
+I passaggi: $\frac{\omega}{(s^2+\omega^2)(s+1)}=\frac{A}{s+1}+\frac{Bs+D}{s^2+\omega^2}$ con $A=\frac{\omega}{1+\omega^2}$, $B=-A$, $D=A$. Antitrasformando,
+$A\e^{-t}+A\bigl[-\cos\omega t+\frac1\omega\sin\omega t\bigr]=A\e^{-t}+\frac{1}{1+\omega^2}\bigl[\sin\omega t-\omega\cos\omega t\bigr]$, e l'ultima parentesi è
+$\sqrt{1+\omega^2}\sin(\omega t-\operatorname{atan}\omega)$.
+\end{supporto}
+ 
+\begin{notafonti}
+Negli appunti (pag.~9) la risposta è scritta $\bigl[\e^{-t}-\frac{1}{\sqrt{1+\omega^2}}\sin(\omega t-\operatorname{atan}\omega)\bigr]\delta_{-1}(t)$: il coefficiente dell'esponenziale
+e il segno davanti alla sinusoide non tornano (con quella formula $y(0)=1$, mentre deve essere $y(0)=0$).
+La forma corretta è quella riportata qui, verificata con la simulazione (\texttt{identificazione\_base.py}). Anche il
+disegno del prof parte da 1. La conclusione qualitativa (transitorio esponenziale, poi sinusoide pura) non
+cambia.
+\end{notafonti}
+ 
+Con un sistema instabile la risposta diverge (Figura~\ref{fig:sinbibo}, a destra): non si possono determinare
+ampiezza e fase della componente sinusoidale rispetto all'ingresso.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/sin_bibo.pdf}
+\caption{A sinistra: risposta di $\frac{1}{s+1}$ a $\sin(\omega t)$, transitorio esponenziale e poi regime sinusoidale ($\omega=6$). A
+destra: risposta di un sistema instabile, che diverge (pag.~9).}
+\label{fig:sinbibo}
+\end{figure}
+ 
+\subsection{Identificazione ad anello chiuso}
+ 
+Se si può stabilizzare il sistema con la retroazione, tutto diventa molto più facile. Il processo $P(s)$ può
+anche essere instabile; un controllore $C(s)$ \emph{stabile} lo stabilizza (Figura~\ref{fig:idcl}). Se $C(s)$ stabilizza
+\[
+  W(s)=\frac{CP}{1+CP},
+\]
+e il riferimento è $r(t)=\sin(\omega t)$, allora per $t\to\infty$:
+\begin{itemize}
+  \item l'uscita è sinusoidale: $y(t)=|W(\jj\omega)|\sin\bigl(\omega t+\angle W(\jj\omega)\bigr)$;
+  \item l'errore $e(t)=r(t)-y(t)$ è la differenza di due sinusoidi alla stessa frequenza, quindi è una
+        sinusoide: $e(t)=A'\sin(\omega t+\varphi)$;
+  \item siccome il controllore è stabile, anche il comando è una sinusoide di ampiezza limitata:
+        $u(t)=B\sin(\omega t+\Phi)$.
+\end{itemize}
+A regime tutto è sinusoidale. Leggendo $u(t)$ e $y(t)$, ingresso e uscita del processo, e confrontandone ampiezze e
+fasi:
+\[
+  |P(\jj\omega)|=\frac{|W(\jj\omega)|}{B},\qquad \angle P(\jj\omega)=\angle W(\jj\omega)-\Phi .
+\]
+ 
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$r(t)$} (1.0,0);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.2,0) {};
+  \node[font=\footnotesize] at (0.95,0.3) {$+$}; \node[font=\footnotesize] at (1.45,-0.35) {$-$};
+  \draw[sig] (s) -- node[above]{$e(t)$} (2.5,0);
+  \node[block, anchor=west] (C) at (2.5,0) {$C(s)$};
+  \node[below=1mm of C, font=\footnotesize] {stabile};
+  \draw[sig] (C.east) -- node[above]{$u(t)$} ++(1.4,0) node[block, anchor=west] (P) {$P(s)$};
+  \node[below=1mm of P, font=\footnotesize] {(instabile)};
+  \draw[sig] (P.east) -- ++(1.3,0) node[right]{$y(t)$};
+  \draw ($(P.east)+(0.6,0)$) -- ++(0,-1.3) -| (s.south);
+\end{tikzpicture}
+\caption{Identificazione ad anello chiuso: il processo, anche instabile, è stabilizzato da un controllore
+stabile; si misurano $u(t)$ e $y(t)$ (pag.~10).}
+\label{fig:idcl}
+\end{figure}
+ 
+\begin{altreparole}
+$P$ lega $u$ a $y$: $Y=PU$. A regime $u$ e $y$ sono due sinusoidi alla stessa frequenza, quindi il modulo di $P(\jj\omega)$ è
+il rapporto fra le loro ampiezze e la fase di $P(\jj\omega)$ è la differenza fra le loro fasi. Con il riferimento di
+ampiezza 1 l'ampiezza di $y$ è $|W(\jj\omega)|$ e la sua fase è $\angle W(\jj\omega)$: da qui le formule del prof. Il controllore serve
+solo a far sì che i due segnali \emph{siano} sinusoidi.
+\end{altreparole}
+ 
+\begin{supporto}
+Verifica in simulazione (\texttt{identificazione\_base.py}): $P=\frac{10}{s(s+2)}$, non BIBO, chiuso con $C=k_p=1$ (poli
+dell'anello chiuso in $-1\pm3\jj$). Misurando $u$ e $y$ sugli ultimi 10 periodi:
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\omega$ & $|P(\jj\omega)|$ vero & $|P|$ stimato & $\angle P$ vera & $\angle P$ stimata \\
+\midrule
+$0{,}5$ & $9{,}701$ & $9{,}701$ & $-104{,}0^\circ$ & $-104{,}0^\circ$ \\
+$1$ & $4{,}472$ & $4{,}472$ & $-116{,}6^\circ$ & $-116{,}6^\circ$ \\
+$3$ & $0{,}925$ & $0{,}925$ & $-146{,}3^\circ$ & $-146{,}3^\circ$ \\
+$10$ & $0{,}098$ & $0{,}098$ & $-168{,}7^\circ$ & $-168{,}7^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+\end{supporto}
+ 
+\begin{notafonti}
+Negli appunti la riga finale dice ``freq.\ response of $G$ @ $\omega$'': $G$ è il processo, lo stesso che sopra è chiamato $P$.
+Nella trascrizione il prof si corregge mentre scrive la formula della fase (``sorry, sorry''): la versione
+degli appunti, $\angle W(\jj\omega)-\Phi$, è quella finale.
+\end{notafonti}
+ 
+\begin{oprof}
+Se si fanno esperimenti di identificazione ad anello aperto si cade spesso in sistemi non stabili BIBO, che
+creano molti problemi, o addirittura divergenti. Stabilizzarli va bene, ma c'è un apparente circolo
+vizioso: voglio identificare il processo per progettare il controllore, e come progetto il controllore se non
+conosco il processo? Con qualche ipotesi blanda sulla \emph{struttura} del processo il compito è facile: per
+esempio, se tutti i poli stanno in una certa regione, dal luogo delle radici si sa che fino a un certo
+guadagno si è al sicuro. Se il guadagno è abbastanza piccolo si stabilizza tutto; il prof cita il teorema del
+piccolo guadagno (small gain theorem), che vale anche per sistemi con ritardo.
+\end{oprof}
+ 
+\begin{supporto}
+Il teorema del piccolo guadagno dice, in breve, che un anello formato da sistemi stabili è stabile se il
+modulo del guadagno d'anello è minore di 1 a tutte le frequenze. Un ritardo ha modulo 1, quindi non cambia
+la condizione.
+\end{supporto}
+ 
+% =====================================================================
+\section{Misurare con il computer}
+\label{sec:computer}
+ 
+Finora tutto è stato fatto a tempo continuo. Ma si vuole usare il computer per generare il segnale e per
+raccogliere i dati. Quando si applica una sinusoide attraverso il computer, in realtà si genera una
+sequenza di campioni, che la tenuta ricostruisce in un segnale a tempo continuo: una \emph{scala}
+(Figura~\ref{fig:tenuta}, a sinistra).
+ 
+La fondamentale di questo segnale è modificata dalla tenuta (Lezione 10):
+\begin{itemize}
+  \item l'\textbf{ampiezza} non è quella progettata: è un po' più piccola, secondo il modulo $|H_0(\jj\omega)|$, che scende da
+        $0$ verso $\Omega_s$ passando per $\Omega_N$;
+  \item la \textbf{fase} non è quella voluta: la tenuta equivale a un ritardo di mezzo periodo di campionamento,
+        quindi la fase scende linearmente fino a $-\frac\pi2$ alla frequenza di Nyquist.
+\end{itemize}
+``I believe to apply a zero phase, amplitude one signal, but actually through the holder I'm applying a
+smaller signal, a little bit shifted in phase.'' Anche la risposta sarà quindi ridotta e sfasata.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/tenuta_richiamo.pdf}
+\caption{A sinistra: sinusoide voluta, campioni e scala generata dalla tenuta. Al centro e a destra: modulo e
+fase della tenuta, con $\Omega_N$ e $\Omega_s$; la riga verde è una fondamentale a bassa frequenza (pag.~10).}
+\label{fig:tenuta}
+\end{figure}
+ 
+Se con il computer si raccolgono i punti della risposta in frequenza, rispetto al modello a tempo continuo
+il modulo risulta un po' più basso e la fase scende molto di più, a causa del ritardo: c'è una
+\textbf{distorsione} della risposta in frequenza sperimentale (Figura~\ref{fig:ctex}). Anche con l'esperimento migliore,
+senza rumore, si ottiene qualcosa di diverso dal modello continuo.
+ 
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/continuo_vs_misurato.pdf}
+\caption{Modello a tempo continuo (rosso) e risposta in frequenza misurata con il computer (verde, quadrati):
+modulo un po' più basso e fase molto più bassa avvicinandosi a $\Omega_N$. Esempio di supporto: $G(s)=\frac{100}{(s+10)^2}$,
+$\Ts=0{,}02$~s (pag.~10; \texttt{identificazione\_base.py}).}
+\label{fig:ctex}
+\end{figure}
+ 
+\begin{teorema}
+Per ottenere la funzione di trasferimento a tempo continuo equivalente da misure fatte con il computer,
+bisogna \textbf{correggere i due effetti della tenuta}, sul modulo e sulla fase. Se il sistema continuo che ha
+generato il sistema discreto non interessa, la correzione si salta.
+\end{teorema}
+ 
+\begin{supporto}
+In numeri (\texttt{identificazione\_base.py}), per $G(s)=\frac{100}{(s+10)^2}$ e $\Ts=0{,}02$~s ($\Omega_N=157$~rad/s):
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\omega$ & $|G|$ & misurato & rapporto & $\frac{\sin(\omega\Ts/2)}{\omega\Ts/2}$ & fase in più (attesa $-\omega\Ts/2$) \\
+\midrule
+$5$ & $0{,}8000$ & $0{,}7997$ & $0{,}9996$ & $0{,}9996$ & $-2{,}86^\circ$ ($-2{,}86^\circ$) \\
+$20$ & $0{,}2000$ & $0{,}1987$ & $0{,}9933$ & $0{,}9933$ & $-11{,}45^\circ$ ($-11{,}46^\circ$) \\
+$60$ & $0{,}0270$ & $0{,}0252$ & $0{,}933$ & $0{,}941$ & $-34{,}1^\circ$ ($-34{,}4^\circ$) \\
+$120$ & $0{,}0069$ & $0{,}0042$ & $0{,}609$ & $0{,}777$ & $-64{,}1^\circ$ ($-68{,}8^\circ$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+A bassa frequenza la differenza è esattamente quella della tenuta. Vicino a Nyquist la sola tenuta non
+basta a spiegarla: contano anche le repliche dello spettro (aliasing, Lezione 10). Per un processo che attenua
+poco le alte frequenze, come $\frac{10}{s+10}$, le repliche possono perfino far risultare il modulo misurato \emph{più alto}
+del modello ($+6\%$ a $\omega=60$). Sono dettagli che il prof tratterà nella prossima lezione.
+\end{supporto}
+ 
+\begin{labesame}
+\textbf{Per la prossima lezione}: ripassare da Segnali e Sistemi la trasformata veloce di Fourier (fast Fourier
+transform, FFT) e la trasformata discreta di Fourier (discrete Fourier transform, DFT). Si userà MATLAB per
+identificare la risposta in frequenza in simulazione, e \textbf{lo stesso programma sarà usato in laboratorio}.
+\end{labesame}
+ 
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+La risposta in frequenza descrive solo il regime, e durante i transitori la sola retroazione genera un
+comando che contiene i modi dell'anello chiuso invece dei gradini ideali, per cui il riferimento si segue
+esattamente solo aggiungendo un feedforward pari all'inverso del processo, che va quindi conosciuto.
+L'identificazione ricava dagli ingressi e dalle uscite un modello per il controllo, parametrico (pochi
+coefficienti, non tutti i parametri fisici) o non parametrico (risposta impulsiva, cioè la derivata della
+risposta al gradino, o risposta in frequenza per punti), richiede di norma un sistema lineare e stabile BIBO
+oppure stabilizzato in anello chiuso, e se è fatta con il computer va corretta per l'attenuazione e il
+ritardo della tenuta.
+ 
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Perché succede)} Perché un anello con $|T(\jj\omega)|\approx1$ fino a $\omega_{MAX}$ non segue esattamente il profilo
+        parabola--retta--parabola?
+  \item \emph{(Derivazione)} Ricava $F^*(s)=\frac1s[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}]$ dal grafico dell'accelerazione e mostra che
+        con la sola retroazione ogni gradino diventa la risposta al gradino di $T(s)$.
+  \item \emph{(Derivazione)} Mostra che con $u=s^2x^*+C(x^*-x)$ e $P=\frac{1}{s^2}$ si ha $x=x^*$. Che cosa fa il controllore
+        se la massa vera è diversa da quella del modello?
+  \item \emph{(Applicazione numerica)} In un circuito RC, dopo un gradino di 1~V la tensione di uscita
+        raggiunge $0{,}63$~V dopo 2~ms e la corrente iniziale è $0{,}5$~mA. Quanto valgono $R$ e $C$?
+  \item \emph{(Definizione)} Che cos'è un modello per il controllo? Quanti parametri servono per il motore DC
+        comandato in tensione con $L=0$, e quanti sono i parametri fisici?
+  \item \emph{(Definizione)} Che differenza c'è fra identificazione parametrica e non parametrica? Fai un
+        esempio di risultato per ciascuna.
+  \item \emph{(Derivazione)} Perché la risposta impulsiva è la derivata della risposta al gradino?
+  \item \emph{(Errore tipico)} Uno studente applica una sinusoide a un integratore e legge l'ampiezza
+        dell'uscita come metà dell'escursione picco--picco, concludendo che l'uscita è una sinusoide pura.
+        Che cosa sbaglia?
+  \item \emph{(Applicazione)} Come si identifica la risposta in frequenza di $\frac{k}{s(s+p)}$ senza conoscere $k$ e $p$?
+        Quali segnali si misurano e quali formule si usano?
+  \item \emph{(Legame con i laboratori)} Quando la risposta in frequenza del motore viene misurata con il
+        computer, quali due correzioni bisogna applicare e da che cosa dipendono?
+\end{enumerate}
+ 
+% =====================================================================
+\appendix
+\section{Verifiche in Python}
+\label{app:python}
+ 
+\begin{supporto}
+\textbf{Profilo CNC, retroazione e feedforward} (\texttt{cnc\_feedforward.py}).
+\lstinputlisting[language=Python]{cnc_feedforward.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+x*(t3) = 3.0000  (atteso t1*(t2 - t1) + t1^2 = 3.0)
+solo retroazione:   errore massimo |x* - x| = 0.0100
+                    forza a t = 0.05, 0.2, 0.5: [0.697, 1.135, 1.027]  (ideale: 1, 1, 1)
+                    risposta al gradino di T negli stessi istanti: [0.697, 1.135, 1.027]
+retroazione + FF:   errore massimo = 0.00e+00  (modello esatto)
+massa vera 1.05: errore massimo con FF + retroazione = 0.0005, con sola retroazione = 0.0105
+massa vera 1.2: errore massimo con FF + retroazione = 0.0020, con sola retroazione = 0.0120
+\end{verbatim}
+}
+ 
+\textbf{Circuito RC e parametri del motore} (\texttt{circuito\_rc.py}).
+\lstinputlisting[language=Python]{circuito_rc.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+Esperimento 1: v_out raggiunge il 63.2% a t = 1.000 ms  ->  RC = 1.000 ms
+  con R = 2000, C = 5.0e-07: stessa risposta? True
+Esperimento 2: i(0) = 1.000 mA -> R = 1000.0 ohm;  37% a t = 1.000 ms -> C = tau/R = 1.000 uF
+  con R = 2000, C = 5.0e-07: i(0) = 0.500 mA (diversa: ora si distinguono)
+ 
+Motore A (R=2, kt=0.05, J=1e-4, B=1e-4):  k' = 250.00, p' = 13.50
+Motore B (R=1, kt=0.05, J=2e-4, B=2e-4):  k' = 250.00, p' = 13.50
+\end{verbatim}
+}
+ 
+\textbf{Identificazione non parametrica} (\texttt{identificazione\_base.py}).
+\lstinputlisting[language=Python]{identificazione_base.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+1) max |d/dt gradino - impulso| = 5.00e-05
+2) 1/s:     max |y - (1 - cos wt)/w| = 3.33e-09
+            y fra 0.000 e 1.000 (cioe' fra 0 e 2/w), valor medio 1/w = 0.5
+   1/(s+1): max |y - formula| = 1.85e-09; regime: ampiezza 0.4472, fase -63.43 gradi
+3) poli ad anello chiuso: [-1.+3.j -1.-3.j]
+    w    |P| vero  |P| stimato   fase vera  fase stimata   |W|/B    fase W - Phi
+    0.5    9.7014    9.7014      -104.04    -104.04       9.7014   -104.04
+    1.0    4.4721    4.4721      -116.57    -116.56       4.4721   -116.57
+    3.0    0.9245    0.9245      -146.31    -146.31       0.9245   -146.31
+   10.0    0.0981    0.0981      -168.69    -168.69       0.0981   -168.69
+4) con il computer (T = 0.02 s, Omega_N = 157.1 rad/s), G(s) = 100/(s+10)^2
+    w     |G(jw)|  |misurato|  rapporto  sinc(wT/2)   fase G   fase mis.  differenza  -wT/2
+     5.0   0.8000    0.7997    0.9996    0.9996    -53.13    -55.99      -2.86    -2.86
+    20.0   0.2000    0.1987    0.9933    0.9933   -126.87   -138.32     -11.45   -11.46
+    60.0   0.0270    0.0252    0.9327    0.9411   -161.08   -195.19     -34.12   -34.38
+   120.0   0.0069    0.0042    0.6087    0.7767   -170.47   -234.60     -64.13   -68.75
+   primo ordine 10/(s+10):
+    60.0   0.1644    0.1747    1.0625    0.9411    -80.54   -116.09     -35.55   -34.38
+   120.0   0.0830    0.1069    1.2867    0.7767    -85.24   -156.54     -71.30   -68.75
+\end{verbatim}
+}
+Le figure si generano con \texttt{python3 figs12.py it en}.
+\end{supporto}
+ 
+\end{document}
+ 

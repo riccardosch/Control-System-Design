@@ -49,10 +49,13 @@
 4. Feedforward + feedback — profilo CNC, transitori, "99% FF, 1% FBK" *(L12)*
 
 ## Unità 7 — Identificazione
-1. Idee di base — esempio RC, modello per il controllo, parametrico e non parametrico, risposta all'impulso = derivata della risposta al gradino *(L12)*
-2. Ipotesi strutturali e misura in anello chiuso — stabilità BIBO, controllore stabilizzante, |P| = |W|/B *(L12)*
-3. DFT e bin — Δf = 1/(NT), sinusoide su un bin, simmetria hermitiana, θ = ωT *(L13, L14)*
-4. Risposta in frequenza dalla DFT — rapporto Y_ℓ/U_ℓ, analizzatore (TFA) e chirp, Welch, pratica MATLAB *(L13)*
-5. Correzione della ZOH — divisione per sinc e fase +ωT/2 *(L14)*
-6. Modello parametrico — `invfreqs` sui punti corretti, `invfreqz` sui punti grezzi *(L13, L14)*
-7. Rimozione della parte nota — filtri N/P e D/P, motore in posizione → k/(s+p) del Lab 1 *(L14)*
+1. Il modello per il controllo ✓ — definizione di identificazione + solo sistemi lineari (segnali piccoli); rappresentazione esigente (circuito RC: gradino → τ, corrente → R e C, nessun esperimento universale) e meno esigente (motore DC in corrente e in tensione: 3-4 parametri fisici → 2) *(L12)*
+2. L'identificazione ✓ — parametrica e non parametrica, risposta impulsiva e convoluzione, risposta in frequenza per punti, risposta all'impulso = derivata della risposta al gradino *(L12)*
+3. Limiti dell'identificazione ✓ — ipotesi strutturali e stabilità BIBO (integratore: sinusoide + costante; BIBO: transitorio che si spegne), identificazione ad anello chiuso (motore in posizione stabilizzato da k_p, |P| = |W|/B, ∠P = ∠W − Φ), misure con il computer (ZOH: sinc e ritardo ωT/2) *(L12)*
+4. Identificazione non parametrica ✓ — obiettivo; risoluzione e bin (ΔΩ = Ω_s/N, Δf = 1/(NT), fuori bin); DFT dell'ingresso (U_ℓ = NA/(2j), simmetria hermitiana); DFT dell'uscita (Y_ℓ = N/2 (B_c − jB_s)) *(L13, L14)*
+5. Analizzatore di funzioni di trasferimento ✓ — rapporto Y_ℓ/U_ℓ = G_d, una frequenza alla volta (TFA, scarto del transitorio), chirp (definizione, inviluppo, spettro piatto) e strategia *(L13)*
+6. FFT in MATLAB ✓ — fft(detrend), indice +1, scarto del transitorio, unwrap, demo 2π/(s+2π), procedura *(L13)*
+7. Metodo di Welch ✓ — blocchi, media delle DFT, demo con rumore *(L13)*
+8. Correzione della ZOH — divisione per sinc e fase +ωT/2 *(L14)*
+9. Modello parametrico — `invfreqs` sui punti corretti, `invfreqz` sui punti grezzi con θ = ωT *(L13, L14)*
+10. Rimozione della parte nota — filtri N/P e D/P, motore in posizione → k/(s+p) del Lab 1 *(L14)*

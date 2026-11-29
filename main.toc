@@ -1,0 +1,72 @@
+\babel@toc {italian}{}\relax 
+\babel@toc {italian}{}\relax 
+\contentsline {part}{1\hspace {1em}Approssimazione del controllore discreto}{2}{part.1}%
+\contentsline {section}{\numberline {1}Il problema}{2}{section.1.1}%
+\contentsline {paragraph}{Tenuta di ordine zero (ZOH).}{2}{section*.2}%
+\contentsline {paragraph}{Obiettivo.}{2}{section*.3}%
+\contentsline {paragraph}{Domanda.}{2}{section*.4}%
+\contentsline {subsection}{Approccio semplificato}{2}{section*.5}%
+\contentsline {section}{\numberline {2}Eulero all'indietro}{3}{section.1.2}%
+\contentsline {paragraph}{Forma ricorsiva.}{3}{section*.6}%
+\contentsline {paragraph}{Trasformata Z.}{3}{section*.7}%
+\contentsline {paragraph}{Lettura come derivata.}{3}{section*.8}%
+\contentsline {section}{\numberline {3}Tustin (trapezoidale)}{4}{section.1.3}%
+\contentsline {paragraph}{Forma ricorsiva.}{4}{section*.9}%
+\contentsline {paragraph}{Trasformata Z.}{4}{section*.10}%
+\contentsline {paragraph}{Lettura come derivata.}{4}{section*.11}%
+\contentsline {section}{\numberline {4}Corrispondenza poli-zeri (pole-zero matching)}{5}{section.1.4}%
+\contentsline {paragraph}{Campionamento.}{5}{section*.12}%
+\contentsline {paragraph}{Trasformata Z.}{5}{section*.13}%
+\contentsline {paragraph}{Stabilità.}{5}{section*.14}%
+\contentsline {section}{\numberline {5}Confronto}{5}{section.1.5}%
+\contentsline {paragraph}{Perché.}{5}{section*.15}%
+\contentsline {part}{2\hspace {1em}Equivalente discreto del processo}{6}{part.2}%
+\contentsline {section}{\numberline {1}Definizione di $P_d(z)$}{6}{section.2.1}%
+\contentsline {paragraph}{Limite approccio semplificato.}{6}{section*.16}%
+\contentsline {paragraph}{Come trovarlo.}{6}{section*.17}%
+\contentsline {paragraph}{Risposta all'impulso.}{6}{section*.18}%
+\contentsline {paragraph}{Trasformata Z.}{6}{section*.19}%
+\contentsline {section}{\numberline {2}Progetto diretto del controllore}{7}{section.2.2}%
+\contentsline {paragraph}{Perché serve $P_d$.}{7}{section*.20}%
+\contentsline {paragraph}{Ipotesi.}{7}{section*.21}%
+\contentsline {paragraph}{Obiettivo.}{7}{section*.22}%
+\contentsline {paragraph}{Derivazione.}{7}{section*.23}%
+\contentsline {paragraph}{Zeri -> poli.}{7}{section*.24}%
+\contentsline {paragraph}{Perché è un problema.}{7}{section*.25}%
+\contentsline {paragraph}{Integratore.}{7}{section*.26}%
+\contentsline {paragraph}{Zeri spuri.}{7}{section*.27}%
+\contentsline {part}{7\hspace {1em}Identificazione}{8}{part.7}%
+\contentsline {section}{\numberline {1}Il modello per il controllo}{8}{section.7.1}%
+\contentsline {paragraph}{Rappresentazione esigente: il circuito RC.}{8}{section*.28}%
+\contentsline {paragraph}{Rappresentazione meno esigente: il motore DC.}{8}{section*.29}%
+\contentsline {paragraph}{In corrente.}{8}{section*.30}%
+\contentsline {section}{\numberline {2}L'identificazione}{9}{section.7.2}%
+\contentsline {paragraph}{(A) Parametrica.}{9}{section*.31}%
+\contentsline {paragraph}{(B) Non parametrica.}{9}{section*.32}%
+\contentsline {paragraph}{Risposta impulsiva.}{9}{section*.33}%
+\contentsline {paragraph}{L'impulso non si applica.}{9}{section*.34}%
+\contentsline {section}{\numberline {3}Limiti dell'identificazione}{10}{section.7.3}%
+\contentsline {paragraph}{Ipotesi strutturali e stabilità BIBO.}{10}{section*.35}%
+\contentsline {paragraph}{Identificazione ad anello chiuso.}{10}{section*.36}%
+\contentsline {paragraph}{Misure con il computer.}{10}{section*.37}%
+\contentsline {section}{\numberline {4}Identificazione non parametrica}{11}{section.7.4}%
+\contentsline {paragraph}{Obiettivo.}{11}{section*.38}%
+\contentsline {subsection}{Risoluzione e bin}{11}{section*.39}%
+\contentsline {paragraph}{Risoluzione.}{11}{section*.40}%
+\contentsline {subsection}{DFT dell'ingresso}{12}{section*.41}%
+\contentsline {subsection}{DFT dell'uscita}{12}{section*.42}%
+\contentsline {section}{\numberline {5}Analizzatore di funzioni di trasferimento}{13}{section.7.5}%
+\contentsline {subsection}{Il rapporto delle DFT}{13}{section*.43}%
+\contentsline {subsection}{Una frequenza alla volta}{13}{section*.44}%
+\contentsline {paragraph}{Limiti.}{13}{section*.45}%
+\contentsline {subsection}{Il chirp}{13}{section*.46}%
+\contentsline {section}{\numberline {6}FFT in MATLAB}{14}{section.7.6}%
+\contentsline {paragraph}{I dati.}{14}{section*.47}%
+\contentsline {paragraph}{Da indice a frequenza.}{14}{section*.48}%
+\contentsline {paragraph}{Transitorio.}{14}{section*.49}%
+\contentsline {paragraph}{Fase.}{14}{section*.50}%
+\contentsline {paragraph}{Demo.}{14}{section*.51}%
+\contentsline {section}{\numberline {7}Metodo di Welch}{15}{section.7.7}%
+\contentsline {paragraph}{Problema.}{15}{section*.52}%
+\contentsline {paragraph}{Idea.}{15}{section*.53}%
+\contentsline {paragraph}{Demo.}{15}{section*.54}%
