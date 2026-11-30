@@ -33,6 +33,16 @@
 \addto\captionsitalian{\renewcommand{\partname}{Unità}}
 \renewcommand{\thepart}{\arabic{part}}
 
+% intestazione dell'unità su una sola riga: "Unità N: Titolo"
+\usepackage{etoolbox}
+\makeatletter
+\AtBeginDocument{%
+  \patchcmd{\NR@part}{\Large\bfseries}{\LARGE\bfseries}{}{\errmessage{intestazione unità: patch 1 fallita}}%
+  \patchcmd{\NR@part}{\par\nobreak}{:\enskip}{}{\errmessage{intestazione unità: patch 2 fallita}}%
+  \patchcmd{\NR@part}{\huge\bfseries}{}{}{\errmessage{intestazione unità: patch 3 fallita}}%
+  \patchcmd{\NR@part}{\vskip 3ex}{\vskip 2ex}{}{\errmessage{intestazione unità: patch 4 fallita}}}
+\makeatother
+
 \newcommand{\e}{\mathrm{e}}
 \newcommand{\Lap}{\mathcal{L}}
 \newcommand{\Zt}{\mathcal{Z}}
@@ -680,29 +690,44 @@ grado relativo alto -> serve $P_d(z)$ esatto.
 \setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
 \setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
 
-\begin{definizione}[Procedura di identificazione]
-Procedura per ottenere un modello del sistema basata sull'osservazione dei suoi ingressi e
-delle sue uscite.\\
-Solo sistemi \emph{lineari}: con le non linearità (saturazione, attrito coulombiano) la
-sovrapposizione degli effetti non vale -> segnali di prova piccoli, che non le attivano.
-\end{definizione}
-
 \paragraph{Rappresentazione esigente: il circuito RC.}\leavevmode\par
+\enlargethispage{\baselineskip}
 
 \noindent
-\begin{minipage}{0.64\textwidth}
-\small
-\begin{equation}
-  v_{in}=RC\,\dot v_{out}+v_{out}
-  \;\freccia[\Lap]\;
-  P(s)=\frac{V_{out}}{V_{in}}=\frac{1}{sRC+1},\ \ \tau=RC.
-\end{equation}
+\begin{minipage}[t]{0.64\textwidth}
+\vspace{0pt}
+\footnotesize
+\setlength{\jot}{0pt}\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{2pt}
+\begin{gather}
+  v_{in}(t)=v_R(t)+v_C(t)=v_R(t)+v_{out}(t) \\
+  v_R(t)=R\,i(t),\qquad
+  i(t)=C\,\frac{dv_C(t)}{dt}=C\,\frac{dv_{out}(t)}{dt} \\
+  v_{in}(t)=RC\,\frac{dv_{out}(t)}{dt}+v_{out}(t) 
+  \!\!\freccia[\Lap]\!\!
+  V_{in}(s)=sRC\,V_{out}(s)+V_{out}(s) \\
+  \freccia\;
+  \frac{V_{out}(s)}{V_{in}(s)}=\frac{1}{sRC+1}=P(s),\qquad RC=\tau
+\end{gather}
 \normalsize
-Maglia: $v_{in}=v_R+v_{out}$, con $v_R=R\,i$ e $i=C\,\dot v_{out}$.\\
-Per comandarlo inverto: $V_{in}^*=(sRC+1)\,V^*$ -> serve solo $RC$.
-\end{minipage}\hfill
-\begin{minipage}{0.34\textwidth}
+Per comandarlo inverto il processo e moltiplico per il riferimento: $V_{in}^*=(sRC+1)\,V^*$ -> serve solo $RC$.
+
+\smallskip
 \centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=7mm, minimum width=12mm, inner sep=2pt}]
+  \node (v) {$v^*$};
+  \node[block, right=7mm of v] (inv) {$P^{-1}=sRC+1$};
+  \node[block, right=10mm of inv] (P) {$P=\dfrac{1}{sRC+1}$};
+  \node[right=9mm of P] (o) {$v_{out}=v^*$};
+  \draw[sig] (v) -- (inv);
+  \draw[sig] (inv) -- node[above] {$v_{in}^*$} (P);
+  \draw[sig] (P) -- (o);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\textwidth}
+\vspace{0pt}
+% circuito in alto, allineato a destra (sporge di poco nel margine)
+\makebox[\linewidth][r]{%
 \begin{tikzpicture}[scale=0.7, font=\scriptsize]
   \draw (0,0.9) circle (0.3); \node at (0,0.9) {$+$};
   \node[left] at (-0.35,0.9) {$v_{in}$};
@@ -716,28 +741,11 @@ Per comandarlo inverto: $V_{in}^*=(sRC+1)\,V^*$ -> serve solo $RC$.
   \draw (0,0.6) -- (0,0) -- (4.4,0);
   \draw[fill=white] (4.4,2) circle (0.06); \draw[fill=white] (4.4,0) circle (0.06);
   \draw[sig] (4.65,0.2) -- node[right]{$v_{out}$} (4.65,1.8);
-\end{tikzpicture}
-\end{minipage}
+\end{tikzpicture}\hspace*{-8mm}}
 
 \smallskip
-\noindent
-\begin{minipage}{0.64\textwidth}
-\textbf{Gradino, misuro $v_{out}$.} $v_{out}=1-\e^{-t/\tau}$ -> $63\%$ a $t=\tau$ -> solo $\tau$:
-infinite coppie $(R,C)$ danno la stessa curva.
-
-\smallskip
-\textbf{Gradino, misuro $i$.} con $V_{in}=\frac1s$:
-\small
-\begin{equation}
-  \frac{I}{V_{in}}=\frac{sC}{sRC+1}
-  \;\freccia\;
-  i(t)=\frac1R\,\e^{-t/RC}.
-\end{equation}
-\normalsize
-$i(0)=\frac1R$ -> $R$; $37\%$ a $t=\tau$ -> $RC$ -> $C=\frac{RC}{R}$. Prezzo: un sensore in più.
-\end{minipage}\hfill
-\begin{minipage}{0.34\textwidth}
-\centering
+% grafico tensione/tempo sotto il circuito
+\makebox[\linewidth][r]{%
 \begin{tikzpicture}[x=0.8cm, y=1.3cm, font=\scriptsize]
   \draw[densely dotted] (1,0) -- (1,0.632) -- (0,0.632);
   \draw[densely dotted] (1,0.368) -- (0,0.368);
@@ -751,12 +759,39 @@ $i(0)=\frac1R$ -> $R$; $37\%$ a $t=\tau$ -> $RC$ -> $C=\frac{RC}{R}$. Prezzo: un
   \node[left] at (0,1) {$1$};
   \node[right] at (2.3,1.07) {$v_{out}$};
   \node[right] at (2.3,0.3) {$R\,i$};
-\end{tikzpicture}
+\end{tikzpicture}\hspace*{-4mm}}
 \end{minipage}
 
 \smallskip
-\noindent -> un esperimento rivela solo alcune combinazioni dei parametri fisici: un esperimento
-``universale'' che li dia tutti è impossibile.
+\noindent
+\textbf{Gradino tensione.} $v_{out}=1-\e^{-t/\tau}$ raggiunge il $63\%$ a $t=\tau$=$RC$.
+
+\smallskip
+\noindent
+\textbf{Misuro la corrente $i$.}
+\footnotesize
+\setlength{\jot}{8pt}\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{4pt}
+\begin{gather}
+  v_{out}(t)=\frac1C\int_0^t i(\tau)\,d\tau,\qquad
+  \frac{d}{dt}\big[v_{in}(t)\big]=\frac{d}{dt}\big[v_R(t)+v_C(t)\big] 
+  \freccia\;
+  \frac{dv_{in}(t)}{dt}=R\,\frac{di(t)}{dt}+\frac{d}{dt}\Big[\int_0^t\frac1C\,i(\tau)\,d\tau\Big]\\
+  R\,\frac{di}{dt}+\frac1C\,i(t) 
+  \freccia[\Lap]\;
+  sV_{in}(s)=sR\,I(s)+\frac1C\,I(s) 
+  \freccia\;
+  \frac{I(s)}{V_{in}(s)}=\frac{s}{sR+\frac1C}=\frac{sC}{sRC+1}
+  =\frac1R\Big[\frac{s}{s+\frac{1}{RC}}\Big] \\
+  V_{in}(s)=\frac1s
+  \;\freccia\;
+  I(s)=\frac1s\cdot\frac1R\cdot\frac{s}{s+\frac{1}{RC}}=\frac1R\cdot\frac{1}{s+\frac{1}{RC}} 
+  \freccia[\Lap^{-1}]\;
+  i(t)=\frac1R\,\e^{-t/RC}
+\end{gather}
+\normalsize
+$i(0)=\frac1R$ -> $R$; $37\%$ a $t=\tau$ -> $RC$ -> $C=\frac{RC}{R}$.\par
+
 
 \paragraph{Rappresentazione meno esigente: il motore DC.}\leavevmode\par
 
@@ -765,18 +800,19 @@ Modello usato come base per il progetto del controllore: variabili di stato, fun
 trasferimento oppure risposta in frequenza.
 \end{definizione}
 
-\paragraph{In corrente.} parametri fisici $k_t$, $J$, $B$:\quad
+\paragraph{Comandato in corrente.} parametri fisici $k_t$, $J$, $B$:\quad
 $\dfrac{\Omega}{I}=\dfrac{k_t}{Js+B}\;\freccia[\div J]\;\dfrac{k}{s+p}$,\quad
 $k=k_t/J$, $p=B/J$.
 
+\par\noindent
+\textbf{Comandato in tensione ($L=0$).} anello chiuso con la bemf $k_t\Omega$ in retroazione:
+
 \noindent
 \begin{minipage}{0.52\textwidth}
-\textbf{In tensione ($L=0$).} anello chiuso con la bemf $k_t\Omega$ in retroazione:
 \small
 \begin{equation}
-  \frac{\Omega}{V}=\frac{k_t/R}{sJ+B+k_t^2/R}
-  \;\freccia[\div J]\;
-  \frac{\Omega}{V}=\frac{k'}{s+p'}.
+  \frac{\Omega(s)}{V(s)}=
+  \frac{\dfrac{k_t}{R}\cdot\dfrac{1}{sJ+B}}{1+\dfrac{k_t^2}{R}\cdot\dfrac{1}{sJ+B}}
 \end{equation}
 \normalsize
 \end{minipage}\hfill
@@ -801,39 +837,47 @@ $k=k_t/J$, $p=B/J$.
 \end{tikzpicture}
 \end{minipage}
 
-\noindent $k'=\frac{k_t}{RJ}$, $p'=\frac{B+k_t^2/R}{J}$: la bemf pesa come un attrito viscoso in più.
-Es.\ $(R,k_t,J,B)=(2;\,0{,}05;\,10^{-4};\,10^{-4})$ e $(1;\,0{,}05;\,2\cdot10^{-4};\,2\cdot10^{-4})$
--> stesso modello $k'=250$, $p'=13{,}5$.\\
-In generale: $\frac{N}{D}$ di grado $n$, $D$ monico -> al massimo $n+1+n$ parametri
-(motore: $n=1$, $N$ senza $s$ -> 2). Per $d\to\Omega$ serve un'altra funzione di trasferimento.
+{\small
+\setlength{\jot}{8pt}
+\begin{gather}
+  \freccia\;
+  \frac{\Omega(s)}{V(s)}=\frac{k_t/R}{sJ+B+k_t^2/R}
+  \;\freccia[\div J]\;
+  \frac{\Omega(s)}{V(s)}=\frac{\dfrac{k_t}{RJ}}{s+\dfrac{B+k_t^2/R}{J}} \\
+  \freccia\;
+  \frac{\Omega(s)}{V(s)}=\frac{k'}{s+p'},
+  \qquad k'=\frac{k_t}{RJ},\qquad p'=\frac{B+k_t^2/R}{J}
+\end{gather}}
+Non serve conoscere tutti i parametri se interessa la relazione ingresso-uscita. (relaizione disturbo-uscita: serve 2 fun. di trans.)
 
-\begin{soluzione}[Modello per il controllo]
-Per la relazione ingresso--uscita non servono tutti i parametri fisici:
-3 o 4 parametri fisici $\;\freccia\;$ $\dfrac{k}{s+p}$ (2 parametri).
-\end{soluzione}
+
 
 \newpage
 \normalsize % ripristina gli spazi standard attorno alle equazioni
 \section{L'identificazione}
 
-Due categorie principali.
+\begin{definizione}[Procedura di identificazione]
+Procedura per ottenere un modello del sistema basata sull'osservazione dei suoi ingressi e
+delle sue uscite.\\
+Solo sistemi \emph{lineari}: con le non linearità (saturazione, attrito coulombiano) la
+sovrapposizione degli effetti non vale -> segnali di prova piccoli, che non le attivano.
+\end{definizione}
 
-\paragraph{(A) Parametrica.} cerco \emph{numeri}: i parametri fisici, se possibile, o almeno
-quelli del modello ingresso--uscita -> coefficienti dell'equazione differenziale, della funzione
-di trasferimento, matrici $A,B,C,D$.
+\begin{itemize}
+  \item \textbf{Parametrica:} cerco \emph{numeri}: i parametri fisici, se possibile, o almeno
+        quelli del modello ingresso--uscita -> coefficienti dell'equazione differenziale, della
+        funzione di trasferimento, matrici $A,B,C,D$.
+  \item \textbf{Non parametrica:} cerco il \emph{comportamento} in risposta a certi stimoli ->
+        risposta impulsiva, al gradino, sinusoidale.
+\end{itemize}
 
-\paragraph{(B) Non parametrica.} cerco il \emph{comportamento} in risposta a certi stimoli ->
-risposta impulsiva, al gradino, sinusoidale.
-
-\paragraph{Risposta impulsiva.} ``the mother of all responses'': con la convoluzione dà la risposta a
+\paragraph{Risposta impulsiva.}: con la convoluzione dà la risposta a
 qualunque ingresso.
 \begin{equation}
   y(t)=\int_0^t g(\tau)\,u(t-\tau)\,d\tau
   \;\freccia[\Lap]\;
   Y(s)=G(s)\,U(s),\quad g(t)=\Lap^{-1}[G(s)].
 \end{equation}
-Da $G(j\omega)$ si torna a $g(t)$ (Fourier inversa, sistemi stabili) -> risposta impulsiva,
-funzione di trasferimento e risposta in frequenza: stessa informazione.
 
 \bigskip
 \noindent
@@ -846,9 +890,7 @@ funzione di trasferimento e risposta in frequenza: stessa informazione.
   A\,|G(j\omega)|\sin\big(\omega t+\angle G(j\omega)\big).
 \end{equation}
 \normalsize
-Ripeto a $\omega$ diverse -> punti di modulo e fase -> interpolo (risposta continua) ->
-progetto con Bode e margine di fase.\\
-È un modello \emph{non parametrico}: non un'equazione, ma una sequenza di punti.
+Modello \emph{non parametrico}: non un'equazione, ma una sequenza di punti ripeto per ogni frequenza.
 \end{minipage}\hfill
 \begin{minipage}{0.36\textwidth}
 \centering
@@ -863,8 +905,8 @@ progetto con Bode e margine di fase.\\
 \end{tikzpicture}
 \end{minipage}
 
-\paragraph{L'impulso non si applica.} durata nulla, ampiezza infinita -> irrealizzabile. Ma
-$\delta(t)=\frac{d}{dt}\delta_{-1}(t)$ e i blocchi lineari si scambiano:
+\paragraph{L'impulso non si applica.} durata nulla, ampiezza infinita -> irrealizzabile. \\La risposta impulsiva è la derivata nel tempo della risposta al gradino:
+$\delta(t)=\frac{d}{dt}\delta_{-1}(t)$
 
 \begin{center}
 \begin{tikzpicture}[font=\scriptsize,
@@ -883,60 +925,22 @@ $\delta(t)=\frac{d}{dt}\delta_{-1}(t)$ e i blocchi lineari si scambiano:
 \end{tikzpicture}
 \end{center}
 
-\begin{soluzione}[Risposta impulsiva dalla risposta al gradino]
-La risposta impulsiva è la derivata nel tempo della risposta al gradino:
-\begin{equation}
-  \Lap[\text{risposta al gradino}]=\frac{G(s)}{s}
-  \;\freccia[\cdot\, s]\;
-  G(s)=\Lap[g(t)].
-\end{equation}
-Il gradino è facile da applicare e la sua risposta è regolare -> derivarla ``is not a big deal''.
-\end{soluzione}
+
 
 \newpage
 \section{Limiti dell'identificazione}
 
-\paragraph{Ipotesi strutturali e stabilità BIBO.}\leavevmode\par
-\noindent Le procedure si basano su ipotesi ``strutturali'': stabilità BIBO, nessun polo con
-$\mathrm{Re}[s]>0$, numero di integratori in $G(s)$.\\
-Risposta in frequenza -> applico una sinusoide e aspetto la fine del transitorio -> il
-transitorio deve \emph{finire}.
+\paragraph{1.\enspace Ipotesi strutturali e stabilità BIBO.}\leavevmode\par
+\begin{itemize}
+  \item \textbf{Stabilità BIBO} (\emph{Bounded Input, Bounded Output}): tutti i poli con $\mathrm{Re}[s]<0$.
+  \item Numero di integratori in $G(s)$.
+\end{itemize}
 
-\noindent
-\begin{minipage}{0.64\textwidth}
-\textbf{Integratore (non BIBO).} $u=\sin(\omega t)$:
-\small
-\begin{equation}
-  Y=\frac{\omega}{s^2+\omega^2}\cdot\frac1s=\frac1\omega\Big[\frac1s-\frac{s}{s^2+\omega^2}\Big]
-  \;\freccia[\Lap^{-1}]\;
-  y(t)=\frac{1-\cos(\omega t)}{\omega}.
-\end{equation}
-\normalsize
-Sinusoide \emph{più una costante}: non è una sinusoide -> niente risposta in frequenza.\\
-\textbf{BIBO,} es.\ $\frac{1}{s+1}$: $y=\frac{\omega}{1+\omega^2}\e^{-t}+|G(j\omega)|\sin(\omega t+\angle G(j\omega))$
--> il transitorio si spegne.\\
-\textbf{Instabile:} l'uscita diverge -> ampiezza e fase non si leggono.
-\end{minipage}\hfill
-\begin{minipage}{0.34\textwidth}
-\centering
-\begin{tikzpicture}[x=0.32cm, y=0.6cm, font=\scriptsize]
-  \draw[dashed] (0,1) -- (13,1);
-  \draw[dashed] plot[domain=0:12.6, samples=80] (\x,{sin(\x r)});
-  \draw[thick] plot[domain=0:12.6, samples=80] (\x,{1-cos(\x r)});
-  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (13.5,0) node[below] {$t$};
-  \draw[-{Stealth[length=1.6mm]}] (0,-1.2) -- (0,2.4);
-  \node[left] at (0,1) {$\frac1\omega$};
-  \node[left] at (0,2) {$\frac2\omega$};
-  \node[right] at (12.6,1.9) {$y$};
-  \node[right] at (12.6,-0.4) {$u$};
-\end{tikzpicture}
-\end{minipage}
+Non mi servono i valori dei parametri basta sapere la struttura in modo da fare un ipotesi di stabilità mediante bode LDR.
 
-\paragraph{Identificazione ad anello chiuso.}\leavevmode\par
-\noindent BIBO si può rilassare: stabilizzo $P$ con un
-controllore $C$ \emph{stabile} -> ``everything becomes BIBO again''.
+\paragraph{2.\enspace Identificazione ad anello chiuso.}\leavevmode\par
+\noindent P(s) instabile puo essere stabilizzato con un controllore
 
-\noindent
 \begin{minipage}{0.60\textwidth}
 \textbf{Esempio:} motore in posizione (c'è solo l'encoder), $\frac{\Theta}{I}=\frac{k}{s(s+p)}$ -> polo in 0, non
 BIBO. Con $C=k_p$:
@@ -985,22 +989,20 @@ Misuro $u$ e $y$, ingresso e uscita del processo, e confronto ampiezze e fasi:
 identificare -> bastano ipotesi blande sulla \emph{struttura} (es.\ poli in una regione nota:
 dal luogo delle radici, guadagno abbastanza piccolo -> stabile).
 
-\paragraph{Misure con il computer.}\leavevmode\par
+\paragraph{3.\enspace Misure con il computer.}\leavevmode\par
+\noindent Sinusoide generata dal computer -> campioni -> la ZOH
+ricostruisce una \emph{scala} in continuo.
+
 \noindent
-\begin{minipage}{0.64\textwidth}
-Sinusoide generata dal computer -> campioni -> la ZOH
-ricostruisce una \emph{scala}. La sua fondamentale:
+\begin{minipage}{0.72\textwidth}
 \begin{itemize}\setlength{\itemsep}{0pt}
   \item ampiezza più piccola: $\mathrm{sinc}(\omega T/2)$;
-  \item fase in ritardo di $\omega T/2$ (mezzo campione), $-\frac\pi2$ a Nyquist.
+  \item fase in ritardo di mezzo periodo
 \end{itemize}
-Punti misurati: modulo un po' più basso, fase molto più bassa vicino a $\Omega_N$.\\
-Voglio $G(s)$ continuo -> correggo i due effetti; mi basta il modello discreto -> nessuna
-correzione.
 \end{minipage}\hfill
-\begin{minipage}{0.34\textwidth}
+\begin{minipage}{0.27\textwidth}
 \centering
-\begin{tikzpicture}[grafico]
+\begin{tikzpicture}[grafico, x=0.28cm, y=0.36cm]
   \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
   \foreach \j in {0,...,7}{
     \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
@@ -1016,6 +1018,9 @@ correzione.
   \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {ZOH};
 \end{tikzpicture}
 \end{minipage}
+
+\noindent Punti misurati: modulo un po' più basso, fase molto più bassa vicino a $\Omega_N$.\\
+Voglio $G(s)$ continuo -> correggo i due effetti\\Mi basta il modello discreto -> nessuna correzione.
 
 \newpage
 \section{Identificazione non parametrica}

@@ -4,7 +4,7 @@ Riferimento da seguire per ogni nuova parte di `main.tex`.
 Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stesso modo).
 
 ## Struttura
-- `\part{...}` = unità (compare come "Unità N").
+- `\part{...}` = unità; intestazione su una sola riga: "Unità N: Titolo".
 - `\section{...}` = capitolo; la numerazione riparte da 1 a ogni unità.
 - `\paragraph{...}` = passi interni al capitolo.
 - Ogni capitolo su un metodo inizia in una pagina nuova (`\newpage`) e, se possibile, sta in una pagina.
