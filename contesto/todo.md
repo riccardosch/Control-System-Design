@@ -1,2 +1,2 @@
 - esempio completo rete corretrice alla fine quando il prof la completa nelle prossime lezioni (non so quale di preciso)
--
+- capitolo 9 (correzione della tenuta): la spiegazione completa della tenuta (H_0, sinc, repliche, ritardo T/2) va nell'Unità 5 cap. 6 (L10); poi asciugare il cap. 9 con un rimando

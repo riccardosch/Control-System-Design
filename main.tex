@@ -1689,44 +1689,11 @@ Come cronometrare i riflessi di una persona con un cronometro che parte in ritar
 
 \subsection{Cosa fa in pratica la tenuta}
 
+La tenuta trasforma la sequenza in una scala, la cui prima armonica (le repliche attorno a $\pm\Omega_s$ le filtra il processo passa-basso) è la sinusoide attenuata e ritardata di mezzo campione:
 \begin{equation}
-  H_0(s)=\frac{1-\e^{-sT}}{s}
-  \;\freccia\;
-  |H_0(j\omega)|=T\,\mathrm{sinc}\Big(\frac{\omega T}{2}\Big),\qquad
-  \angle H_0(j\omega)=-\frac{\omega T}{2}
+  u_{H1}(t)=\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\sin\Big(\omega_\ell t-\omega_\ell\frac T2\Big).
 \end{equation}
-
-\noindent
-\begin{minipage}{0.52\textwidth}
-L'uscita della tenuta contiene:
-\begin{itemize}\setlength{\itemsep}{0pt}
-  \item la riga alla frequenza della sinusoide, $\pm\omega_\ell$;
-  \item le repliche attorno a $\pm\Omega_s$, $\pm2\Omega_s$, \dots, pesate dall'inviluppo sinc.
-\end{itemize}
-La fase scende linearmente fino a $-\pi$ in $\Omega_s$. Se il processo è un \emph{passa-basso} filtra le repliche -> resta solo la prima armonica, a $\omega_\ell$.
-\end{minipage}\hfill
-\begin{minipage}{0.45\textwidth}
-\centering
-\begin{tikzpicture}[x=0.36cm, y=1.7cm, font=\scriptsize]
-  \draw[dashed] plot[domain=0.3:13, samples=100] (\x,{abs(sin(\x*30))/(\x*pi/6)});
-  \foreach \x in {1,5,7,11,13}{
-    \draw[thick] (\x,0) -- (\x,{abs(sin(\x*30))/(\x*pi/6)}); \fill (\x,{abs(sin(\x*30))/(\x*pi/6)}) circle (1.1pt);}
-  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (13.9,0) node[below] {$\omega$};
-  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.15);
-  \node[below] at (1,0) {$\omega_\ell$}; \node[below] at (6,0) {$\Omega_s$}; \node[below] at (12,0) {$2\Omega_s$};
-  \draw[densely dotted] (6,0) -- (6,1.0); \draw[densely dotted] (12,0) -- (12,1.0);
-\end{tikzpicture}
-\end{minipage}
-
-\paragraph{La prima armonica: attenuazione e ritardo.} il campionamento ripete lo spettro ogni $\Omega_s$ e lo moltiplica per $1/T$; la replica centrale ($n=0$), passando per la tenuta, viene moltiplicata per $\frac1T H_0(j\omega_\ell)$:
-\begin{gather}
-  \frac1T\,H_0(j\omega_\ell)=\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\e^{-j\omega_\ell T/2} \\
-  \freccia\;
-  u_{H1}(t)=\underbrace{\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)}_{\text{attenuazione}}\,
-  \sin\Big(\omega_\ell t-\underbrace{\omega_\ell\frac T2}_{\text{ritardo di fase}}\Big)
-\end{gather}
-In pratica: la scala che esce dalla tenuta segue la sinusoide con \emph{mezzo campione} di ritardo (ogni gradino vale il campione all'inizio dell'intervallo, il suo centro è a $T/2$) e smussa un po' i picchi.
-Con $T=1$~ms: a 1~Hz $\mathrm{sinc}=0{,}9999984$ e ritardo $0{,}18^\circ$; a 10~Hz ritardo $1{,}8^\circ$ -> l'attenuazione è trascurabile, il ritardo di fase no.
+Qui crea problemi perché attenuazione e ritardo finiscono nella misura $\mathrm{DFT}[y_d]/\mathrm{DFT}[u_d]$ e vengono attribuiti al processo $G(s)$.
 
 \subsection{La correzione}
 
