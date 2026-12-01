@@ -941,18 +941,13 @@ Non mi servono i valori dei parametri basta sapere la struttura in modo da fare 
 \paragraph{2.\enspace Identificazione ad anello chiuso.}\leavevmode\par
 \noindent P(s) instabile puo essere stabilizzato con un controllore
 
+\noindent
 \begin{minipage}{0.60\textwidth}
-\textbf{Esempio:} motore in posizione (c'è solo l'encoder), $\frac{\Theta}{I}=\frac{k}{s(s+p)}$ -> polo in 0, non
-BIBO. Con $C=k_p$:
 \small
 \begin{equation}
-  s^2+ps+k_pk=0
-  \;\freccia\;
-  s=-\frac p2\pm\sqrt{\frac{p^2}{4}-k_pk}.
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}
 \end{equation}
 \normalsize
-$\mathrm{Re}[s]<0$ per ogni $k_p>0$ (fase mai a $-180^\circ$) -> stabile senza conoscere $k$ e
-$p$: ``I'm only relying on structural properties''.
 \end{minipage}\hfill
 \begin{minipage}{0.38\textwidth}
 \centering
@@ -985,8 +980,8 @@ Misuro $u$ e $y$, ingresso e uscita del processo, e confronto ampiezze e fasi:
   \angle P(j\omega)=\angle W(j\omega)-\Phi .
 \end{equation}
 \end{soluzione}
-\noindent Circolo vizioso? Identifico per progettare il controllore, ma mi serve un controllore per
-identificare -> bastano ipotesi blande sulla \emph{struttura} (es.\ poli in una regione nota:
+\noindent \textbf{Circolo vizioso:}  Identifico per progettare il controllore, ma serve controllore per
+identificare \\ Bastano ipotesi blande sulla \emph{struttura} (es.\ poli in una regione nota:
 dal luogo delle radici, guadagno abbastanza piccolo -> stabile).
 
 \paragraph{3.\enspace Misure con il computer.}\leavevmode\par
@@ -1034,11 +1029,6 @@ frequenze -> raccolgo $N$ campioni di ingresso e uscita con ingresso sinusoidale
   y_d(k)=A\,|G_d(\e^{j\omega_0T})|\sin\big(\omega_0kT+\angle G_d(\e^{j\omega_0T})\big).
 \end{equation}
 
-\noindent
-\begin{minipage}{0.66\textwidth}
-$G_d$ stabile, a regime. Visto dal computer D/A $+$ processo $+$ A/D $=G_d(z)$ (DTE).\\
-Elaboro i campioni con la DFT (FFT = algoritmo veloce, $N\log N$ operazioni).
-\end{minipage}\hfill
 \begin{minipage}{0.32\textwidth}
 \centering
 \begin{tikzpicture}[font=\scriptsize,
@@ -1049,23 +1039,20 @@ Elaboro i campioni con la DFT (FFT = algoritmo veloce, $N\log N$ operazioni).
   \draw[sig] (g.east) -- ++(3mm,0) |- node[pos=0.75, below] {$y_d$} ($(c.south)+(0,-4mm)$) -- (c.south);
 \end{tikzpicture}
 \end{minipage}
-
-\subsection{Risoluzione e bin}
-
 \par
 \begin{tcbraster}[raster columns=2, raster column skip=4mm, raster equal height,
   raster before skip=4pt, raster after skip=6pt,
   enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
   titlerule=0.6pt, halign title=center,
   fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
-  left=2mm, right=2mm, top=1mm, bottom=1mm, toptitle=0.5mm, bottomtitle=0.5mm,
+  left=2mm, right=2mm, top=0.2mm, bottom=0.2mm, toptitle=0.1mm, bottomtitle=0.1mm,
   before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}}]
 \begin{tcolorbox}[title={DFT su $N$ campioni\strut}]
-\centerline{$Y_m=\sum_{k=0}^{N-1} y(k)\,\e^{-j2\pi\frac{km}{N}},\quad m=0,\dots,N-1$}\par
+\centerline{$Y_m=\sum_{k=0}^{N-1} y(k)\,\e^{-j2\pi\frac{km}{N}},\quad m=0,\dots,N-1$}\par\vspace{14pt}
 $Y_m$ = quanto il segnale somiglia a un esponenziale che fa $m$ giri in $N$ campioni.
 \end{tcolorbox}
 \begin{tcolorbox}[title={Serie geometrica e Eulero\strut}]
-\centerline{$\sum_{k=0}^{N-1}\e^{j2\pi\frac{pk}{N}}=\begin{cases}N & p \text{ multiplo di } N\\ 0 & \text{altrimenti}\end{cases}$}\par
+\centerline{$\sum_{k=0}^{N-1}\e^{j2\pi\frac{pk}{N}}=\begin{cases}N & p \text{ multiplo di } N\\ 0 & \text{altrimenti}\end{cases}$}\par\vspace{7pt}
 $\sin x=\frac{\e^{jx}-\e^{-jx}}{2j}$,\quad $\cos x=\frac{\e^{jx}+\e^{-jx}}{2}$
 \end{tcolorbox}
 \end{tcbraster}
@@ -1077,20 +1064,26 @@ $\sin x=\frac{\e^{jx}-\e^{-jx}}{2j}$,\quad $\cos x=\frac{\e^{jx}+\e^{-jx}}{2}$
   \omega=m\,\frac{\Omega_s}{N}=m\,\Delta\Omega,\qquad \Delta f=\frac{1}{NT}.
 \end{equation}
 
-\noindent
-\begin{minipage}{0.62\textwidth}
 \begin{definizione}[Bin della DFT]
-Le frequenze $\omega_\ell=\ell\,\Delta\Omega$, $\ell\in[0,\frac N2[$ intero: la DFT descrive
-esattamente solo somme di sinusoidi su queste frequenze.
+Con $F_s=1/T$ e $N$ campioni, la DFT descrive \emph{esattamente} solo somme di sinusoidi alle
+frequenze della griglia:
+\begin{align}
+  \Omega_s=2\pi F_s=\frac{2\pi}{T}
+    &\;\freccia\; \Delta\Omega=\frac{\Omega_s}{N}=\frac{2\pi}{NT},
+    \qquad \Delta f=\frac{F_s}{N}=\frac{1}{NT} \\
+  \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{2\pi}{NT}
+    &\;\freccia\; \ell=0,1,\dots,\frac N2-1\quad(\ell\ \text{intero})
+\end{align}
 \end{definizione}
-Es.\ $F_s=1$~kHz: $N=10\,000$ -> $0{,}1$~Hz; $N=1000$ -> $1$~Hz -> griglia più fine =
-registrare più a lungo, non campionare più in fretta.\\
-\textbf{Fuori bin:} periodi non interi nella finestra -> picco allargato con code (finestra
+
+\noindent\textbf{Fuori bin:} periodi non interi nella finestra -> picco allargato con code (finestra
 rettangolare) -> uso solo frequenze sui bin.
-\end{minipage}\hfill
-\begin{minipage}{0.36\textwidth}
+
+\bigskip
+\noindent
+\begin{minipage}{0.49\textwidth}
 \centering
-\begin{tikzpicture}[x=0.17cm, y=0.9cm, font=\scriptsize]
+\begin{tikzpicture}[x=0.30cm, y=0.9cm, font=\scriptsize]
   \draw[-{Stealth[length=1.6mm]}] (-0.5,0) -- (21,0) node[below] {$m$};
   \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[left] {$|Y_m|$};
   \draw[thick] (4,0) -- (4,1); \fill (4,1) circle (1.2pt);
@@ -1100,8 +1093,21 @@ rettangolare) -> uso solo frequenze sui bin.
   \node at (10,-0.95) {su un bin};
 \end{tikzpicture}
 
-\smallskip
-\begin{tikzpicture}[x=0.17cm, y=0.9cm, font=\scriptsize]
+\footnotesize
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}\setlength{\jot}{6pt}
+\begin{gather}
+  y_d(kT)=A\sin(\omega_\ell kT+\varphi_\ell),\qquad \omega_\ell=\ell\,\Delta\Omega \\
+  \freccia\;
+  Y_m=\sum_{k=0}^{N-1}y_d(kT)\,\e^{-j2\pi\frac{km}{N}} \\
+  Y_m=\begin{cases}|Y_\ell|\,\e^{j\varphi_\ell} & m=\ell\\ 0 & m\neq\ell\end{cases}
+\end{gather}
+Oltre a $m=\ell$, solo la componente speculare $m=N-\ell$ è diversa da zero.
+\normalsize
+
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.9cm, font=\scriptsize]
   \draw[-{Stealth[length=1.6mm]}] (-0.5,0) -- (21,0) node[below] {$m$};
   \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[left] {$|Y_m|$};
   \foreach \m/\h in {1/0.12,2/0.18,3/0.35,4/0.64,5/0.63,6/0.33,7/0.17,8/0.12,9/0.1}{
@@ -1110,7 +1116,82 @@ rettangolare) -> uso solo frequenze sui bin.
   \draw[densely dotted] (10,0) -- (10,1.2); \node[below] at (10,0) {$\frac N2$};
   \node at (10,-0.85) {fuori bin};
 \end{tikzpicture}
+
+\footnotesize
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}\setlength{\jot}{6pt}
+\begin{gather}
+  \omega_x\neq\ell\,\Delta\Omega\quad(\ell\ \text{intero}) \\
+  \freccia\;
+  Y_m=\sum_{k=0}^{N-1}y_d(kT)\,\e^{-j2\pi\frac{km}{N}} \\
+  Y_m\neq0\quad\text{per molti }m
+\end{gather}
+Picco allargato sul bin più vicino a $\omega_x$, con code lente.
+\normalsize
 \end{minipage}
+
+\newpage
+\subsection{Dimostrazione: serie geometrica ed Eulero sui bin}
+
+\paragraph{Serie geometrica.} ragione $r=\e^{j2\pi q/N}$, con $q$ intero:
+\begin{gather}
+  S(q)=\sum_{k=0}^{N-1}\e^{j2\pi\frac{kq}{N}}=\sum_{k=0}^{N-1}r^k
+  \;\freccia\;
+  S-rS=1-r^N \\
+  q\ \text{non multiplo di }N\ (r\neq1):\quad
+  S=\frac{1-r^N}{1-r}
+  \;\freccia\;
+  r^N=\e^{j2\pi q}=1
+  \;\freccia\;
+  S=0 \\
+  q\ \text{multiplo di }N\ (r=1):\quad
+  S=\sum_{k=0}^{N-1}1=N
+\end{gather}
+
+\begin{soluzione}[Serie geometrica sui bin]
+\begin{equation}
+  \sum_{k=0}^{N-1}\e^{j2\pi\frac{kq}{N}}=
+  \begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases}
+\end{equation}
+\end{soluzione}
+
+\paragraph{Eulero sul seno.} su un bin $\omega_\ell kT=2\pi\ell k/N$ ($T$ si semplifica):
+\begin{gather}
+  y_d(k)=A\sin\Big(2\pi\frac{\ell k}{N}\Big)
+  \;\freccia\;
+  y_d(k)=\frac{A}{2j}\Big[\e^{j2\pi\frac{\ell k}{N}}-\e^{-j2\pi\frac{\ell k}{N}}\Big]
+  \qquad\Big(\sin x=\tfrac{\e^{jx}-\e^{-jx}}{2j}\Big) \\
+  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}}
+  \;\freccia\;
+  Y_m=\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{(\ell-m)k}{N}}
+  -\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{-(\ell+m)k}{N}} \\
+  \freccia\;
+  Y_m=\frac{A}{2j}\Big[S(\ell-m)-S\big(-(\ell+m)\big)\Big]
+\end{gather}
+
+\paragraph{Tre casi.} con $1\le\ell<\frac N2$ e $m=0,\dots,N-1$:
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $m=\ell$: $\ell-m=0$ multiplo di $N$; $-(\ell+m)=-2\ell$ non lo è ($0<2\ell<N$).
+  \item $m=N-\ell$: $\ell-m=2\ell-N$ non è multiplo di $N$; $-(\ell+m)=-N$ lo è.
+  \item altri $m$: $\ell-m\neq0$ con $|\ell-m|<N$, e $\ell+m=N$ solo per $m=N-\ell$ -> nessuno dei due è multiplo di $N$.
+\end{itemize}
+\begin{align}
+  m=\ell
+    &\;\freccia\; Y_\ell=\frac{A}{2j}\,[N-0]=\frac{NA}{2j}=-j\,\frac{NA}{2} \\
+  m=N-\ell
+    &\;\freccia\; Y_{N-\ell}=\frac{A}{2j}\,[0-N]=-\frac{NA}{2j}=+j\,\frac{NA}{2} \\
+  m\neq\ell,\ N-\ell
+    &\;\freccia\; Y_m=\frac{A}{2j}\,[0-0]=0
+\end{align}
+
+\begin{soluzione}[DFT di una sinusoide su un bin]
+\begin{equation}
+  Y_\ell=-j\,\frac{NA}{2},\qquad
+  Y_{N-\ell}=+j\,\frac{NA}{2}=Y_\ell^*,\qquad
+  Y_m=0\ \text{altrove}
+\end{equation}
+Stesso modulo $\frac{NA}{2}$, fase $-90^\circ$ e $+90^\circ$. Verifica: $A=1$, $N=32$, $\ell=5$ ->
+$Y_5=-16j$, $Y_{27}=+16j$.
+\end{soluzione}
 
 \newpage
 \subsection{DFT dell'ingresso}
@@ -1148,35 +1229,41 @@ $U_{N-\ell}=U_\ell^*$.
 
 \subsection{DFT dell'uscita}
 
-A transitorio finito, con la formula di addizione del seno:
+A transitorio finito, con $B_0=A\,|G_d|$, $\varphi_0=\angle G_d$ e la formula di addizione del seno:
 \begin{equation}
   y_d(k)=B_0\sin(\omega_\ell kT+\varphi_0)
   \;\freccia\;
-  y_d(k)=B_c\cos(\omega_\ell kT)+B_s\sin(\omega_\ell kT),
+  y_d(k)=B_c\cos(\omega_\ell kT)+B_s\sin(\omega_\ell kT)
 \end{equation}
-con $B_0=A\,|G_d|$, $\varphi_0=\angle G_d$ e
 \begin{equation}
   B_c=B_0\sin\varphi_0,\ \ B_s=B_0\cos\varphi_0
   \;\freccia\;
-  B_0=\sqrt{B_c^2+B_s^2},\ \ \varphi_0=\mathrm{atan}\frac{B_c}{B_s}.
+  B_0=\sqrt{B_c^2+B_s^2},\ \ \varphi_0=\mathrm{atan}\frac{B_c}{B_s}
 \end{equation}
-Contributi al bin $\ell$ (stessi conti dell'ingresso):
+Poi la DFT, con $\omega_\ell kT=2\pi\ell k/N$ ed Eulero su coseno e seno:
+\begin{gather}
+  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}} \\
+  \freccia\;
+  Y_m=B_c\,\frac{S(\ell-m)+S(-(\ell+m))}{2}+B_s\,\frac{S(\ell-m)-S(-(\ell+m))}{2j}
+\end{gather}
 \begin{itemize}\setlength{\itemsep}{0pt}
   \item coseno: $\frac{\e^{jx}+\e^{-jx}}{2}$ -> $+\frac N2$;
   \item seno: $\frac{\e^{jx}-\e^{-jx}}{2j}$ -> $\frac{N}{2j}=-j\frac N2$.
 \end{itemize}
+\begin{align}
+  m=\ell
+    &\;\freccia\; Y_\ell=B_c\,\frac N2+B_s\Big(-j\,\frac N2\Big)=\frac N2\,(B_c-jB_s) \\
+  m=N-\ell
+    &\;\freccia\; Y_{N-\ell}=B_c\,\frac N2+B_s\Big(+j\,\frac N2\Big)=\frac N2\,(B_c+jB_s)=Y_\ell^*
+\end{align}
 
 \begin{soluzione}[DFT dell'uscita]
 \begin{equation}
-  Y_\ell=\frac N2\,B_c-j\,\frac N2\,B_s
-  \;\freccia\;
   Y_\ell=\frac N2\,(B_c-jB_s),
+  \qquad Y_m=0\ \text{altrove (tranne }N-\ell)
 \end{equation}
-nulla altrove (tranne $N-\ell$): ingresso e uscita hanno la riga nello \emph{stesso} bin $\ell$.
+Ingresso e uscita hanno la riga nello \emph{stesso} bin $\ell$.
 \end{soluzione}
-
-\newpage
-\section{Analizzatore di funzioni di trasferimento}
 
 \subsection{Il rapporto delle DFT}
 
@@ -1202,6 +1289,9 @@ Ingresso sinusoidale su un bin, solo la parte a regime:
 \end{equation}
 Per ogni frequenza basta il rapporto fra due numeri complessi.
 \end{soluzione}
+
+\newpage
+\section{Analizzatore di funzioni di trasferimento}
 
 \subsection{Una frequenza alla volta}
 
@@ -1258,6 +1348,47 @@ Sinusoide con frequenza che cresce nel tempo e ampiezza modulata:
   \node[below] at (1,-1) {$0{,}1N$}; \node[below] at (9,-1) {$0{,}9N$};
   \draw[densely dotted] (1,-1) -- (1,1); \draw[densely dotted] (9,-1) -- (9,1);
 \end{tikzpicture}
+\end{minipage}
+
+\bigskip
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize]
+  \draw[thick] (0,0.7) -- (10,3.2);
+  \draw[densely dotted] (0,0.7) -- (-0.0,0.7); \draw[densely dotted] (10,0) -- (10,3.2) -- (0,3.2);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8) node[left] {$\omega_k$};
+  \node[left] at (0,0.7) {$\omega_{START}$}; \node[left] at (0,3.2) {$\omega_{END}$};
+  \node[below] at (10,0) {$N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize frequenza $\omega_k$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize,
+  declare function={w(\x)=min(1,\x)*min(1,10-\x);}]
+  \draw[thick] plot[domain=0:10, samples=60] (\x,{3.2*w(\x)});
+  \draw[densely dotted] (1,0) -- (1,3.2); \draw[densely dotted] (9,0) -- (9,3.2);
+  \draw[densely dotted] (0,3.2) -- (10,3.2);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8) node[left] {$w$};
+  \node[left] at (0,3.2) {$A$};
+  \node[below] at (1,0) {$0{,}1N$}; \node[below] at (9,0) {$0{,}9N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize inviluppo $w(k)$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize]
+  \draw[thick] plot[domain=0:10, samples=500] (\x,{1.6+1.6*sin((2*\x+0.55*\x*\x) r)});
+  \draw[densely dotted] (0,1.6) -- (10,1.6);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8);
+  \node[left] at (0,3.2) {$1$}; \node[left] at (0,0) {$-1$}; \node[left] at (0,1.6) {$0$};
+  \node[below] at (10,0) {$N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize $\sin[\omega_k\,(kT)]$}
 \end{minipage}
 
 \smallskip
@@ -1329,60 +1460,460 @@ Passi della procedura:
 \end{enumerate}
 \end{soluzione}
 
-\newpage
+\enlargethispage{2\baselineskip}
 \section{Metodo di Welch}
 
-\paragraph{Problema.} finora sinusoidi pure. Con il rumore la DFT di un solo blocco è
-irregolare -> le righe emergono a stento dal fondo.
-
-\paragraph{Idea.} ho registrato più dati del necessario ($M$ campioni invece di $N$):
-\begin{itemize}\setlength{\itemsep}{0pt}
-  \item divido il record in $K$ blocchi di $N$ campioni (sovrapposti o no);
-  \item DFT di ogni blocco: $\mathrm{dft}_1,\mathrm{dft}_2,\dots,\mathrm{dft}_K$;
-  \item faccio la \emph{media}.
-\end{itemize}
-
-\begin{center}
-\begin{tikzpicture}[x=0.13cm, y=0.0045cm, font=\scriptsize]
-  \pgfmathsetseed{7}
-  \foreach \m in {1,...,40}{
-    \pgfmathsetmacro{\h}{60+120*rnd}
-    \ifnum\m=10 \pgfmathsetmacro{\h}{525}\fi
-    \ifnum\m=20 \pgfmathsetmacro{\h}{371}\fi
-    \ifnum\m=25 \pgfmathsetmacro{\h}{394}\fi
-    \draw (\m,0) -- (\m,\h);}
-  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (42,0) node[below] {$m$};
-  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (0,600) node[left] {$|Y_m|$};
-  \draw[dashed] (0,500) -- (41,500); \node[left] at (0,500) {500};
-  \node at (21,-130) {un blocco};
-\end{tikzpicture}
-\hspace{1cm}
-\begin{tikzpicture}[x=0.13cm, y=0.0045cm, font=\scriptsize]
-  \pgfmathsetseed{7}
-  \foreach \m in {1,...,40}{
-    \pgfmathsetmacro{\h}{120+40*rnd}
-    \ifnum\m=10 \pgfmathsetmacro{\h}{500}\fi
-    \ifnum\m=20 \pgfmathsetmacro{\h}{484}\fi
-    \draw (\m,0) -- (\m,\h);}
-  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (42,0) node[below] {$m$};
-  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (0,600) node[left] {$|Y_m|$};
-  \draw[dashed] (0,500) -- (41,500); \node[left] at (0,500) {500};
-  \node at (21,-130) {media su 10 blocchi};
-\end{tikzpicture}
-\end{center}
-
-\paragraph{Demo.} sinusoidi a 100 e 200~Hz più rumore, 10~s a 1~kHz -> 10 blocchi da 1000.
-Un blocco: righe 525 e 371, fondo fino a 394 (una riga sotto il rumore). Media: righe 500 e 484,
-fondo fino a 218 -> fondo piatto (rumore bianco), righe di nuovo vicine a $\frac{NA}{2}=500$.
+\paragraph{Problema.} con il rumore la DFT di un solo blocco è irregolare. \textbf{Idea:} record di $M>N$
+campioni -> $K$ blocchi di $N$ (sovrapposti o no) -> DFT di ciascuno -> \emph{media}.
 
 \begin{soluzione}[Metodo di Welch]
 \begin{equation}
-  \text{$K$ blocchi di $N$ campioni}
-  \;\freccia\;
-  \overline{|Y_m|}=\frac1K\sum_{i=1}^{K}\big|\mathrm{dft}_i(y)_m\big|.
+  \overline{|Y_m|}=\frac1K\sum_{i=1}^{K}\big|\mathrm{dft}_i(y)_m\big|
 \end{equation}
-La media non abbassa il livello medio del fondo, ma ne riduce le fluttuazioni -> le righe si
-distinguono dal rumore.
+La media non abbassa il fondo, ma ne riduce le fluttuazioni -> le righe si distinguono dal rumore.
 \end{soluzione}
+
+\newpage
+\section{Conto completo}
+% spazi ridotti per far stare il capitolo in meno pagine
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+\small
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\subsection{Il segnale}
+
+$N$ campioni di una sinusoide su un bin, e la DFT da calcolare:
+\begin{gather}
+  y_d(k)=\sin(\omega_\ell kT),\quad k=0,\dots,N-1,
+  \qquad \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{\Omega_s}{N}\ \ (\ell\ \text{intero}) \\
+  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}},\qquad m=0,\dots,N-1
+\end{gather}
+Obiettivo: $Y_m$ per \emph{ogni} $m$ -> dove la DFT è diversa da zero e quanto vale.
+
+\subsection{Sviluppo con Eulero}
+
+\begin{gather}
+  \e^{j\vartheta}=\cos\vartheta+j\sin\vartheta
+  \;\freccia\;
+  Y_m=\sum_{k=0}^{N-1}\sin(\omega_\ell kT)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big] \\
+  \omega_\ell kT=\frac{\ell}{N}\,\frac{2\pi}{T}\,kT=\frac{2\pi\ell k}{N}
+  \;\freccia\;
+  Y_m=\sum_{k=0}^{N-1}\sin\Big(\frac{2\pi k\ell}{N}\Big)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big]
+\end{gather}
+$T$ si cancella -> il risultato dipende solo dagli interi $\ell$, $m$, $N$.
+
+\paragraph{Formule trigonometriche che servono.}
+\begin{gather}
+  \sin\alpha\cos\beta=\tfrac12\big[\sin(\alpha+\beta)+\sin(\alpha-\beta)\big],\qquad
+  \sin\alpha\sin\beta=\tfrac12\big[\cos(\alpha-\beta)-\cos(\alpha+\beta)\big] \\
+  \beta=\alpha
+  \;\freccia\;
+  \sin\alpha\cos\alpha=\tfrac12\sin2\alpha,\qquad
+  \sin^2\alpha=\tfrac12(1-\cos2\alpha)\iff\cos2\alpha-1=-2\sin^2\alpha
+\end{gather}
+
+\paragraph{Somma su un numero intero di periodi.} $q$ intero (serie geometrica di ragione $\e^{j2\pi q/N}$):
+\begin{gather}
+  \sum_{k=0}^{N-1}\cos\frac{2\pi kq}{N}=\begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases},
+  \qquad
+  \sum_{k=0}^{N-1}\sin\frac{2\pi kq}{N}=0\ \ \text{sempre}
+\end{gather}
+Un seno o un coseno con un numero intero (non nullo) di periodi negli $N$ campioni ha media nulla.
+
+\subsection{Caso $m=\ell$}
+
+I due argomenti coincidono ($\alpha=2\pi k\ell/N$):
+\begin{gather}
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\sin\alpha\cos\alpha-j\sin^2\alpha\Big]
+  \;\freccia\;
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\tfrac12\sin2\alpha-j\sin^2\alpha\Big]
+\end{gather}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Il seno a frequenza doppia somma a zero:} compie $2\ell$ periodi interi negli $N$ campioni, e per $0<\ell<N/2$ il numero $2\ell$ non è multiplo di $N$.
+  \item \textbf{Il seno al quadrato resta:} $\sin^2\ge0$, la media non si annulla.
+\end{itemize}
+\begin{gather}
+  \sum_{k=0}^{N-1}\sin^2\alpha=\frac N2-\frac12\sum_{k=0}^{N-1}\cos\frac{4\pi k\ell}{N}=\frac N2
+  \;\freccia\;
+  Y_\ell=-j\,\frac N2 \\
+  \text{con ampiezza }A:\quad Y_\ell=-j\,\frac{NA}{2}=\frac{NA}{2j}
+\end{gather}
+La DFT ``moltiplica e media'': moltiplicare per un seno alla stessa frequenza dà un segnale sempre dalla stessa parte dello zero (media $\frac12$ per campione, $\frac N2$ in totale), mentre ciò che oscilla un numero intero di volte si annulla.
+
+\subsection{Caso generale $m\neq\ell$}
+
+Con le formule di prodotto, $\alpha=2\pi k\ell/N$ e $\beta=2\pi km/N$:
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1}\frac12\Big[\sin\frac{2\pi k(\ell+m)}{N}+\sin\frac{2\pi k(\ell-m)}{N}\Big]
+  -j\,\frac12\sum_{k=0}^{N-1}\Big[\cos\frac{2\pi k(\ell-m)}{N}-\cos\frac{2\pi k(\ell+m)}{N}\Big]
+\end{equation}
+Vale per ogni $m$; con $m=\ell$ ridà il caso precedente ($\sin0=0$, $\cos0=1$).
+
+\subsection{Caso $m=N-\ell$}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $\ell+m=N$: $\sin(2\pi k)=0$ e $\cos(2\pi k)=1$ per ogni $k$.
+  \item $\ell-m=2\ell-N$: togliere $2\pi k$ non cambia nulla, $\sin\frac{2\pi k(2\ell-N)}{N}=\sin\frac{4\pi k\ell}{N}$ (e lo stesso per il coseno).
+\end{itemize}
+\begin{gather}
+  Y_{N-\ell}=\sum_{k=0}^{N-1}\frac12\sin\frac{4\pi k\ell}{N}-j\,\frac12\sum_{k=0}^{N-1}\Big(\cos\frac{4\pi k\ell}{N}-1\Big) \\
+  \cos2\alpha-1=-2\sin^2\alpha
+  \;\freccia\;
+  Y_{N-\ell}=-j\,\frac12\sum_{k=0}^{N-1}\big(-2\sin^2\alpha\big)=+j\sum_{k=0}^{N-1}\sin^2\alpha=+j\,\frac N2
+\end{gather}
+La prima somma è nulla (come nel caso $m=\ell$). Stesso modulo di $Y_\ell$, segno opposto.
+
+\subsection{Caso $m=-\ell$}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $\ell+m=0$: $\sin0=0$ e $\cos0=1$.
+  \item $\ell-m=2\ell$.
+\end{itemize}
+\begin{gather}
+  Y_{-\ell}=\sum_{k=0}^{N-1}\Big[\frac12\sin\frac{4\pi k\ell}{N}-j\,\frac12\Big(\cos\frac{4\pi k\ell}{N}-1\Big)\Big]
+  \;\freccia\;
+  Y_{-\ell}=+j\,\frac N2
+\end{gather}
+Identico al caso $N-\ell$. Perché $-\ell$ e $N-\ell$ sono la stessa componente: l'esponenziale della DFT è periodico in $m$ con periodo $N$,
+\begin{equation}
+  \e^{-j2\pi k\frac{m+N}{N}}=\e^{-j2\pi\frac{km}{N}}\,\e^{-j2\pi k}=\e^{-j2\pi\frac{km}{N}}
+  \;\freccia\;
+  Y_{m+N}=Y_m,\qquad Y_{-\ell}=Y_{N-\ell}
+\end{equation}
+
+\subsection{Perché tutti gli altri bin sono nulli}
+
+Frequenze fino a Nyquist, $0\le\ell<\frac N2$ e $0\le m<\frac N2$:
+\begin{equation}
+  t=\ell+m\in[0,N),\qquad b=\ell-m\in\Big(-\frac N2,\frac N2\Big)
+  \;\freccia\;
+  \omega_t=t\,\Delta\Omega,\quad \omega_b=b\,\Delta\Omega
+\end{equation}
+Nel conto compaiono solo seni e coseni di $2\pi kt/N$ e $2\pi kb/N$: sinusoidi a $\omega_t$ e $\omega_b$ che compiono $t$ e $|b|$ periodi interi negli $N$ campioni. Se $m\neq\ell$, allora $b\neq0$ e $t\neq0,N$ -> segnali a \emph{media nulla} -> ogni somma si annulla -> $Y_m=0$.
+
+\subsection{Il risultato: modulo e fase}
+
+\begin{soluzione}[DFT di una sinusoide su un bin]
+\begin{equation}
+  Y_\ell=-j\,\frac N2,\qquad Y_{N-\ell}=Y_{-\ell}=+j\,\frac N2=Y_\ell^*,\qquad Y_m=0\ \ \text{altrove}
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item modulo: lo stesso, $\frac N2$, nei due bin;
+  \item fase: $-90^\circ$ in $\ell$ e $+90^\circ$ in $N-\ell$ (simmetria hermitiana).
+\end{itemize}
+\end{soluzione}
+Per un segnale reale qualsiasi:
+\begin{equation}
+  Y_m^*=\sum_{k=0}^{N-1}y_d(k)\,\e^{+j2\pi\frac{km}{N}}=Y_{-m}=Y_{N-m}
+  \;\freccia\;
+  |Y_{N-m}|=|Y_m|,\quad \angle Y_{N-m}=-\angle Y_m
+\end{equation}
+Verifica numerica: $N=32$, $\ell=5$ -> $Y_5=-16j$ e $Y_{27}=+16j$.
+
+
+\normalsize
+\newpage
+\section{Correzione della tenuta}
+% spazi ridotti per far stare il capitolo in meno pagine
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\subsection{Il problema}
+
+Il computer genera i campioni $u_d(k)=\sin(\omega_\ell kT)$ della sinusoide continua $u(t)=\sin(\omega_\ell t)$. Passano per la tenuta di ordine zero, che produce $u_H(t)$; questa entra nel processo $G(s)$, e l'uscita $y(t)$ viene campionata in $y_d(k)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node (u) {$u_d(k)$};
+  \node[block, right=10mm of u] (h) {$H_0$};
+  \node[block, right=16mm of h] (g) {$G(s)$};
+  \coordinate[right=10mm of g] (c);
+  \node[right=12mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (h);
+  \draw[sig] (h) -- node[above]{$u_H(t)$} (g);
+  \draw (g) -- node[above]{$y(t)$} (c);
+  \draw[thick] (c) -- ++(0.45,0.28);
+  \draw[sig] ($(c)+(0.55,0)$) -- (y);
+\end{tikzpicture}
+\end{center}
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+Il computer conosce $u_d(k)$ e $y_d(k)$, ma l'ingresso \emph{vero} del processo è $u_H(t)$, non $u(t)$.
+
+\smallskip
+I punti misurati legano i campioni d'ingresso ai campioni d'uscita. Noi vogliamo la risposta in frequenza del processo continuo $G(s)$.
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.34cm, y=0.5cm]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  \draw[dashed] (0.5,2.9) -- (1.6,2.9) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.9) -- (5.7,2.9) node[right] {$u_H(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\subsection{Cosa fa in pratica la tenuta}
+
+\begin{equation}
+  H_0(s)=\frac{1-\e^{-sT}}{s}
+  \;\freccia\;
+  |H_0(j\omega)|=T\,\mathrm{sinc}\Big(\frac{\omega T}{2}\Big),\qquad
+  \angle H_0(j\omega)=-\frac{\omega T}{2}
+\end{equation}
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+L'uscita della tenuta contiene:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item la riga alla frequenza della sinusoide, $\pm\omega_\ell$;
+  \item le repliche attorno a $\pm\Omega_s$, $\pm2\Omega_s$, \dots, pesate dall'inviluppo sinc.
+\end{itemize}
+La fase scende linearmente fino a $-\pi$ in $\Omega_s$. Se il processo è un \emph{passa-basso} filtra le repliche -> resta solo la prima armonica, a $\omega_\ell$.
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[x=0.36cm, y=1.7cm, font=\scriptsize]
+  \draw[dashed] plot[domain=0.3:13, samples=100] (\x,{abs(sin(\x*30))/(\x*pi/6)});
+  \foreach \x in {1,5,7,11,13}{
+    \draw[thick] (\x,0) -- (\x,{abs(sin(\x*30))/(\x*pi/6)}); \fill (\x,{abs(sin(\x*30))/(\x*pi/6)}) circle (1.1pt);}
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (13.9,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.15);
+  \node[below] at (1,0) {$\omega_\ell$}; \node[below] at (6,0) {$\Omega_s$}; \node[below] at (12,0) {$2\Omega_s$};
+  \draw[densely dotted] (6,0) -- (6,1.0); \draw[densely dotted] (12,0) -- (12,1.0);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{La prima armonica: attenuazione e ritardo.} il campionamento ripete lo spettro ogni $\Omega_s$ e lo moltiplica per $1/T$; la replica centrale ($n=0$), passando per la tenuta, viene moltiplicata per $\frac1T H_0(j\omega_\ell)$:
+\begin{gather}
+  \frac1T\,H_0(j\omega_\ell)=\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\e^{-j\omega_\ell T/2} \\
+  \freccia\;
+  u_{H1}(t)=\underbrace{\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)}_{\text{attenuazione}}\,
+  \sin\Big(\omega_\ell t-\underbrace{\omega_\ell\frac T2}_{\text{ritardo di fase}}\Big)
+\end{gather}
+In pratica: la scala che esce dalla tenuta segue la sinusoide con \emph{mezzo campione} di ritardo (ogni gradino vale il campione all'inizio dell'intervallo, il suo centro è a $T/2$) e smussa un po' i picchi.
+Con $T=1$~ms: a 1~Hz $\mathrm{sinc}=0{,}9999984$ e ritardo $0{,}18^\circ$; a 10~Hz ritardo $1{,}8^\circ$ -> l'attenuazione è trascurabile, il ritardo di fase no.
+
+\subsection{La correzione}
+
+\paragraph{Che cosa succede alla misura.} $y_d(k)$ \emph{non} è la risposta campionata di $G(s)$ a $u(t)$: l'ingresso vero è $u_{H1}(t)$, più piccolo e ritardato.
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item a regime, $y(t)=|G(j\omega_\ell)|\,\mathrm{sinc}\big(\frac{\omega_\ell T}{2}\big)\,\sin\big(\omega_\ell t-\frac{\omega_\ell T}{2}+\angle G(j\omega_\ell)\big)$;
+  \item la DFT di $u_d$ vede invece la sinusoide piena, senza ritardo;
+  \item il guadagno di $\mathrm{DFT}[y]/\mathrm{DFT}[u]$ è più piccolo di $|G|$ e la fase è più bassa di $\omega_\ell T/2$.
+\end{itemize}
+Nel Bode bisogna quindi ``alzare un po' il guadagno e un po' la fase'': a una frequenza $\omega_x$ la fase va aumentata di $\omega_xT/2$.
+
+\paragraph{La formula.} risposta misurata:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell}
+  \;\freccia\;
+  \text{divido per l'attenuazione, annullo il ritardo}
+\end{equation}
+
+\begin{soluzione}[Correzione della tenuta]
+\begin{equation}
+  \mathrm{FR}_{\text{corretta}}(\omega_\ell)=\mathrm{FR}(\omega_\ell)\cdot\frac{1}{\mathrm{sinc}\big(\frac{\omega_\ell T}{2}\big)}\cdot\e^{j\omega_\ell T/2}
+\end{equation}
+Il modulo si divide per la sinc e la fase si anticipa di $\omega_\ell T/2$.
+\end{soluzione}
+
+\paragraph{La sinc in MATLAB.} \texttt{sinc(x)} vale $\sin(\pi x)/(\pi x)$ (normalizzata), non $\sin x/x$:
+\begin{equation}
+  \mathrm{sinc}\Big(\frac{\omega T}{2}\Big)=\frac{\sin(\omega T/2)}{\omega T/2}=\texttt{sinc(w*T/(2*pi))}=\texttt{sinc(f*T)},\qquad f=\frac{\omega}{2\pi}\ \text{in Hz}
+\end{equation}
+Con \texttt{sinc(w*T/2)} la correzione è sbagliata.
+
+\paragraph{Legame con l'equivalente discreto.} il prodotto $G(j\omega)\,\mathrm{sinc}(\omega T/2)\,\e^{-j\omega T/2}$ è, a meno delle repliche, la risposta in frequenza di $G_d(\e^{j\omega T})$, cioè della catena tenuta--processo--campionatore: è quello che si misura. La correzione toglie la tenuta e riporta al processo continuo $G(s)$.
+
+
+\newpage
+\section{Parte nota del processo}
+% spazi ridotti per far stare il capitolo in meno pagine
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+\small
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\subsection{L'idea}
+
+Una parte del sistema da identificare è nota: $N(s)$, $D(s)$ noti, $G'(s)$ incognita:
+\begin{equation}
+  G(s)=\frac{N(s)}{D(s)}\,G'(s)
+\end{equation}
+Basta identificare $G'(s)$. Per toglierla dall'identificazione, filtro l'ingresso con $N(s)$ e l'uscita con $D(s)$:
+\begin{gather}
+  U'(s)=N(s)\,U(s),\qquad Y'(s)=D(s)\,Y(s) \\
+  \frac{Y'(s)}{U'(s)}=\frac{D(s)\,Y(s)}{N(s)\,U(s)}=\frac{D(s)}{N(s)}\cdot\frac{N(s)}{D(s)}\,G'(s)
+  \;\freccia\;
+  \frac{Y'(s)}{U'(s)}=G'(s)
+\end{gather}
+Il rapporto fra i segnali filtrati contiene solo la parte incognita.
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm, font=\small]
+  \node (u) {$U(s)$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y(s)$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=7mm of ub] (n) {$N(s)$};
+  \node[block, below=7mm of yb] (d) {$D(s)$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=5mm of n] (u1) {$U'(s)$}; \node[below=5mm of d] (y1) {$Y'(s)$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Il problema: i filtri devono essere realizzabili}
+
+$D(s)$ o $N(s)$, o entrambi, possono non essere fisicamente realizzabili. Un filtro $F(s)=\frac{\text{num}}{\text{den}}$ si realizza (circuito o algoritmo con campioni presenti e passati) se è \emph{propria}: grado del numeratore $\le$ grado del denominatore.
+\begin{gather}
+  D(s)=s
+  \;\freccia\;
+  \deg\text{num}=1>\deg\text{den}=0 \\
+  \freccia\;
+  \text{derivatore ideale: non causale, amplifica il rumore (}|j\omega|\text{ cresce con }\omega\text{)}
+\end{gather}
+
+\subsection{Esempio: il motore con uscita in posizione}
+
+Comandato in tensione ($V_a$ ingresso), si misura la posizione $\theta$.
+
+\paragraph{Parte elettrica.} resistenza $R$, induttanza $L$, forza controelettromotrice $e=k_t\,\Omega$:
+\begin{equation}
+  V_a=R\,i+L\frac{\mathrm di}{\mathrm dt}+k_t\,\Omega
+  \;\freccia[\Lap]\;
+  I(s)=\frac{V_a(s)-k_t\,\Omega(s)}{sL+R}
+\end{equation}
+\paragraph{Parte meccanica.} coppia $\tau=k_t\,i$, inerzia $J$, attrito viscoso $B$:
+\begin{equation}
+  J\frac{\mathrm d\Omega}{\mathrm dt}=\tau-B\,\Omega
+  \;\freccia[\Lap]\;
+  \Omega(s)=\frac{1}{Js+B}\,\tau(s),\qquad \theta(s)=\frac1s\,\Omega(s)
+\end{equation}
+\paragraph{Induttanza trascurata} ($L\simeq0$, dinamica elettrica molto più veloce): $I=(V_a-k_t\Omega)/R$
+\begin{equation}
+  (Js+B)\,\Omega=\frac{k_t}{R}\big(V_a-k_t\Omega\big)
+  \;\freccia\;
+  \Big(Js+B+\frac{k_t^2}{R}\Big)\Omega=\frac{k_t}{R}\,V_a
+\end{equation}
+La bemf pesa come un attrito viscoso in più, $k_t^2/R$.
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=9mm, font=\small]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=8mm of va] (s) {};
+  \node[block,right=of s] (el) {$\dfrac{1}{sL+R}$};
+  \node[block,right=of el] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=8mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (el);
+  \draw[sig] (el) -- node[above]{$I$} (kt); \draw[sig] (kt) -- node[above]{$\tau$} (m);
+  \draw[sig] (m) -- node[above]{$\Omega$} (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=8mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \node[above=0mm of fb, xshift=-9mm] {\footnotesize bemf};
+\end{tikzpicture}}
+\end{center}
+
+\begin{equation}
+  G(s)=\frac{\theta(s)}{V_a(s)}=\frac{k_t/R}{Js+B+k_t^2/R}\cdot\frac1s=\frac{k}{s+p}\cdot\frac1s,
+  \qquad k=\frac{k_t}{RJ},\quad p=\frac{B+k_t^2/R}{J}
+\end{equation}
+Il legame velocità--posizione è sicuramente un integratore (``$1/s$ is known''):
+\begin{equation}
+  G'(s)=\frac{k}{s+p},\qquad N(s)=1,\qquad D(s)=s
+  \;\freccia\;
+  D(s)=s\ \text{non è realizzabile}
+\end{equation}
+
+\subsection{La soluzione: un polinomio di Hurwitz}
+
+Polinomio di Hurwitz: tutte le radici con $\mathrm{Re}<0$ (denominatore -> filtro asintoticamente stabile), per esempio $P(s)=s+\alpha$, $\alpha>0$. Scelgo $P(s)$ arbitrario di Hurwitz con
+\begin{gather}
+  \deg P\ge\max(\deg D,\ \deg N)
+  \;\freccia\;
+  N/P\ \text{e}\ D/P\ \text{proprie, quindi realizzabili} \\
+  U''=\frac{N}{P}\,U,\qquad Y''=\frac{D}{P}\,Y
+  \;\freccia\;
+  \frac{Y''}{U''}=\frac{Y\,D/P}{U\,N/P}=\frac{Y'}{U'}=G'
+\end{gather}
+$P$ si semplifica (``magic''): ottengo la parte incognita.
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm, font=\small]
+  \node (u) {$U$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=7mm of ub] (n) {$\dfrac{N(s)}{P(s)}$};
+  \node[block, below=7mm of yb] (d) {$\dfrac{D(s)}{P(s)}$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=5mm of n] (u1) {$U''$}; \node[below=5mm of d] (y1) {$Y''$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Nel nostro motore}
+
+$N=1$, $D=s$, $P(s)=s+\alpha$ (grado $1=\max(1,0)$):
+\begin{gather}
+  V_a'=\frac{\alpha}{s+\alpha}\,V_a,\qquad \theta'=\frac{s\,\alpha}{s+\alpha}\,\theta \\
+  \frac{\theta'}{V_a'}=\frac{s\alpha/(s+\alpha)}{\alpha/(s+\alpha)}\cdot\frac{\theta}{V_a}=s\cdot\frac{k}{s(s+p)}
+  =\frac{k_t/R}{Js+B+k_t^2/R}=\frac{k}{s+p}
+\end{gather}
+Il fattore $\alpha$ al numeratore serve solo a tenere il guadagno unitario: $\frac{\alpha}{s+\alpha}$ ha guadagno statico 1 e $\frac{s\alpha}{s+\alpha}$ si comporta come $s$ (derivatore) per $\omega\ll\alpha$.
+
+\begin{soluzione}[Parte nota del processo]
+La procedura deve restituire due parametri, $k$ e $p$: una funzione di trasferimento con ``zero zeri e un polo''.
+\begin{equation}
+  \frac{\theta'}{V_a'}=\frac{k}{s+p}=G'(s)
+\end{equation}
+In pratica $\alpha$ si sceglie sopra la banda da identificare: $\theta'$ è quasi la velocità e i segnali filtrati restano leggibili.
+\end{soluzione}
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=8mm, font=\small]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=12mm of va] (s) {};
+  \node[block,right=of s] (r) {$\dfrac1R$};
+  \node[block,right=of r] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=6mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (r); \draw[sig] (r) -- (kt); \draw[sig] (kt) -- (m);
+  \draw[sig] (m) -- (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=8mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \coordinate (vb) at ($(va)!0.5!(s)$); \fill (vb) circle (1.2pt);
+  \node[block,below=14mm of vb] (fa) {$\dfrac{\alpha}{s+\alpha}$};
+  \draw[sig] (vb) -- (fa); \node[below=4mm of fa] (va1) {$V_a'$}; \draw[sig] (fa) -- (va1);
+  \coordinate (tb) at ($(int.east)!0.5!(th)$); \fill (tb) circle (1.2pt);
+  \node[block,below=14mm of tb] (ft) {$\dfrac{s\,\alpha}{s+\alpha}$};
+  \draw[sig] (tb) -- (ft); \node[below=4mm of ft] (th1) {$\theta'$}; \draw[sig] (ft) -- (th1);
+\end{tikzpicture}}
+\end{center}
+
 
 \end{document}

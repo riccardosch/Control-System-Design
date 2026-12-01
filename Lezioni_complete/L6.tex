@@ -1,0 +1,1358 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,calc,shapes.geometric}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\DeclareMathOperator{\adj}{adj}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 6 --- L'equivalente discreto con la tenuta di ordine zero:\\
+la strada dei segnali, la strada delle variabili di stato, e come sarà l'esame}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{14 ottobre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts$ & periodo di campionamento; $k$ indice del campione, $t=k\Ts$ \\
+$P(s)=N(s)/D(s)$ & processo a tempo continuo; $^\circ N$, $^\circ D$ gradi dei polinomi \\
+$P_d(z)$ & equivalente discreto (DTE) con tenuta di ordine zero \\
+$\delta(k)$, $\delta_{-1}(t)$, $\delta_{-1}(k)$ & impulso di Kronecker, gradino continuo, gradino discreto \\
+$y_1(t)$, $Y_1(s)$ & risposta al gradino di $P(s)$ e sua trasformata, $Y_1(s)=P(s)/s$ \\
+$y_{1d}(k)$, $Y_{1d}(z)$ & campioni di $y_1$ e loro trasformata $\Zt$ \\
+$p_i$, $p_{id}=\e^{p_i\Ts}$ & poli di $P(s)$ e corrispondenti poli di $P_d(z)$ \\
+$R_i$ & residui (coefficienti dei fratti semplici) \\
+$A,B,C,D$ & matrici del modello in variabili di stato continuo \\
+$\Phi$, $\Gamma$ & matrici del modello discreto: $\Phi=\e^{A\Ts}$, $\Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B$ \\
+$\lambda_i$, $\lambda_{id}$ & autovalori di $A$ e di $\Phi$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza con la Lezione 4.} Nella Lezione 4 il prof scriveva il modello
+continuo con $F,G,H,J$ e quello discreto con $F_d,G_d$. In questa lezione usa $A,B,C,D$ e
+$\Phi,\Gamma$ (come i Lecture Notes e il libro consigliato), anche se a pagina 4 degli appunti
+scrive ancora il modello discreto con $F,G,H,J$. Da qui in poi uso $A,B,C,D$ e $\Phi,\Gamma$:
+\[
+  F\leftrightarrow A,\quad G\leftrightarrow B,\quad H\leftrightarrow C,\quad J\leftrightarrow D,
+  \quad F_d\leftrightarrow\Phi,\quad G_d\leftrightarrow\Gamma.
+\]
+Il libro consigliato dal prof (K.\,J.\ Åström, B.\ Wittenmark, \emph{Computer-Controlled
+Systems}, 3\textsuperscript{a} ed., Prentice Hall 1997) indica il periodo di campionamento con
+$h$ invece che con $\Ts$.
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Completare il calcolo dell'equivalente discreto con tenuta di ordine zero:
+        $P_d(z)=(1-z^{-1})\,\Zt[P(s)/s]$.
+  \item Capire, nel caso generale con poli reali semplici, perché i poli si spostano in
+        $\e^{p_i\Ts}$ e perché possono comparire zeri in più.
+  \item Saper usare le tavole di trasformate senza cadere nell'errore tipico, e sapere che cosa fa
+        \matlab{c2d}.
+  \item Dimostrare la soluzione dell'equazione di stato e ricavare $\Phi=\e^{A\Ts}$ e
+        $\Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B$; saperle calcolare con la serie.
+  \item Passare da una funzione di trasferimento a un modello in variabili di stato (forma
+        canonica di controllo) e da qui a $P_d(z)=C(zI-\Phi)^{-1}\Gamma+D$.
+  \item Svolgere a mano l'esercizio $P(s)=10/(s+10)$ e verificare che il guadagno statico si
+        conserva.
+  \item Sapere come si svolge l'esame.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+La catena della prima parte del corso è: fisica $\to P(s)\to P_d(z)\to C_d(z)\to$ equazione alle
+differenze $\to$ codice. Questa lezione chiude definitivamente l'anello $P(s)\to P_d(z)$, e lo fa
+per \textbf{due strade} che arrivano allo stesso risultato.
+\begin{enumerate}
+  \item \textbf{La strada dei segnali} (Sezioni~\ref{sec:ripresa}--\ref{sec:tavole}). Si conclude il
+        ragionamento della Lezione 5: impulso $\to$ rettangolo $\to$ gradino meno gradino
+        ritardato. Serve la risposta al gradino di $P(s)$, campionata e trasformata.
+  \item \textbf{La strada delle matrici} (Sezione~\ref{sec:stato}). Si dimostrano le formule
+        $\Phi=\e^{A\Ts}$ e $\Gamma$ che nella Lezione 4 erano state solo enunciate. Qui non si
+        tocca nessun segnale: si fanno solo conti con le matrici. È quella che usa MATLAB.
+\end{enumerate}
+Un esercizio completo (Sezione~\ref{sec:esercizio}) le mette alla prova. Alla fine il prof
+spiega come sarà l'esame (Sezione~\ref{sec:esame}).
+
+Nella Lezione 5 avevo già completato, come spiegazione di supporto, la derivazione di
+$P_d(z)=(1-z^{-1})\Zt[P(s)/s]$. In questa lezione la svolge il prof: qui la riporto per intero
+come la fa lui.
+\end{supporto}
+
+% =====================================================================
+\section{Ripresa: la risposta al segnale rettangolare}
+\label{sec:ripresa}
+
+Il prof riparte da dove si era fermato: ``yesterday we didn't finish our journey from the
+continuous time system to the discrete time equivalent''.
+
+\subsection{Gradino meno gradino ritardato}
+
+L'impulso discreto $\delta(k)$ entra nella tenuta di ordine zero $H_0$, che produce il segnale
+rettangolare (box); il rettangolo entra in $P(s)$. Nella Lezione 5 si era visto che
+\[
+  Y(s)=Y_1(s)-Y_2(s),\qquad Y_1(s)=P(s)\cdot\frac1s,\qquad Y_2(s)=P(s)\cdot\frac1s\,\e^{-s\Ts},
+\]
+e quindi, antitrasformando, $y(t)=y_1(t)-y_2(t)$ con
+\[
+  y_2(t)=y_1(t-\Ts)
+\]
+per la tempo-invarianza di $P(s)$.
+
+Il prof lo ridisegna come equivalenza tra schemi (Figura~\ref{fig:equiv}): applicare $\delta(k)$
+alla catena $H_0\to P(s)$ equivale ad applicare a $P(s)$ un gradino a tempo continuo (si ottiene
+$Y_1$), applicare a una copia di $P(s)$ lo stesso gradino ritardato di $\Ts$ (si ottiene $Y_2$), e
+fare la differenza.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$\delta(k)$};
+\node[block] (H) at (0.9,0) {$H_0$}; \node[block] (P) at (3.0,0) {$P(s)$};
+\draw[sig] (0,0) -- (H); \draw[sig] (H) -- (P); \draw[sig] (P) -- (4.4,0) node[right] {$y(t)$};
+\node at (5.6,0) {$\equiv$};
+\node[left] at (7.4,0.9) {$\delta_{-1}(t)$}; \node[left] at (7.4,-0.9) {$\delta_{-1}(t-\Ts)$};
+\node[block] (P1) at (8.3,0.9) {$P(s)$}; \node[block] (P2) at (8.3,-0.9) {$P(s)$};
+\node[sum] (s) at (10.2,0) {};
+\draw[sig] (7.4,0.9) -- (P1); \draw[sig] (7.4,-0.9) -- (P2);
+\draw[sig] (P1) -| node[pos=0.25, above] {$Y_1(s)$} node[pos=0.9, left] {$+$} (s);
+\draw[sig] (P2) -| node[pos=0.25, below] {$Y_2(s)$} node[pos=0.9, left] {$-$} (s);
+\draw[sig] (s) -- (11.4,0) node[right] {$Y(s)$};
+\end{tikzpicture}
+\caption{L'impulso discreto attraverso tenuta e processo equivale alla differenza tra la risposta
+al gradino e la risposta al gradino ritardato di $\Ts$.}
+\label{fig:equiv}
+\end{figure}
+
+\subsection{Il campionamento}
+
+Interessa la sequenza dei campioni:
+\[
+  y_d(k\Ts)=\left\{y(t)\,;\;t=k\Ts\right\}.
+\]
+Poiché $y(t)=y_1(t)-y_2(t)$, campionando
+\[
+  y_d(k\Ts)=y_{1d}(k\Ts)-y_{2d}(k\Ts),
+\]
+dove $y_{1d}$ e $y_{2d}$ sono le versioni campionate di $y_1$ e $y_2$. Lo schema diventa quello
+della Figura~\ref{fig:rami}: due rami, ognuno con il suo campionatore, e una differenza. Poiché
+$y_2(t)=y_1(t-\Ts)$, il ramo inferiore produce i campioni del ramo superiore ritardati di un
+passo:
+\[
+  y_{2d}(k\Ts)=y_{1d}\big((k-1)\Ts\big).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0.9) {$\delta_{-1}(t)$}; \node[left] at (0,-0.9) {$\delta_{-1}(t-\Ts)$};
+\node[block] (P1) at (1.0,0.9) {$P(s)$}; \node[block] (P2) at (1.0,-0.9) {$P(s)$};
+\draw[sig] (0,0.9) -- (P1); \draw[sig] (0,-0.9) -- (P2);
+\draw (P1) -- node[above] {$y_1(t)$} (3.0,0.9); \draw (P2) -- node[below] {$y_2(t)$} (3.0,-0.9);
+\campionatore{3.0}{0.9}{$\Ts$} \campionatore{3.0}{-0.9}{$\Ts$}
+\node[sum] (s) at (7.0,0) {};
+\draw[sig] (3.7,0.9) -| node[pos=0.3, above] {$y_{1d}(k\Ts)$} node[pos=0.9, left] {$+$} (s);
+\draw[sig] (3.7,-0.9) -| node[pos=0.3, below] {$y_{2d}(k\Ts)=y_{1d}((k-1)\Ts)$} node[pos=0.9, left] {$-$} (s);
+\draw[sig] (s) -- (8.2,0) node[right] {$y_d(k\Ts)$};
+\end{tikzpicture}
+\caption{I due rami campionati: il ramo inferiore restituisce gli stessi campioni del ramo
+superiore, ritardati di un passo.}
+\label{fig:rami}
+\end{figure}
+
+\begin{oprof}
+Perché studiare le cose in questo modo? Perché non serve calcolare il segnale finale ``in un colpo
+solo'': si divide il calcolo in due parti, e la seconda è facilissima, perché è solo la prima
+spostata di un campione.
+\end{oprof}
+
+\subsection{Le trasformate \texorpdfstring{$\Zt$}{Z}}
+
+Si definisce
+\[
+  Y_{1d}(z)=\Zt[y_{1d}(k)].
+\]
+Il ramo inferiore, per la proprietà di ritardo della trasformata $\Zt$ (Lezione 3,
+$\Zt[f(k-1)]=z^{-1}F(z)$ per segnali causali), ha trasformata
+\[
+  Y_{2d}(z)=\Zt[y_{2d}(k)]=\Zt\big[y_{1d}((k-1)\Ts)\big]=z^{-1}Y_{1d}(z).
+\]
+Quindi
+\[
+  Y_d(z)=Y_{1d}(z)-Y_{2d}(z)=Y_{1d}(z)-z^{-1}Y_{1d}(z)=\left(1-z^{-1}\right)Y_{1d}(z),
+\]
+con
+\[
+  Y_{1d}(z)=\Zt[y_{1d}(k)],\qquad y_{1d}(k)=\text{campioni della risposta al gradino di }P(s).
+\]
+
+\begin{teorema}[Equivalente con tenuta di ordine zero]
+\label{teo:zoh}
+\[
+  P_d(z)=Y_d(z)=\left(1-z^{-1}\right)\Zt\!\left[\frac{P(s)}{s}\right].
+\]
+(Si ricordi che $P_d(z)=Y_d(z)$ perché l'ingresso è $\delta(k)$ e $\Zt[\delta(k)]=1$.)
+\end{teorema}
+
+\begin{oprof}
+Non serve calcolare la trasformata dell'uscita $y(t)$ né dei suoi campioni: basta la trasformata
+$\Zt$ della sequenza ottenuta campionando la \emph{risposta al gradino} di $P(s)$. ``And this is
+the magic''.
+
+La scrittura $\Zt[P(s)/s]$ è un \emph{abuso di notazione}: la trasformata $\Zt$ si applica a una
+sequenza, non a una funzione di $s$. Il significato è: si antitrasforma secondo Laplace $P(s)/s$
+(cioè si calcola la risposta al gradino), la si campiona, e alla sequenza dei campioni si applica
+la trasformata $\Zt$. ``It's a long sentence, but this is summarized by this notation''.
+\end{oprof}
+
+% =====================================================================
+\section{Il caso generale: poli reali e semplici}
+\label{sec:generale}
+
+Il prof mostra come procedere in generale, prima dell'esempio numerico della
+Sezione~\ref{sec:esercizio}.
+
+\subsection{Le ipotesi}
+
+Sia $P(s)=N(s)/D(s)$ \emph{strettamente propria} ($^\circ N<{}^\circ D$), ``to avoid any
+problem''. Allora
+\[
+  Y_1(s)=P(s)\cdot\frac1s=\frac{N(s)}{s\,D(s)}:
+\]
+il numeratore ha ancora grado $^\circ N$, il denominatore ha grado $^\circ D+1$. Moltiplicare per
+$1/s$ aggiunge una radice del denominatore nell'origine.
+
+Ipotesi semplificativa: $P(s)$ ha \emph{tutti poli reali}, ognuno con molteplicità $\mu=1$. Siano
+$p_1,\dots,p_n$ ($n={}^\circ D$), e sia $p_0=0$ il polo aggiunto dal gradino.
+
+\subsection{Ripasso: la scomposizione in fratti semplici}
+\label{sec:fratti}
+
+\begin{supporto}
+\textbf{L'idea.} Una funzione razionale strettamente propria con poli \emph{distinti} si può
+sempre scrivere come somma di frazioni semplici, una per polo:
+\[
+  \frac{N(s)}{(s-p_0)(s-p_1)\cdots(s-p_n)}=\frac{R_0}{s-p_0}+\frac{R_1}{s-p_1}+\cdots+\frac{R_n}{s-p_n}.
+\]
+I numeri $R_i$ si chiamano \emph{residui} (residues). Perché è utile: ogni termine
+$R_i/(s-p_i)$ ha un'antitrasformata nota, $R_i\,\e^{p_it}$ per $t\ge0$. Una funzione complicata
+diventa una somma di esponenziali, i \emph{modi} del sistema.
+
+\textbf{Metodo 1: principio d'identità dei polinomi} (quello che usa il prof nell'esercizio). Si
+porta la somma a denominatore comune, si scrive il numeratore come polinomio in $s$ e si
+uguagliano i coefficienti delle stesse potenze di $s$ a sinistra e a destra. Si ottiene un sistema
+lineare nei residui.
+
+\textbf{Metodo 2: formula dei residui.} Per un polo semplice $p_i$:
+\[
+  R_i=\lim_{s\to p_i}(s-p_i)\,Y_1(s).
+\]
+Il perché: moltiplicando la somma per $(s-p_i)$, il termine $i$-esimo diventa $R_i$, mentre tutti
+gli altri contengono il fattore $(s-p_i)$ e si annullano per $s\to p_i$.
+
+\textbf{Esempio.} $\dfrac{1}{s(s+2)}=\dfrac{R_0}{s}+\dfrac{R_1}{s+2}$.
+\begin{itemize}
+  \item Metodo 2: $R_0=\lim_{s\to0}s\cdot\frac{1}{s(s+2)}=\frac12$;
+        $R_1=\lim_{s\to-2}(s+2)\frac{1}{s(s+2)}=-\frac12$.
+  \item Metodo 1: $\frac{R_0(s+2)+R_1s}{s(s+2)}=\frac{(R_0+R_1)s+2R_0}{s(s+2)}$; uguagliando
+        con $\frac{0\cdot s+1}{s(s+2)}$: $R_0+R_1=0$, $2R_0=1$, quindi $R_0=\frac12$,
+        $R_1=-\frac12$.
+\end{itemize}
+Antitrasformando: $\frac12-\frac12\e^{-2t}$ per $t\ge0$.
+
+\textbf{Quando le ipotesi non valgono} (solo per sapere che esistono).
+\begin{itemize}
+  \item \emph{Polo multiplo} $p$ con molteplicità $\mu$: servono $\mu$ termini
+        $\frac{R_{1}}{s-p}+\frac{R_{2}}{(s-p)^2}+\dots+\frac{R_{\mu}}{(s-p)^\mu}$, che danno modi
+        del tipo $t^j\e^{pt}$.
+  \item \emph{Poli complessi coniugati} $\sigma\pm\jj\omega$: i residui sono complessi coniugati
+        e la coppia dà un modo reale $\e^{\sigma t}\cos(\omega t+\varphi)$.
+  \item Funzione \emph{non} strettamente propria: prima si fa la divisione tra polinomi (come
+        nella Lezione 4) e si scompone solo il resto.
+\end{itemize}
+\end{supporto}
+
+\subsection{Dalla risposta al gradino ai campioni}
+
+Con le ipotesi fatte,
+\[
+  Y_1(s)=\sum_{i=0}^{n}\frac{R_i}{s-p_i},\qquad p_0=0.
+\]
+Antitrasformando termine per termine, il termine con $p_0=0$ dà un gradino:
+\[
+  y_1(t)=R_0\,\delta_{-1}(t)+\sum_{i=1}^{n}R_i\,\e^{p_it}\qquad(t\ge0).
+\]
+``Not that bad'': la risposta al gradino è la somma di un gradino e di alcuni esponenziali.
+
+Per campionare si sostituisce $t$ con $k\Ts$. Il gradino continuo diventa il gradino discreto
+$\delta_{-1}(k)$ (la sequenza $1,1,1,\dots$), e ogni esponenziale diventa una potenza:
+\[
+  y_{1d}(k\Ts)=R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,\e^{p_ik\Ts}
+  =R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\left(\e^{p_i\Ts}\right)^k
+  =R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,p_{id}^{\,k},
+\]
+dove si è definito
+\[
+  p_{id}=\e^{p_i\Ts}.
+\]
+I campioni di un modo esponenziale continuo sono la potenza $k$-esima di un numero: è la
+``versione discreta'' del modo.
+
+\subsection{La trasformata \texorpdfstring{$\Zt$}{Z} dei campioni}
+
+Per linearità della trasformata $\Zt$:
+\[
+  Y_{1d}(z)=\Zt[y_{1d}(k)]=\Zt\left[R_0\,\delta_{-1}(k)\right]+\sum_{i=1}^{n}\Zt\left[R_i\,p_{id}^{\,k}\right].
+\]
+\begin{itemize}
+  \item Gradino discreto (``if you don't believe me''):
+        $\Zt[\delta_{-1}(k)]=\sum_{k=0}^{\infty}1\cdot z^{-k}=\dfrac{1}{1-z^{-1}}$, per la serie
+        geometrica $\sum_kq^k=1/(1-q)$ con $q=z^{-1}$ (convergente per $|z|>1$).
+  \item Potenza: $\Zt[p_{id}^{\,k}]=\sum_k(p_{id}z^{-1})^k=\dfrac{1}{1-p_{id}z^{-1}}$, già visto
+        nella Lezione 3.
+\end{itemize}
+Quindi
+\[
+  Y_{1d}(z)=\frac{R_0}{1-z^{-1}}+\sum_{i=1}^{n}R_i\,\frac{1}{1-p_{id}z^{-1}}.
+\]
+Portando tutto a denominatore comune si ottiene una funzione razionale:
+\[
+  Y_{1d}(z)=\frac{N_d(z)}{D_d(z)}=\frac{N_d(z)}{\left(1-z^{-1}\right)D_d^*(z)},\qquad
+  D_d^*(z)=\prod_{i=1}^{n}\left(1-p_{id}z^{-1}\right),
+\]
+dove $D_d^*$ ha radici in $\{p_{1d},\dots,p_{nd}\}$. Il fattore $(1-z^{-1})$ viene dal gradino.
+
+\subsection{La semplificazione finale}
+
+\[
+  P_d(z)=\left(1-z^{-1}\right)\Zt\!\left[\frac{P(s)}{s}\right]=\left(1-z^{-1}\right)Y_{1d}(z)
+  =\left(1-z^{-1}\right)\frac{N_d(z)}{\left(1-z^{-1}\right)D_d^*(z)}=\frac{N_d(z)}{D_d^*(z)}.
+\]
+Il fattore $(1-z^{-1})$ si semplifica: il gradino serviva solo per costruire il rettangolo, e
+nella funzione di trasferimento non deve restare.
+
+\begin{teorema}[Poli dell'equivalente con tenuta]
+Con le ipotesi fatte:
+\begin{itemize}
+  \item i poli di $P_d(z)$ sono $p_{id}=\e^{p_i\Ts}$, $i=1,\dots,n$;
+  \item $^\circ D_d^*={}^\circ D$: il numero di poli non cambia.
+\end{itemize}
+\end{teorema}
+
+\begin{oprof}
+E il numeratore? $^\circ N_d\ge{}^\circ N$? ``That is a hidden story'': per ora non c'è la
+risposta, ma il prof anticipa che a volte compaiono \emph{zeri in più}, in posizioni ``molto
+cattive''.
+\end{oprof}
+
+\begin{supporto}
+È il fenomeno degli \emph{zeri di campionamento} già incontrato nella Lezione 3 (zeri instabili
+``spuri'') e nella Lezione 4: la massa unitaria $1/s^2$ non ha zeri, ma il suo equivalente
+$\frac{\Ts^2}{2}\frac{z+1}{(z-1)^2}$ ha uno zero in $z=-1$, sul bordo della stabilità. Il libro
+consigliato discute come variano poli e zeri del sistema campionato al variare di $h$ (Åström e
+Wittenmark, §2.6, Esempio~2.19).
+\end{supporto}
+
+\begin{altreparole}
+I poli sono ``facili'': ogni modo continuo $\e^{p_it}$, letto ogni $\Ts$ secondi, diventa la
+sequenza $(\e^{p_i\Ts})^k$, quindi il polo si sposta in $\e^{p_i\Ts}$ e basta. Gli zeri invece
+dipendono da come i modi si combinano tra loro (dai residui), e il campionamento li rimescola in
+modo non banale.
+\end{altreparole}
+
+\begin{notafonti}
+Negli appunti (pag.~2) le somme usano a volte $m$ e a volte $n$ come limite superiore e come
+numero di poli. Ho usato sempre $n={}^\circ D$. La stessa derivazione è nei Lecture Notes (§2.3) e
+nel libro consigliato (§2.7, eq.~2.31, scritta con la formula dei residui).
+\end{notafonti}
+
+% =====================================================================
+\section{Conto a mano, MATLAB e tavole}
+\label{sec:tavole}
+
+\subsection{Serve davvero fare questi conti a mano?}
+
+\begin{oprof}
+Quando si progetta un sistema per un'azienda, non si fanno questi conti a mano: ``No, no, no.
+Absolutely not''. Però, come con l'intelligenza artificiale (domanda sbagliata, risultato
+sbagliato), MATLAB dà la risposta giusta al problema che gli hai posto, non necessariamente al
+problema che avevi in mente. Se cambi un segno in un polinomio e metti il risultato nel computer,
+il sistema diventa instabile. Avendo fatto il conto a mano una o due volte nella vita, quando usi il
+computer capisci subito se ti sta dando la risposta giusta.
+\end{oprof}
+
+\subsection{Il comando MATLAB}
+
+Il comando è \matlab{c2d} (``continuous to discrete''); la sintassi si trova nell'aiuto di
+MATLAB. Accetta in ingresso sia modelli in variabili di stato sia funzioni di trasferimento, e
+chiede il sistema, il periodo di campionamento e il metodo:
+\begin{center}
+\matlab{c2d(Sigma, T, 'zoh')}
+\end{center}
+\begin{itemize}
+  \item \matlab{'zoh'} (zero-order hold): l'equivalente discreto visto finora, quello di un
+        sistema comandato attraverso una tenuta e letto da un campionatore.
+  \item \matlab{'tustin'}: l'approssimazione trapezoidale (Lezione 3).
+  \item \matlab{'matched'}: il sistema discreto ottenuto mappando poli e zeri con l'esponenziale e
+        allineando il guadagno in bassa frequenza tra continuo e discreto (il pole-zero matching
+        della Lezione 3).
+\end{itemize}
+
+\subsection{Senza computer: le tavole}
+
+Il prof scherza: siete sulla stazione spaziale, tutto perde, dovete progettare sul momento il
+controllore del sistema di filtraggio dell'aria e non avete né computer né libro di controllo
+digitale.
+
+Molti libri, compreso quello consigliato dal prof, contengono \emph{tavole} che mettono in
+corrispondenza la trasformata di Laplace $Y(s)$, il segnale $y(t)$, la trasformata $\Zt$ $Y(z)$ e
+la sequenza $y_d(k)$ dei campioni (Tabella~\ref{tab:tavola}). Il libro intero è consultabile
+attraverso la biblioteca digitale dell'università.
+
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}cc|cc@{}}
+\toprule
+$Y(s)$ & $y(t)$ & $Y(z)$ & $y_d(k)$ \\
+\midrule
+$\dfrac1s$ & $\delta_{-1}(t)$ & $\dfrac{1}{1-z^{-1}}$ & $\delta_{-1}(k)$ \\[3mm]
+$\dfrac{1}{s+p}$ & $\e^{-pt}$ & $\dfrac{1}{1-\e^{-p\Ts}z^{-1}}$ & $\e^{-pk\Ts}$ \\[3mm]
+$\dfrac1s\cdot\dfrac{p}{s+p}$ & $1-\e^{-pt}$ & $\dfrac{(1-\e^{-p\Ts})z^{-1}}{(1-z^{-1})(1-\e^{-p\Ts}z^{-1})}$ & $1-\e^{-pk\Ts}$ \\
+\bottomrule
+\end{tabular}
+\caption{Struttura di una tavola di trasformate come quella disegnata dal prof (ricostruzione: il
+prof ne scrive solo le prime righe e le colonne). Ogni riga dà i campioni di $y(t)$ e la loro
+trasformata $\Zt$, \emph{non} l'equivalente con tenuta di $Y(s)$.}
+\label{tab:tavola}
+\end{table}
+
+\begin{oprof}
+Attenzione a non sbagliare. Se vi chiedo l'equivalente discreto di $P(s)=10/(s+10)$, \emph{non}
+dovete cercare nella tavola la riga $p/(s+p)$ e prendere direttamente la sua trasformata $\Zt$.
+Quella riga dà la trasformata dei campioni della risposta \emph{impulsiva}
+($\e^{-pt}\to\e^{-pk\Ts}$). Ma per l'equivalente discreto non si applica un impulso: si applica il
+rettangolo, e la risposta è $(1-z^{-1})$ per il campionamento della risposta al gradino. Si deve
+quindi cercare la riga di $P(s)/s$, cioè $\frac1s\cdot\frac{p}{s+p}$, e poi moltiplicare per
+$(1-z^{-1})$. ``You cannot use the table in a straightforward way. You have to use your brain''.
+\end{oprof}
+
+\begin{altreparole}
+Il $(1-z^{-1})$ serve a cancellare il gradino alla fine: il fattore $(1-z^{-1})$ si semplifica tra
+numeratore e denominatore. Se lo si dimentica resta un polo in più in $z=1$, che non c'entra
+niente con il processo.
+\end{altreparole}
+
+\begin{notafonti}
+Il libro consigliato riporta lo stesso avvertimento quasi con le stesse parole (Åström e
+Wittenmark, §2.7, ``Warning'' sotto la Tabella~2.3: è un errore molto comune credere che la
+trasformata $\Zt$ della tavola dia il campionamento con tenuta). La procedura in tre passi del
+libro (risposta al gradino, sua trasformata $\Zt$, divisione per la trasformata del gradino) è la
+stessa del prof. Nel disegno del prof la terza riga della tavola è scritta come
+``$\left[\frac1s\cdot\frac{p}{s+p}\right]$'' in corrispondenza di $\e^{-pt}$: la riga corretta per
+$\frac1s\cdot\frac{p}{s+p}$ è $1-\e^{-pt}$, come nella Tabella~\ref{tab:tavola}. Ho ricostruito
+la tavola in questo senso.
+\end{notafonti}
+
+\begin{notafonti}
+Qui la registrazione si interrompe (``let's stop recording''): il prof ricorda che uno studente
+gli aveva chiesto come sarà l'esame, ma lo studente non è presente. I dettagli sull'esame arrivano
+a fine lezione (Sezione~\ref{sec:esame}).
+\end{notafonti}
+
+% =====================================================================
+\section{La strada delle variabili di stato}
+\label{sec:stato}
+
+\subsection{Ripasso: il modello in variabili di stato}
+
+\begin{supporto}
+Un sistema lineare tempo-invariante con ingresso $u$, uscita $y$ e stato $x\in\mathbb{R}^n$ si
+scrive
+\[
+  \Sigma:\quad
+  \begin{cases}\dot x(t)=A\,x(t)+B\,u(t)\\ y(t)=C\,x(t)+D\,u(t)\end{cases}
+  \qquad A\in\mathbb{R}^{n\times n},\;B\in\mathbb{R}^{n\times1},\;C\in\mathbb{R}^{1\times n},\;D\in\mathbb{R}.
+\]
+Lo \emph{stato} è l'insieme minimo di variabili che, insieme agli ingressi futuri, determina
+tutta l'evoluzione futura (per una massa: posizione e velocità). La funzione di trasferimento è
+$P(s)=C(sI-A)^{-1}B+D$ (Lezione 4).
+\end{supporto}
+
+Il prof ricorda dal corso di Teoria dei sistemi (``the wonderful class'') che da $P(s)$ si può
+sempre ricavare un modello in variabili di stato equivalente e viceversa:
+\[
+  P(s)\;\Longleftrightarrow\;\Sigma:\begin{cases}\dot x(t)=Ax(t)+Bu(t)\\y(t)=Cx(t)+Du(t)\end{cases}
+\]
+La rappresentazione in variabili di stato è ``una finestra in più sul sistema'': con la funzione di
+trasferimento si vedono solo ingresso e uscita, con lo stato si guarda dentro (``into the guts of
+the system''). La dinamica è la stessa, cambia solo il modo di rappresentarla.
+
+L'idea: applicare il rettangolo, vedere come evolve lo stato, campionare stato e uscita, e da lì
+ricavare l'equivalente discreto (Figura~\ref{fig:sigma}). Per farlo serve la soluzione
+dell'equazione di stato con uno stato iniziale e un ingresso generici.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$u_d(k)$};
+\node[block] (H) at (0.9,0) {$H_0$}; \node[block] (S) at (3.6,0) {$\Sigma$};
+\draw[sig] (0,0) -- (H); \draw[sig] (H) -- node[above] {$u_H(t)$} (S);
+\draw (S) -- node[above] {$y(t)$} (5.2,0); \campionatore{5.2}{0}{$\Ts$}
+\draw[sig] (5.9,0) -- (6.8,0) node[right] {$y_d(k)$};
+\draw (S) -- node[right] {$x(t)$} (3.6,-1.3); \campionatore{3.6}{-1.3}{}
+\draw[sig] (4.3,-1.3) -- (5.2,-1.3) node[right] {$x_d(k)$};
+\end{tikzpicture}
+\caption{Il modello in variabili di stato comandato dalla tenuta. Si campionano sia l'uscita sia
+lo stato.}
+\label{fig:sigma}
+\end{figure}
+
+\subsection{Ripasso: derivata dell'esponenziale di matrice}
+\label{sec:derexp}
+
+\begin{supporto}
+Nella Lezione 4 si è definito
+\[
+  \e^{At}=I+At+\frac{(At)^2}{2!}+\frac{(At)^3}{3!}+\cdots=\sum_{j=0}^{\infty}\frac{A^jt^j}{j!}.
+\]
+Servono quattro proprietà.
+\begin{enumerate}
+  \item \textbf{Valore in zero.} $\e^{A\cdot0}=I$: nella serie sopravvive solo il primo termine.
+  \item \textbf{Derivata.} Derivando la serie termine per termine,
+        \[
+          \frac{d}{dt}\e^{At}=0+A+\frac{2A^2t}{2!}+\frac{3A^3t^2}{3!}+\cdots
+          =A\left(I+At+\frac{(At)^2}{2!}+\cdots\right)=A\,\e^{At}=\e^{At}A.
+        \]
+        $A$ si può mettere a sinistra o a destra perché commuta con le sue potenze. Allo stesso
+        modo $\frac{d}{dt}\e^{-At}=-A\,\e^{-At}=-\e^{-At}A$.
+  \item \textbf{Inversa.} $\e^{-At}\e^{At}=I$, quindi $\e^{-At}=(\e^{At})^{-1}$: l'esponenziale di
+        matrice è sempre invertibile. Più in generale $\e^{At_1}\e^{At_2}=\e^{A(t_1+t_2)}$.
+  \item \textbf{Derivata di un prodotto di matrici.} $\frac{d}{dt}[M(t)x(t)]=\dot M(t)x(t)+M(t)\dot x(t)$,
+        rispettando l'ordine dei fattori (le matrici in generale non commutano).
+\end{enumerate}
+Nel caso scalare ($n=1$, $A=a$) tutto si riduce alle regole note: $\frac{d}{dt}\e^{at}=a\e^{at}$.
+\end{supporto}
+
+\subsection{La soluzione dell'equazione di stato}
+\label{sec:soluzione}
+
+Il prof la ricava passo per passo (``maybe you already saw it, I don't know, I don't care''). È la
+\emph{formula di Lagrange} o della variazione delle costanti.
+\begin{enumerate}
+  \item Si parte da $\dot x(t)=Ax(t)+Bu(t)$ e si porta il termine in $x$ a sinistra:
+        \[
+          \dot x(t)-Ax(t)=Bu(t).
+        \]
+  \item Si premoltiplicano entrambi i membri per $\e^{-At}$:
+        \[
+          \e^{-At}\left[\dot x(t)-Ax(t)\right]=\e^{-At}Bu(t).
+        \]
+  \item Il membro di sinistra è la derivata di un prodotto. Infatti, per le proprietà 2 e 4 della
+        Sezione~\ref{sec:derexp},
+        \[
+          \frac{d}{dt}\left[\e^{-At}x(t)\right]=-\e^{-At}Ax(t)+\e^{-At}\dot x(t)=\e^{-At}\left[\dot x(t)-Ax(t)\right].
+        \]
+        Quindi
+        \[
+          \frac{d}{dt}\left[\e^{-At}x(t)\right]=\e^{-At}Bu(t).
+        \]
+  \item Si integrano entrambi i membri da $0$ a $t$, chiamando $\tau$ la variabile di
+        integrazione:
+        \[
+          \int_0^t\frac{d}{d\tau}\left[\e^{-A\tau}x(\tau)\right]d\tau=\int_0^t\e^{-A\tau}Bu(\tau)\,d\tau.
+        \]
+        A sinistra l'integrale della derivata è la differenza dei valori agli estremi; in
+        $\tau=0$ si ha $\e^{0}=I$:
+        \[
+          \e^{-At}x(t)-x(0)=\int_0^t\e^{-A\tau}Bu(\tau)\,d\tau.
+        \]
+  \item Si premoltiplicano entrambi i membri per $\e^{At}$, usando $\e^{At}\e^{-At}=I$ ed
+        $\e^{At}\e^{-A\tau}=\e^{A(t-\tau)}$ (si può portare $\e^{At}$ dentro l'integrale perché
+        non dipende da $\tau$):
+        \[
+          x(t)-\e^{At}x(0)=\int_0^t\e^{A(t-\tau)}Bu(\tau)\,d\tau.
+        \]
+\end{enumerate}
+
+\begin{teorema}[Soluzione dell'equazione di stato]
+\label{teo:lagrange}
+\[
+  x(t)=\e^{At}x(0)+\int_0^t\e^{A(t-\tau)}B\,u(\tau)\,d\tau.
+\]
+\end{teorema}
+
+\begin{altreparole}
+Due contributi. Il primo, $\e^{At}x(0)$, è l'\emph{evoluzione libera}: dove andrebbe lo stato
+partendo da $x(0)$ senza ingresso. L'esponenziale ``fa avanzare'' lo stato di un tempo $t$. Il
+secondo è l'\emph{evoluzione forzata}: ogni ``spinta'' $Bu(\tau)\,d\tau$ data all'istante $\tau$
+viene fatta evolvere liberamente per il tempo che resta, $t-\tau$, e tutte le spinte si sommano.
+Nel caso scalare con $a<0$, le spinte vecchie sono ``dimenticate'' esponenzialmente.
+\end{altreparole}
+
+\subsection{Il modello discreto}
+\label{sec:discreto}
+
+Nel sistema controllato da computer (Figura~\ref{fig:sigma}) la sequenza $u_d(k)$ passa per la
+tenuta, che produce $u_H(t)$; il sistema $\Sigma$ produce lo stato $x(t)$ e l'uscita $y(t)$. Per
+trovare la versione a tempo discreto si campionano lo stato, $x_d(k)$, e l'uscita, $y_d(k)$. Si
+cerca un modello
+\[
+  \Sigma_d:\quad
+  \begin{cases}x_d\big((k+1)\Ts\big)=\Phi\,x_d(k\Ts)+\Gamma\,u_d(k\Ts)\\
+  y_d(k\Ts)=C\,x_d(k\Ts)+D\,u_d(k\Ts)\end{cases}
+\]
+Le matrici dell'uscita restano $C$ e $D$: l'equazione d'uscita è \emph{statica}, un'identità punto
+per punto tra stato, ingresso e uscita, senza dinamica. Se vale per ogni $t$, vale in particolare
+per $t=k\Ts$.
+
+\begin{notafonti}
+Negli appunti (pag.~4) il modello discreto è scritto con $F,G,H,J$, con ``$H=C$, $J=D$'' (nella
+trascrizione si sente ``$J$ is equal to $B$'', che è un errore di riconoscimento o un lapsus:
+dall'equazione d'uscita $J=D$). A pagina 5 il prof passa a $\Phi$ e $\Gamma$: li uso fin da
+subito.
+\end{notafonti}
+
+La domanda è: come si ottiene $x_d((k+1)\Ts)$ a partire da $x_d(k\Ts)$ e $u_d(k\Ts)$?
+
+\paragraph{Passo 1: la soluzione su un periodo.} Il Teorema~\ref{teo:lagrange} vale partendo da
+qualunque istante, perché il sistema è tempo-invariante. Si prende come istante iniziale $k\Ts$ e
+come istante finale $(k+1)\Ts$: il tempo che passa è $\Ts$, e
+\[
+  x_d\big((k+1)\Ts\big)=\e^{A\Ts}x_d(k\Ts)+\int_{k\Ts}^{(k+1)\Ts}\e^{A[(k+1)\Ts-\tau]}B\,u_H(\tau)\,d\tau.
+\]
+(Si ottiene dalla formula con $0\to k\Ts$, $t\to(k+1)\Ts$, $t-0\to\Ts$.)
+
+\paragraph{Passo 2: l'ingresso è costante sul periodo.} Qui entra la tenuta. Per ogni sequenza in
+ingresso, l'uscita della tenuta è una successione di tratti costanti (rettangoli, o una scala;
+Figura~\ref{fig:boxscala}):
+\[
+  u_H(t)=u_d(k\Ts)\qquad\forall t\in[k\Ts,(k+1)\Ts[.
+\]
+Quindi $u_H(\tau)$ è costante tra due istanti di campionamento: si può portare fuori
+dall'integrale e sostituire con $u_d(k\Ts)$:
+\[
+  x_d\big((k+1)\Ts\big)=\e^{A\Ts}x_d(k\Ts)+\left[\int_{k\Ts}^{(k+1)\Ts}\e^{A[(k+1)\Ts-\tau]}B\,d\tau\right]u_d(k\Ts).
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/box_scala.pdf}
+\caption{L'uscita della tenuta è costante su ogni periodo: un rettangolo per l'impulso (a
+sinistra), una scala per una sequenza generica (a destra).}
+\label{fig:boxscala}
+\end{figure}
+
+\paragraph{Passo 3: cambio di variabile.} Si pone $\sigma=(k+1)\Ts-\tau$. Allora:
+\begin{itemize}
+  \item per $\tau=k\Ts$, $\sigma=\Ts$; per $\tau=(k+1)\Ts$, $\sigma=0$;
+  \item $d\sigma=-d\tau$, cioè $d\tau=-d\sigma$.
+\end{itemize}
+L'integrale diventa
+\[
+  \int_{\Ts}^{0}\e^{A\sigma}B\,(-d\sigma)=\int_0^{\Ts}\e^{A\sigma}B\,d\sigma,
+\]
+dove il segno meno è stato usato per scambiare gli estremi. Il risultato non dipende più da $k$:
+la matrice è la stessa a ogni passo.
+
+\begin{teorema}[Equivalente discreto in variabili di stato]
+\label{teo:phigamma}
+\[
+  \begin{cases}x_d\big((k+1)\Ts\big)=\Phi\,x_d(k\Ts)+\Gamma\,u_d(k\Ts)\\
+  y_d(k\Ts)=C\,x_d(k\Ts)+D\,u_d(k\Ts)\end{cases}
+  \qquad
+  \Phi=\e^{A\Ts},\qquad\Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\;B.
+\]
+\end{teorema}
+Sono le formule enunciate nella Lezione 4 (lì $F_d$ e $G_d$), ora dimostrate. Il nuovo nome delle
+matrici, $\Phi$ e $\Gamma$, serve a sottolineare il nuovo risultato.
+
+\begin{notafonti}
+Negli appunti (pag.~5) l'ultima riga della derivazione riporta ``$u_d(k+1)$'' accanto
+all'integrale: è una svista per $u_d(k\Ts)$, come nella riga precedente e nella formula finale.
+Il risultato coincide con i Lecture Notes (§2.3) e con il libro consigliato (Åström e Wittenmark,
+§2.3, eq.~2.4--2.5).
+\end{notafonti}
+
+\begin{altreparole}
+$\Phi$ dice dove va lo stato in un periodo se non lo si spinge; $\Gamma$ dice quanto lo sposta
+una spinta di valore $1$ tenuta costante per tutto il periodo. La tenuta è ciò che rende il
+modello \emph{esatto} (non un'approssimazione come Eulero): tra un campione e l'altro l'ingresso
+è davvero costante.
+\end{altreparole}
+
+\subsection{Come si calcolano \texorpdfstring{$\Phi$}{Phi} e \texorpdfstring{$\Gamma$}{Gamma}}
+\label{sec:serie}
+
+\paragraph{$\Phi$.} Per definizione è una serie con infiniti termini:
+\[
+  \Phi=\e^{A\Ts}=I+A\Ts+\frac{(A\Ts)^2}{2}+\frac{(A\Ts)^3}{3!}+\cdots
+\]
+A volte il calcolo si fa in forma chiusa. Il prof cita il caso in cui $A$ è nilpotente.
+
+\begin{supporto}
+\textbf{Matrice nilpotente.} Una matrice quadrata $A$ è \emph{nilpotente} se una sua potenza è la
+matrice nulla: $A^j=0$ per qualche $j$ (e quindi per tutte le potenze successive). In quel caso la
+serie dell'esponenziale si ferma da sola, perché tutti i termini da $A^j$ in poi sono nulli.
+\end{supporto}
+
+\begin{esempio}
+\[
+  A=\begin{bmatrix}0&1\\0&0\end{bmatrix},\qquad
+  A^2=\begin{bmatrix}0&1\\0&0\end{bmatrix}\begin{bmatrix}0&1\\0&0\end{bmatrix}=\begin{bmatrix}0&0\\0&0\end{bmatrix},\qquad
+  A^j=0\;\;\forall j\ge2.
+\]
+Quindi $\Phi=I+A\Ts=\begin{bmatrix}1&\Ts\\0&1\end{bmatrix}$ esattamente: si calcolano i primi
+termini e si è finito. È la matrice del doppio integratore (la massa unitaria), lo stesso
+risultato della Lezione 4.
+\end{esempio}
+
+In molti casi non si è così fortunati, e bisogna decidere dove fermarsi. Con $\Ts=10^{-3}$~s il
+termine $\frac{(A\Ts)^2}{2}$ è dell'ordine di $10^{-6}$ e il successivo di $10^{-9}$: il contributo
+dei termini alti è minimo, e troncare al primo o al secondo ordine va bene (``if not [nilpotent],
+truncation is fine'').
+
+\begin{supporto}
+Il criterio preciso non è ``$\Ts$ piccolo'' ma ``$A\Ts$ piccolo'': i termini della serie
+decrescono come $\|A\Ts\|^j/j!$. Se il sistema ha dinamiche veloci (autovalori di $A$ grandi in
+modulo, per esempio $-1000$) e $\Ts=10^{-3}$, allora $A\Ts\approx-1$ e troncare al secondo
+termine dà un errore grande. Esempio numerico ($A=-10$, $\Ts=0{,}01$, quindi $A\Ts=-0{,}1$; dallo
+script dell'Appendice~\ref{app:python}): con 1, 2, 3, 4 termini l'errore su $\Phi=\e^{-0{,}1}$ vale
+circa $10^{-1}$, $5\cdot10^{-3}$, $2\cdot10^{-4}$, $4\cdot10^{-6}$.
+\end{supporto}
+
+\paragraph{$\Gamma$.} È un po' più complicata, ma si calcola integrando la serie termine per
+termine:
+\[
+  \Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B=\int_0^{\Ts}\left(I+A\sigma+\frac{A^2\sigma^2}{2}+\cdots\right)d\sigma\,B
+  =\left[I\Ts+\frac{A\Ts^2}{2}+\frac{A^2\Ts^3}{3!}+\cdots\right]B.
+\]
+Con $\Ts=10^{-3}$ si ha $\Ts^2=10^{-6}$, \dots: anche qui il troncamento va bene.
+
+\begin{esempio}[Doppio integratore]
+Con $A$ nilpotente come sopra e $B=\begin{bmatrix}0\\1\end{bmatrix}$:
+\[
+  \Gamma=\left(I\Ts+A\frac{\Ts^2}{2}\right)B=\begin{bmatrix}\Ts&\Ts^2/2\\0&\Ts\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}
+  =\begin{bmatrix}\Ts^2/2\\ \Ts\end{bmatrix},
+\]
+come nella Lezione 4.
+\end{esempio}
+
+\subsection{La funzione di trasferimento \texorpdfstring{$P_d(z)$}{Pd(z)}}
+
+Si definiscono le trasformate
+\[
+  X_d(z)=\Zt[x_d(k)],\quad Y_d(z)=\Zt[y_d(k)],\quad U_d(z)=\Zt[u_d(k)],\quad
+  zX_d(z)=\Zt[x_d(k+1)]
+\]
+(proprietà di anticipo, con stato iniziale nullo; la trasformata di un vettore è il vettore delle
+trasformate). Trasformando il modello del Teorema~\ref{teo:phigamma}:
+\[
+  zX_d(z)=\Phi X_d(z)+\Gamma U_d(z),\qquad Y_d(z)=CX_d(z)+DU_d(z).
+\]
+``Nothing new'': è lo stesso conto della Lezione 4.
+\begin{enumerate}
+  \item Dalla prima: $(zI-\Phi)X_d(z)=\Gamma U_d(z)$, quindi $X_d(z)=(zI-\Phi)^{-1}\Gamma U_d(z)$.
+  \item Sostituendo nella seconda: $Y_d(z)=\left[C(zI-\Phi)^{-1}\Gamma+D\right]U_d(z)$.
+\end{enumerate}
+
+\begin{teorema}
+\[
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}=C\,(zI-\Phi)^{-1}\,\Gamma+D=\frac{N_d(z)}{D_d^*(z)},\qquad
+  D_d^*(z)=\det(zI-\Phi).
+\]
+\end{teorema}
+
+Poiché $\Phi\in\mathbb{R}^{n\times n}$ (come $A$), $\det(zI-\Phi)$ è il polinomio caratteristico di
+$\Phi$, di grado $n$. Quindi $P_d(z)$ ha $n$ poli, e $\Phi$ ha $n$ autovalori:
+\[
+  \text{poli di }P_d(z)\;\Longleftrightarrow\;\text{autovalori di }\Phi.
+\]
+Il $D_d^*$ è lo stesso della strada dei segnali, quello rimasto dopo aver semplificato il fattore
+$(1-z^{-1})$ dell'integratore.
+
+\begin{supporto}
+Precisazione: i poli di $P_d(z)$ sono autovalori di $\Phi$, ma non sempre tutti. Se
+nell'espressione $C\,\adj(zI-\Phi)\,\Gamma$ compare un fattore uguale a uno di $\det(zI-\Phi)$, c'è
+una cancellazione polo-zero e quel modo non si vede dall'uscita (o non è eccitato dall'ingresso).
+Con un modello minimo (ottenuto, per esempio, dalla forma canonica di una funzione di
+trasferimento senza cancellazioni) le due cose coincidono.
+\end{supporto}
+
+\subsection{Dove vanno gli autovalori}
+
+Se $A$ ha autovalori $\lambda_i$ (che sono anche i poli $p_i$ di $P(s)$), i modi, i segnali base che
+compongono qualunque risposta, sono del tipo
+\[
+  t^j\,\e^{\lambda_it},
+\]
+dove l'esponente $j$ dipende dalla molteplicità di $\lambda_i$ (per un autovalore semplice $j=0$;
+con molteplicità $\mu$, $j=0,\dots,\mu-1$). Campionando:
+\[
+  (k\Ts)^j\,\e^{\lambda_ik\Ts}=\Ts^j\,k^j\left(\e^{\lambda_i\Ts}\right)^k\;\propto\;k^j\,\lambda_{id}^{\,k},
+  \qquad\boxed{\lambda_{id}=\e^{\lambda_i\Ts}.}
+\]
+Il fattore costante $\Ts^j$ non cambia la forma del modo. Ogni modo continuo ha quindi un
+corrispondente discreto, e
+\[
+  \text{autovalori di }\Phi:\;\lambda_{id}\;\Longleftrightarrow\;\text{poli }p_{id}\text{ di }P_d(z).
+\]
+In ogni caso la mappa dal continuo al discreto è l'esponenziale, la stessa trovata per la strada
+dei segnali.
+
+\subsection{Confronto tra le due strade}
+
+\begin{oprof}
+Con la strada dei segnali si applica il rettangolo, lo si scompone in gradini, si calcola la
+risposta al gradino, la si campiona, se ne fa la trasformata $\Zt$ e la si elabora: Laplace,
+tempo, campionamento, $\Zt$. È un processo lungo, ma si capisce senza algebra delle matrici, ed è
+adatto a chi non ha seguito corsi di algebra o di controlli avanzati. Con le variabili di stato si
+saltano tutti i passaggi sui segnali: si parte dal modello, si discretizzano le matrici e si
+ottiene direttamente il risultato, senza calcolare nessuna evoluzione nel tempo. A volte conviene,
+anche dal punto di vista del calcolo, convertire il processo dato come funzione di trasferimento in
+un modello in variabili di stato.
+\end{oprof}
+
+\begin{oprof}
+MATLAB fa proprio così. Se gli si dà una funzione di trasferimento, per prima cosa la converte in
+variabili di stato, calcola l'esponenziale di matrice e poi converte il risultato.
+``MATLAB is for matrix laboratory'': gestisce matrici, quindi traduce tutto nel suo linguaggio.
+\end{oprof}
+
+\subsection{Dalla funzione di trasferimento alle variabili di stato: la forma canonica di controllo}
+\label{sec:canonica}
+
+Si può ottenere facilmente un modello in variabili di stato di un processo dato come funzione di
+trasferimento. Il trucco è scrivere il denominatore \emph{monico} (coefficiente del termine di grado
+massimo uguale a $1$):
+\[
+  P(s)=\frac{N(s)}{D(s)}=\frac{b_ms^m+b_{m-1}s^{m-1}+\dots+b_0}{s^n+a_{n-1}s^{n-1}+\dots+a_0},\qquad n>m.
+\]
+
+\begin{supporto}
+\textbf{Da dove viene la forma canonica: il caso $n=2$.} Sia
+\[
+  P(s)=\frac{Y(s)}{U(s)}=\frac{b_1s+b_0}{s^2+a_1s+a_0}.
+\]
+\begin{enumerate}
+  \item Si introduce una variabile ausiliaria $V(s)=\dfrac{U(s)}{s^2+a_1s+a_0}$, così che
+        $Y(s)=(b_1s+b_0)V(s)$. In pratica si separa il denominatore (la dinamica) dal numeratore
+        (come si combina l'uscita).
+  \item Nel tempo, la prima relazione è l'equazione differenziale
+        $\ddot v+a_1\dot v+a_0v=u$, cioè $\ddot v=-a_0v-a_1\dot v+u$.
+  \item Si scelgono come stati $v$ e le sue derivate: $x_1=v$, $x_2=\dot v$. Allora
+        \[
+          \dot x_1=x_2,\qquad \dot x_2=\ddot v=-a_0x_1-a_1x_2+u.
+        \]
+  \item L'uscita è $y=b_1\dot v+b_0v=b_0x_1+b_1x_2$.
+\end{enumerate}
+In forma matriciale:
+\[
+  \dot x=\underbrace{\begin{bmatrix}0&1\\-a_0&-a_1\end{bmatrix}}_{A}x+\underbrace{\begin{bmatrix}0\\1\end{bmatrix}}_{B}u,
+  \qquad y=\underbrace{\begin{bmatrix}b_0&b_1\end{bmatrix}}_{C}x .
+\]
+\textbf{Verifica.} $sI-A=\begin{bmatrix}s&-1\\a_0&s+a_1\end{bmatrix}$, con
+$\det(sI-A)=s^2+a_1s+a_0$. Con l'inversa tramite aggiunta (Lezione 4):
+\[
+  (sI-A)^{-1}B=\frac{1}{s^2+a_1s+a_0}\begin{bmatrix}s+a_1&1\\-a_0&s\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}
+  =\frac{1}{s^2+a_1s+a_0}\begin{bmatrix}1\\s\end{bmatrix}.
+\]
+Quindi $C(sI-A)^{-1}B=\frac{b_0+b_1s}{s^2+a_1s+a_0}=P(s)$.
+
+\textbf{Esempio: il doppio integratore.} $P(s)=1/s^2$: $a_0=a_1=0$, $b_0=1$, $b_1=0$. Allora
+$A=\begin{bmatrix}0&1\\0&0\end{bmatrix}$, $B=\begin{bmatrix}0\\1\end{bmatrix}$,
+$C=\begin{bmatrix}1&0\end{bmatrix}$: $x_1$ è la posizione, $x_2$ la velocità, l'ingresso è
+l'accelerazione (la forza su una massa unitaria). È la matrice nilpotente della
+Sezione~\ref{sec:serie}.
+
+\textbf{Esempio: primo ordine.} $P(s)=\frac{b_0}{s+a_0}$: $A=[-a_0]$, $B=[1]$, $C=[b_0]$.
+\end{supporto}
+
+\begin{definizione}[Forma canonica di controllo]
+Per $P(s)$ strettamente propria con denominatore monico:
+\[
+  \dot x(t)=\begin{bmatrix}
+  0&1&0&\cdots&0\\
+  0&0&1&\cdots&0\\
+  \vdots&&&\ddots&\vdots\\
+  0&0&\cdots&0&1\\
+  -a_0&-a_1&\cdots&\cdots&-a_{n-1}
+  \end{bmatrix}x(t)+\begin{bmatrix}0\\0\\\vdots\\0\\1\end{bmatrix}u(t),
+  \qquad
+  y(t)=\begin{bmatrix}b_0&b_1&\cdots&b_{n-1}\end{bmatrix}x(t),
+\]
+con $x\in\mathbb{R}^n$. La matrice $A$ ha $1$ sulla sopradiagonale, i coefficienti del denominatore
+cambiati di segno nell'ultima riga, zeri altrove. $B$ ha tutti zeri tranne l'ultimo elemento, $1$.
+$C$ contiene i coefficienti del numeratore.
+\end{definizione}
+
+\begin{oprof}
+Alcuni dei $b_{n-i}$ possono essere zero: se il grado relativo $n-m$ è maggiore di $1$, i
+coefficienti da $b_{m+1}$ a $b_{n-1}$ sono nulli. Questa forma vale solo per funzioni di
+trasferimento strettamente proprie ($D=0$). Il prof non mostra il caso proprio ($n=m$), in cui si
+divide prima il numeratore per il denominatore e il quoziente costante diventa $D$.
+\end{oprof}
+
+Da qui si chiude il cerchio:
+\[
+  A\;\Rightarrow\;\Phi=\e^{A\Ts},\qquad A,B\;\Rightarrow\;\Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B,
+  \qquad P_d(z)=C(zI-\Phi)^{-1}\Gamma\quad(D=0).
+\]
+
+\begin{notafonti}
+Negli appunti (pag.~7) accanto a ``$n>m$'' c'è ``$(n=m)$'' tra parentesi; la trascrizione chiarisce
+che la forma mostrata vale solo per funzioni strettamente proprie e che il caso proprio non viene
+trattato. Ho seguito la trascrizione.
+\end{notafonti}
+
+% =====================================================================
+\section{Esercizio: l'equivalente discreto di \texorpdfstring{$P(s)=10/(s+10)$}{P(s)=10/(s+10)}}
+\label{sec:esercizio}
+
+``In the last 10--15 minutes'' il prof svolge un esercizio passo per passo, con la prima strada
+(quella dei segnali).
+
+\begin{esempio}[Esercizio del prof]
+Trovare l'equivalente discreto (DTE) di $P(s)=\dfrac{10}{s+10}$.
+\end{esempio}
+
+\paragraph{Passo 0: la formula.}
+\[
+  P_d(z)=\left(1-z^{-1}\right)\Zt\!\left[\frac{P(s)}{s}\right]=\left(1-z^{-1}\right)\Zt\!\left[\frac{10}{s+10}\cdot\frac1s\right].
+\]
+Bisogna prima ottenere l'antitrasformata di $\frac{10}{s+10}\cdot\frac1s$, cioè $y_1(t)$.
+
+\paragraph{Passo 1: fratti semplici.} La funzione ha due poli semplici, in $0$ e in $-10$, quindi
+i residui si calcolano facilmente:
+\[
+  \frac{10}{(s+10)}\cdot\frac1s=\frac{R_1}{s}+\frac{R_2}{s+10}=\frac{R_1(s+10)+R_2s}{s(s+10)}
+  =\frac{(R_1+R_2)s+10R_1}{s(s+10)}.
+\]
+Si uguagliano i coefficienti con il numeratore $10=0\cdot s+10$:
+\[
+  \begin{cases}s^1:\;R_1+R_2=0\\ s^0:\;10R_1=10\end{cases}
+  \quad\Rightarrow\quad R_1=1,\;R_2=-1.
+\]
+(Il prof scherza: ``you can ask ChatGPT to solve this''.) Verifica con la formula dei residui:
+$R_1=\lim_{s\to0}s\cdot\frac{10}{s(s+10)}=1$, $R_2=\lim_{s\to-10}(s+10)\frac{10}{s(s+10)}=\frac{10}{-10}=-1$.
+
+\paragraph{Passo 2: antitrasformata.}
+\[
+  \frac1s-\frac{1}{s+10}\;\overset{\Lap^{-1}}{\Longrightarrow}\;
+  y_1(t)=\delta_{-1}(t)-\e^{-10t}\delta_{-1}(t)=\delta_{-1}(t)\left[1-\e^{-10t}\right].
+\]
+Il prof prima scrive ``$t\ge0$'', poi lo cancella e moltiplica anche l'esponenziale per il
+gradino: è un modo compatto per dire che il segnale è causale.
+
+\paragraph{Passo 3: campionamento.} Con $t=k\Ts$:
+\[
+  y_{1d}(k\Ts)=y_1(t)\big|_{t=k\Ts}=\delta_{-1}(k\Ts)\left[1-\e^{-10k\Ts}\right]
+  =\delta_{-1}(k)-\delta_{-1}(k)\,p_d^{\,k},\qquad\boxed{p_d=\e^{-10\Ts}}.
+\]
+
+\paragraph{Passo 4: trasformata $\Zt$.}
+\[
+  Y_{1d}(z)=\frac{1}{1-z^{-1}}-\frac{1}{1-z^{-1}p_d}.
+\]
+A denominatore comune:
+\[
+  Y_{1d}(z)=\frac{\left(1-z^{-1}p_d\right)-\left(1-z^{-1}\right)}{\left(1-z^{-1}\right)\left(1-z^{-1}p_d\right)}
+  =\frac{1-z^{-1}p_d-1+z^{-1}}{\left(1-z^{-1}\right)\left(1-z^{-1}p_d\right)}
+  =\frac{z^{-1}(1-p_d)}{\left(1-z^{-1}\right)\left(1-z^{-1}p_d\right)}.
+\]
+
+\paragraph{Passo 5: moltiplicazione per $(1-z^{-1})$.} ``Are we done? Not yet'':
+\[
+  P_d(z)=\left(1-z^{-1}\right)Y_{1d}(z)=\left(1-z^{-1}\right)\frac{z^{-1}(1-p_d)}{\left(1-z^{-1}\right)\left(1-z^{-1}p_d\right)}
+  =\boxed{\frac{z^{-1}(1-p_d)}{1-z^{-1}p_d}}=\frac{1-p_d}{z-p_d}.
+\]
+
+\begin{osservazione}
+Il polo continuo $-10$ è diventato $p_d=\e^{-10\Ts}$, come previsto. Il numeratore in $z$ ha grado
+$0$, come quello di $P(s)$: qui non compaiono zeri in più. Con $\Ts=0{,}01$~s,
+$p_d=\e^{-0{,}1}\approx0{,}9048$ e $P_d(z)=\frac{0{,}0952}{z-0{,}9048}$. È lo stesso risultato della
+Lezione 5 per $1/(s+a)$, moltiplicato per $10$, e coincide con \matlab{c2d(P,T,'zoh')}
+(Appendice~\ref{app:python}).
+\end{osservazione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/esempio10.pdf}
+\caption{Spiegazione di supporto (figura non disegnata dal prof), $P(s)=10/(s+10)$,
+$\Ts=0{,}02$~s. A sinistra: la risposta al gradino continua (nera), i suoi campioni (cerchi blu) e
+la risposta al gradino di $P_d(z)$ (croci rosse) coincidono. A destra: la risposta al rettangolo
+(rossa), i suoi campioni (cerchi neri) e la risposta impulsiva di $P_d(z)$ (croci blu).}
+\label{fig:esempio10}
+\end{figure}
+
+\subsection{Il guadagno statico}
+
+\begin{supporto}
+\textbf{Ripasso: stabilità BIBO.} Un sistema è stabile BIBO (bounded input, bounded output) se a
+ogni ingresso limitato corrisponde un'uscita limitata. Per una funzione di trasferimento
+razionale:
+\begin{itemize}
+  \item a tempo continuo: tutti i poli hanno parte reale negativa (semipiano sinistro);
+  \item a tempo discreto: tutti i poli hanno modulo minore di $1$ (dentro il cerchio unitario).
+\end{itemize}
+Il motivo: ogni modo è $\e^{p_it}$ o $p_{id}^{\,k}$, che tende a zero solo se $\mathrm{Re}\,p_i<0$
+o $|p_{id}|<1$. La mappa $p_{id}=\e^{p_i\Ts}$ porta il semipiano sinistro dentro il cerchio
+unitario (Lezione 3), quindi l'equivalente con tenuta di un sistema stabile è stabile.
+
+\textbf{Ripasso: teorema del valore finale.} Se il limite esiste (cioè se, tolto al più un polo
+in $0$ o in $1$ dovuto al gradino, il sistema è stabile):
+\[
+  \lim_{t\to\infty}y(t)=\lim_{s\to0}s\,Y(s),\qquad
+  \lim_{k\to\infty}y(k)=\lim_{z\to1}\left(1-z^{-1}\right)Y(z).
+\]
+Con un gradino unitario in ingresso, $Y(s)=P(s)/s$ e $Y(z)=P_d(z)/(1-z^{-1})$, quindi il valore a
+regime è
+\[
+  y_\infty=P(0)\quad\text{(continuo)},\qquad y_\infty=P_d(1)\quad\text{(discreto)}.
+\]
+Perché $z=1$: è il corrispondente di $s=0$ nella mappa $z=\e^{s\Ts}$ (frequenza nulla, segnale
+costante).
+\end{supporto}
+
+\begin{definizione}[Guadagno statico]
+Si applica in ingresso un segnale costante unitario e, finito il transitorio, si misura il valore
+a regime dell'uscita. Il rapporto tra il valore a regime e l'ingresso (qui $1$) si chiama
+\emph{guadagno statico} (static gain). Vale $P(0)$ per un sistema continuo e $P_d(1)$ per un
+sistema discreto, se esiste.
+\end{definizione}
+
+\begin{oprof}
+``If any'': se $P(s)$ contiene integratori, con un ingresso costante l'uscita cresce come una
+rampa, quindi non c'è guadagno statico. Si parla invece di guadagno di velocità o di
+accelerazione.
+\end{oprof}
+
+Nell'esercizio:
+\begin{itemize}
+  \item $P(s)=\frac{10}{s+10}$ è BIBO stabile (polo in $-10$) e $P(0)=\frac{10}{10}=1$;
+  \item $P_d(z)=\frac{z^{-1}(1-p_d)}{1-z^{-1}p_d}$ è BIBO stabile ($0<p_d<1$) e
+        $P_d(1)=\frac{1\cdot(1-p_d)}{1-p_d}=1$.
+\end{itemize}
+
+\begin{teorema}[Osservazione del prof]
+L'equivalente discreto con tenuta \emph{conserva il guadagno statico}: ``this is a major result''.
+\end{teorema}
+
+\begin{supporto}
+Il risultato vale in generale, non solo nell'esempio. Per il teorema del valore finale discreto,
+$P_d(1)=\lim_{z\to1}(1-z^{-1})\,Y_{1d}(z)=\lim_{k\to\infty}y_{1d}(k)$: il valore a regime dei
+\emph{campioni} della risposta al gradino. Ma i campioni tendono allo stesso limite del segnale
+continuo, $\lim_{t\to\infty}y_1(t)=P(0)$. Quindi $P_d(1)=P(0)$ per ogni $P(s)$ stabile. È lo
+stesso motivo per cui l'equivalente con tenuta si chiama \emph{invariante al gradino}: la risposta
+al gradino di $P_d(z)$ coincide nei campioni con quella di $P(s)$ (Figura~\ref{fig:esempio10}, a
+sinistra).
+\end{supporto}
+
+\subsection{Compito per casa e riepilogo dello schema}
+
+\begin{esempio}[Compito per casa]
+Trovare lo stesso risultato convertendo prima $P(s)$ in un modello in variabili di stato (forma
+canonica), poi discretizzando: calcolare $\Phi$ (l'esponenziale, qui in forma chiusa perché il
+sistema è scalare), $\Gamma$, e infine $P_d(z)=C(zI-\Phi)^{-1}\Gamma$. ``Remember that I didn't
+replace $p$'': il risultato va lasciato in funzione di $p_d$.
+\end{esempio}
+La soluzione è nell'Appendice~\ref{app:compito}, da leggere dopo averci provato.
+
+Il prof riassume lo schema logico del calcolo (Figura~\ref{fig:schema}).
+\begin{enumerate}
+  \item Si cerca la funzione di trasferimento tra $\delta(k)$ e $y_d(k)$. Poiché
+        $\Zt[\delta(k)]=1=U_d(z)$, si ha $P_d(z)=Y_d(z)/U_d(z)=Y_d(z)$.
+  \item L'impulso, dopo la tenuta, è un rettangolo, cioè la somma di due gradini.
+  \item Si studia la risposta al gradino di $P(s)$: $Y_1(s)$, poi $y_1(t)$, i campioni
+        $y_{1d}(k)$ e la trasformata $Y_{1d}(z)$.
+  \item $Y_d(z)=(1-z^{-1})Y_{1d}(z)=P_d(z)$.
+\end{enumerate}
+Nell'esercizio: si è applicato $1/s$ a $10/(s+10)$, si è ottenuto $Y_1(s)$, poi $y_1(t)$, poi
+$Y_{1d}(z)$, e lo si è sostituito nella formula.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$\delta(k)$};
+\node[block] (H) at (0.9,0) {$H_0$}; \node[block] (P) at (3.0,0) {$P(s)$};
+\draw[sig] (0,0) -- (H); \draw[sig] (H) -- (P); \draw (P) -- (4.8,0); \campionatore{4.8}{0}{$\Ts$}
+\draw[sig] (5.5,0) -- node[above] {$y_d(k)$} (6.6,0) node[right] {$\overset{\Zt}{\to}\;Y_d(z)=P_d(z)$};
+\node[font=\scriptsize] at (-0.5,-0.4) {$U_d(z)=1$};
+\draw[sig, dashed] (0.9,-0.45) -- (0.9,-1.2);
+\node[left] at (0.4,-1.7) {$\dfrac1s$};
+\node[block] (P1) at (3.0,-1.7) {$P(s)$};
+\draw[sig] (0.4,-1.7) -- node[above, font=\scriptsize] {gradino} (P1);
+\draw (P1) -- node[above, pos=0.45] {$y_1(t)$} (4.8,-1.7); \campionatore{4.8}{-1.7}{$\Ts$}
+\draw[sig] (5.5,-1.7) -- node[above] {$y_{1d}(k)$} (6.6,-1.7) node[right] {$\overset{\Zt}{\to}\;Y_{1d}(z)$};
+\node at (4.0,-2.9) {$P_d(z)=\left(1-z^{-1}\right)Y_{1d}(z)$};
+\end{tikzpicture}
+\caption{Riepilogo: la catena reale con l'impulso (sopra) e il calcolo che si fa davvero, con il
+gradino (sotto).}
+\label{fig:schema}
+\end{figure}
+
+\begin{labesame}
+Il prof non chiederà a mano casi diversi da questo semplicissimo. Gli altri casi sono di difficoltà
+crescente dal punto di vista del calcolo, ma il concetto è lo stesso: ``why should I cry and sweat
+on third-order polynomials with multiple poles? The concept is here'', e per il resto c'è MATLAB.
+\end{labesame}
+
+% =====================================================================
+\section{L'esame}
+\label{sec:esame}
+
+Alla fine della lezione il prof risponde alla domanda sull'esame posta da uno studente arrivato in
+ritardo.
+
+\subsection{Su cosa saranno le domande}
+
+\begin{itemize}
+  \item Il prof non può dare ancora tutti i dettagli perché non conosce il background completo di
+        tutti. In passato era abituato a studenti che conoscevano bene la teoria del controllo
+        classica e faceva domande che combinavano conoscenze pregresse e nuove. Ora alcuni hanno
+        studiato controlli solo con il corso di Teoria dei sistemi: cercherà di capire che cosa può
+        chiedere a tutti.
+  \item Le domande saranno \emph{principalmente sui metodi e le soluzioni studiati durante il corso
+        e applicati in laboratorio}.
+  \item Le lezioni iniziali servono a ``equalizzare'' le conoscenze sul legame tra tempo continuo e
+        tempo discreto, perché il corso lavora essenzialmente a tempo discreto.
+  \item Alcuni risultati verranno presentati a tempo continuo, perché è più facile ragionare con i
+        diagrammi di Bode. Chi non ha seguito corsi di controllo classici (diagrammi di Bode,
+        funzioni di trasferimento) potrebbe trovarli difficili.
+  \item Si dà per scontato saper scrivere il modello in variabili di stato del \emph{doppio
+        integratore}, la tipica funzione di trasferimento di una massa sotto l'azione di una forza:
+        dalla forza all'accelerazione, alla velocità, alla posizione, cioè due integrazioni
+        (Sezione~\ref{sec:canonica}).
+  \item ``If you repeat the examples I gave you in classes, it's enough'': \emph{non ci sono
+        esercizi nuovi}. Studiando gli appunti e seguendo le lezioni c'è tutto; ci sono anche i
+        Lecture Notes stampati come riferimento. Se qualcosa non è chiaro si va dal prof.
+  \item Nessun esercizio aperto del tipo ``ecco una funzione di trasferimento del terzo ordine mai
+        vista, scrivimi il modello in variabili di stato''. Al massimo modelli $1\times1$ o
+        $2\times2$. I $3\times3$ arrivano con i \emph{modelli aumentati}: il motore sarà considerato
+        un sistema del secondo ordine, e si possono aggiungere variabili che rappresentano i
+        disturbi. Al massimo $3\times3$, con calcoli molto semplici.
+  \item La risposta in frequenza a tempo discreto non verrà chiesta: si calcola su un cerchio, e a
+        mano ``you get crazy'' (Sezione~\ref{sec:freq}).
+\end{itemize}
+
+\subsection{Risposta in frequenza a tempo discreto: perché non la chiederà}
+\label{sec:freq}
+
+Dal continuo al discreto non c'è molta differenza, ma ci sono piccole differenze, e per disegnare
+la risposta in frequenza discreta serve un computer. La funzione di trasferimento va calcolata su
+un cerchio: l'argomento è un vettore rotante di lunghezza unitaria, che parte dal semiasse reale
+positivo e arriva a quello negativo percorrendo $\pi$ in senso antiorario
+(Figura~\ref{fig:cerchio}). Nei casi semplici si può fare a mano, e il prof lo mostrerà su un
+esempio, ma non lo chiederà all'esame.
+
+\begin{supporto}
+Il motivo: la risposta in frequenza continua è $P(\jj\omega)$, cioè $P(s)$ sull'asse immaginario.
+Con la mappa $z=\e^{s\Ts}$, l'asse immaginario $s=\jj\omega$ diventa $z=\e^{\jj\omega\Ts}$: il
+cerchio unitario. Al variare di $\omega$ da $0$ a $\pi/\Ts$ (la frequenza di Nyquist), $z$ percorre
+la metà superiore del cerchio da $+1$ a $-1$. La risposta in frequenza discreta è
+$P_d(\e^{\jj\omega\Ts})$.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{fig_it/cerchio.pdf}
+\caption{Spiegazione di supporto (il prof lo descrive a voce): il percorso di $z=\e^{\jj\omega\Ts}$
+sul cerchio unitario, da $z=1$ ($\omega=0$, cerchio verde) a $z=-1$ ($\omega=\pi/\Ts$, quadrato
+rosso), in senso antiorario.}
+\label{fig:cerchio}
+\end{figure}
+
+\subsection{Come si svolge}
+
+\begin{labesame}
+\begin{itemize}
+  \item L'esame è \textbf{orale}: il prof, seduto, fa domande. Dura \textbf{50 minuti -- 1 ora}.
+  \item Le \textbf{relazioni di laboratorio} vanno consegnate \textbf{una settimana prima}
+        dell'esame. Il prof darà istruzioni su come scriverle.
+  \item Si possono scrivere a mano o con qualunque strumento, ma \emph{non con l'intelligenza
+        artificiale}. Il prof capisce che qualcuno può avere difficoltà a scrivere in un buon
+        inglese: si può chiedere all'AI di correggere grammatica e sintassi, ma il contenuto va
+        presentato da ciascuno, individualmente.
+  \item Il prof ha una buona memoria fotografica: se vede qualcosa di particolare e sei mesi dopo
+        lo ritrova nella relazione di un altro studente, se ne accorge.
+  \item Lunghezza: ``you can write a good report in 20 pages, you can write a horrible report in 60
+        pages''. Conta la qualità della realizzazione, non la quantità di esperimenti ripetuti.
+\end{itemize}
+\end{labesame}
+
+\begin{oprof}
+Gli esperimenti sono la parte più facile: ognuno ha il dispositivo a casa, può raccogliere dati
+quando vuole e può spostare l'attrezzatura all'interno del gruppo. Il prof consiglia caldamente di
+\emph{lavorare in gruppo}, scambiando idee, commenti e dubbi, e di non lavorare in competizione.
+Se c'è una domanda che non si riesce a risolvere, si chiede agli altri gruppi o al prof: ``this is
+collective work''.
+\end{oprof}
+
+\begin{notafonti}
+In apertura di lezione ci sono alcune battute del prof non legate ai contenuti (su qualcuno che
+``non beve'' e sulla posizione dei fiori). Le ometto.
+\end{notafonti}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+L'equivalente discreto con tenuta di ordine zero si ottiene campionando la risposta al gradino di
+$P(s)$ e moltiplicandone la trasformata per $(1-z^{-1})$, $P_d(z)=(1-z^{-1})\Zt[P(s)/s]$, oppure,
+più comodamente, dalla soluzione dell'equazione di stato su un periodo con ingresso costante, che
+dà $\Phi=\e^{A\Ts}$, $\Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B$ e $P_d(z)=C(zI-\Phi)^{-1}\Gamma+D$; in
+entrambi i casi i poli si spostano in $\e^{p_i\Ts}$, possono comparire zeri in più, e il guadagno
+statico si conserva (per $10/(s+10)$: $P_d(z)=z^{-1}(1-p_d)/(1-p_dz^{-1})$, $p_d=\e^{-10\Ts}$). L'esame
+è orale (circa un'ora) su metodi ed esempi visti a lezione e in laboratorio, senza esercizi nuovi,
+con modelli al massimo $3\times3$, e le relazioni di laboratorio, scritte personalmente e senza AI
+per i contenuti, vanno consegnate una settimana prima.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che cosa significa la notazione $\Zt[P(s)/s]$? Perché è un abuso di
+        notazione?
+  \item \emph{(Derivazione)} Partendo da $Y(s)=Y_1(s)-Y_2(s)$, ricava
+        $P_d(z)=(1-z^{-1})\Zt[P(s)/s]$ spiegando ogni passaggio.
+  \item \emph{(Perché succede)} Perché i poli dell'equivalente discreto sono $\e^{p_i\Ts}$? Perché
+        invece gli zeri non si mappano allo stesso modo?
+  \item \emph{(Errore tipico)} Uno studente calcola l'equivalente discreto di $2/(s+2)$ prendendo
+        dalla tavola la trasformata $\Zt$ di $\e^{-2t}$ e moltiplicando per $2$. Che cosa ha
+        calcolato davvero? Che cosa avrebbe dovuto fare?
+  \item \emph{(Derivazione)} Ricava la soluzione $x(t)=\e^{At}x(0)+\int_0^t\e^{A(t-\tau)}Bu(\tau)d\tau$
+        e da questa $\Phi$ e $\Gamma$. In quale passaggio serve la tenuta di ordine zero?
+  \item \emph{(Applicazione numerica)} Scrivi la forma canonica di controllo di
+        $P(s)=\frac{3}{s^2+4s+3}$ e verifica che $C(sI-A)^{-1}B=P(s)$.
+  \item \emph{(Applicazione numerica)} Calcola a mano l'equivalente discreto di $P(s)=\frac{5}{s+5}$
+        con $\Ts=0{,}1$~s, per entrambe le strade, e verifica che $P_d(1)=P(0)$.
+  \item \emph{(Perché succede)} Quando si può troncare la serie di $\e^{A\Ts}$ ai primi termini?
+        Perché per il doppio integratore la serie è esatta con due termini?
+  \item \emph{(Legame con l'esame)} Scrivi il modello in variabili di stato del doppio integratore
+        e il suo equivalente discreto. Perché il prof lo dà per scontato?
+  \item \emph{(Legame con i laboratori)} Perché il prof dice che, anche avendo MATLAB, bisogna saper
+        fare il calcolo a mano almeno una volta?
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Soluzione del compito per casa}
+\label{app:compito}
+
+\begin{supporto}
+Da leggere dopo averci provato.
+
+\textbf{Forma canonica.} $P(s)=\frac{10}{s+10}$ ha $n=1$, denominatore monico con $a_0=10$,
+numeratore $b_0=10$. Quindi
+\[
+  \dot x=-10\,x+u,\qquad y=10\,x\qquad(A=-10,\;B=1,\;C=10,\;D=0).
+\]
+Verifica: $C(s-A)^{-1}B=\frac{10}{s+10}$.
+
+\textbf{$\Phi$.} Il sistema è scalare, quindi l'esponenziale è quello ordinario:
+$\Phi=\e^{A\Ts}=\e^{-10\Ts}=p_d$.
+
+\textbf{$\Gamma$.}
+\[
+  \Gamma=\int_0^{\Ts}\e^{-10\sigma}d\sigma\cdot1=\left[\frac{\e^{-10\sigma}}{-10}\right]_0^{\Ts}
+  =\frac{1-\e^{-10\Ts}}{10}=\frac{1-p_d}{10}.
+\]
+
+\textbf{$P_d(z)$.}
+\[
+  P_d(z)=C(z-\Phi)^{-1}\Gamma=10\cdot\frac{1}{z-p_d}\cdot\frac{1-p_d}{10}=\frac{1-p_d}{z-p_d}
+  =\frac{z^{-1}(1-p_d)}{1-z^{-1}p_d}.
+\]
+È lo stesso risultato della strada dei segnali. Si noti quanto è più breve: niente fratti
+semplici, niente antitrasformate, niente serie geometriche.
+\end{supporto}
+
+\section{Verifica in Python}
+\label{app:python}
+
+\begin{supporto}
+Il file \texttt{esercizio\_L6.py} calcola l'equivalente di $10/(s+10)$ con $\Ts=0{,}01$~s per le
+due strade e con la funzione di libreria (l'equivalente di \matlab{c2d(P,T,'zoh')}); poi mostra
+l'errore della serie troncata di $\Phi$ e il caso nilpotente del doppio integratore.
+
+\lstinputlisting[language=Python]{esercizio_L6.py}
+
+Uscita del programma:
+\begin{verbatim}
+T = 0.01 s,  p_d = e^(-10T) = 0.904837
+strada 1 (segnali):  num [0.       0.095163]  den [ 1.       -0.904837]
+strada 2 (matrici):  num [0.       0.095163]  den [ 1.       -0.904837]
+cont2discrete zoh:   num [0.       0.095163]  den [ 1.       -0.904837]
+guadagno statico: P(0) = 1.0000,  P_d(1) = 1.0000
+
+Serie di Phi = e^{AT} per A = -10, T = 0.01 (AT = -0.1):
+  1 termini: Phi = 1.00000000, errore = 9.5e-02
+  2 termini: Phi = 0.90000000, errore = 4.8e-03
+  3 termini: Phi = 0.90500000, errore = 1.6e-04
+  4 termini: Phi = 0.90483333, errore = 4.1e-06
+
+Doppio integratore (A nilpotente, A^2 = 0), serie con 2 termini:
+  Phi = [[1.0, 0.01], [0.0, 1.0]]  esatta: True
+  Gamma = [5e-05, 0.01]  atteso [T^2/2, T] = [5e-05, 0.01]
+\end{verbatim}
+\end{supporto}
+
+\end{document}

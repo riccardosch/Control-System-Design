@@ -1,0 +1,1540 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,calc,shapes.geometric}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\newcommand{\Tc}{\mathcal{T}}   % sensitività complementare
+\newcommand{\St}{\tilde S}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em, breaklines=true,
+        literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  cut/.style={decorate, decoration={snake, amplitude=0.6mm, segment length=3mm}, thick},
+  every node/.append style={font=\small},
+}
+% interruttore del campionatore: \campionatore{x}{y}{etichetta}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 5 --- I convertitori A/D e D/A, la quantizzazione\\
+e il calcolo dell'equivalente discreto con la tenuta di ordine zero}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{13 ottobre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts$ & periodo di campionamento; $k$ indice del campione, $t=k\Ts$ \\
+pedice $d$ & grandezza a tempo discreto ($u_d(k)$, $y_d(k)$, \dots) \\
+$V_{FS}$, $N$ & fondo scala (full scale) e numero di bit di un convertitore \\
+$q$, $q_{ADC}$, $q_{DAC}$ & passo di quantizzazione (dell'A/D, del D/A); $q^*=1$ passo unitario \\
+$M$ & numero intero che codifica il campione quantizzato \\
+$v_i$, $v_q$ & tensione in ingresso al quantizzatore e valore quantizzato \\
+$e_q=v_i-v_q$ & errore di quantizzazione \\
+$\eta_q$, $\eta_{ADC}$, $\eta_{DAC}$ & rumore di quantizzazione nel modello del convertitore \\
+$\lambda_{ADC}$, $\lambda_{DAC}$ & gli stessi rumori nell'analisi dell'anello (Sezione~\ref{sec:quale}) \\
+$H_0$ & tenuta di ordine zero; $u_H(t)$ la sua uscita a gradini \\
+$\delta(k)$, $\delta_{-1}(t)$ & impulso di Kronecker (tempo discreto), gradino unitario (tempo continuo) \\
+$h(t)$ & segnale rettangolare (box): risposta di $H_0$ a $\delta(k)$ \\
+$\Tc(s)$ & sensitività complementare $PC/(1+PC)$ (il prof la chiama $T$) \\
+$S(s)$, $\St(s)$ & sensitività $1/(1+PC)$; $\St=P/(1+PC)$ \\
+DES, CES & sistema discreto equivalente, sistema continuo equivalente \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.}
+\begin{itemize}
+  \item Il prof indica con $T$ sia il periodo di campionamento sia la sensitività complementare.
+        Per non confonderli, qui la sensitività complementare è $\Tc$ (T calligrafica). È la
+        stessa funzione che nella Lezione 3 si chiamava $W(s)$: la funzione di trasferimento ad
+        anello chiuso dal riferimento all'uscita.
+  \item Il \emph{sistema discreto equivalente} (discrete equivalent system, DES) di questa lezione
+        è lo stesso oggetto che nelle Lezioni 3 e 4 si chiamava \emph{DTE} (discrete-time
+        equivalent): $P_d(z)$.
+  \item Per il rumore di quantizzazione il prof usa $\eta$ quando modella il singolo convertitore e
+        $\lambda$ quando studia l'anello chiuso. Sono la stessa cosa: $\lambda_{ADC}\equiv\eta_{ADC}$,
+        $\lambda_{DAC}\equiv\eta_{DAC}$. Tengo entrambi i simboli come il prof.
+  \item Il prof scrive le tensioni a volte come $y$ (uscita del processo che entra nell'A/D), a volte
+        come $v_i$ (ingresso generico del quantizzatore). Indicano la stessa grandezza in contesti
+        diversi.
+\end{itemize}
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Capire che cosa succede in un periodo di campionamento: clock in tempo reale, conversione,
+        calcolo, scrittura.
+  \item Scomporre l'A/D in funzioni elementari (campionatore, quantizzatore, divisione per $q$) e
+        capire perché il campionamento distrugge la tempo-invarianza.
+  \item Definire passo di quantizzazione, arrotondamento e troncamento, ed errore di quantizzazione;
+        saper fare il conto con un A/D reale.
+  \item Modellare il D/A come moltiplicazione per $q_{DAC}$ seguita da una tenuta di ordine zero.
+  \item Modellare la quantizzazione come un rumore additivo limitato e capire perché il rumore
+        dell'A/D pesa molto più di quello del D/A (``investite nei sensori'').
+  \item Impostare il calcolo esatto dell'equivalente discreto $P_d(z)$ della catena
+        tenuta--processo--campionatore attraverso il segnale rettangolare.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+La catena della prima parte del corso è sempre la stessa (Figura~\ref{fig:catena}): dalla fisica
+a $P(s)$, da $P(s)$ all'equivalente discreto $P_d(z)$, poi il progetto di $C_d(z)$, l'equazione
+alle differenze e il ciclo di codice. Le Lezioni 3 e 4 hanno coperto quasi tutto. Nella Lezione 4,
+però, $P_d(z)$ è stato ricavato solo dal modello in variabili di stato. Questa lezione lavora
+sul passaggio $P(s)\to P_d(z)$ partendo dalla funzione di trasferimento.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=8mm and 9mm,
+  box/.style={draw, rectangle, minimum height=11mm, text width=21mm, align=center}]
+\node[box] (fis) {fisica del processo};
+\node[box, right=of fis, very thick] (Ps) {$P(s)$ e\\ convertitori};
+\node[box, right=of Ps, very thick] (Pd) {$P_d(z)$\\ (DTE / DES)};
+\node[box, right=of Pd] (Cd) {progetto di $C_d(z)$};
+\node[box, below=12mm of Cd] (eq) {equazione alle differenze};
+\node[box, left=of eq] (code) {ciclo di codice};
+\draw[sig] (fis) -- (Ps); \draw[sig, very thick] (Ps) -- node[below, font=\scriptsize] {L4, L5} (Pd);
+\draw[sig] (Pd) -- (Cd); \draw[sig] (Cd) -- node[right, font=\scriptsize] {L4} (eq);
+\draw[sig] (eq) -- node[below, font=\scriptsize] {L4} (code);
+\end{tikzpicture}
+\caption{La catena della prima parte del corso. In grassetto ciò che tratta questa lezione: le
+caratteristiche dei convertitori e il passaggio da $P(s)$ a $P_d(z)$.}
+\label{fig:catena}
+\end{figure}
+
+La lezione ha due parti.
+\begin{enumerate}
+  \item \textbf{Si aprono le scatole A/D e D/A} (Sezioni~\ref{sec:dte}--\ref{sec:quale}). Finora
+        erano ideali. Con $N$ bit, però, un convertitore conosce solo $2^N$ valori, quindi ogni
+        lettura viene arrotondata: è come misurare con un righello che ha solo le tacche dei
+        millimetri. Il prof tratta questo arrotondamento come un piccolo rumore e si chiede quale
+        dei due rumori faccia più danni. Risposta: quello dell'A/D (del sensore) arriva
+        all'uscita così com'è; quello del D/A (dell'attuatore) viene attenuato dall'anello.
+  \item \textbf{Si calcola $P_d(z)$ esatto da $P(s)$} (Sezioni~\ref{sec:infiniti}--\ref{sec:chiusura}).
+        Il rumore è già stato studiato a parte, quindi i convertitori si considerano a bit infiniti.
+        L'idea: $P_d(z)$ è la risposta a un singolo impulso; la tenuta trasforma l'impulso in un
+        rettangolo; il rettangolo è un gradino meno un gradino ritardato; quindi basta la risposta
+        al gradino di $P(s)$.
+\end{enumerate}
+Per chi viene dall'informatica: il quantizzatore è un \emph{cast} da \texttt{float} a
+\texttt{int} (con \texttt{round} o con troncamento), e il D/A è il cast inverso seguito da un
+registro che mantiene il valore fino alla scrittura successiva.
+\end{supporto}
+
+% =====================================================================
+\section{Il DTE visto dal computer}
+\label{sec:dte}
+
+Il prof riparte dalla definizione delle lezioni precedenti.
+
+\begin{definizione}
+Il sistema equivalente a tempo discreto (DTE) è il sistema da controllare \emph{visto dal
+computer}: ``DTE system is the system to be controlled, from the point of view of the
+computer''.
+\end{definizione}
+
+Nella Figura~\ref{fig:dte} il computer (l'omino nel riquadro COMP) manda fuori una sequenza di
+numeri $u_d(k)$ e riceve una sequenza di letture $y_d(k)$. Tutto quello che sta oltre il taglio
+ondulato è il ``mondo esterno'': il D/A trasforma i numeri in un segnale a tempo continuo
+$u_H(t)$, il processo $P(s)$ lo trasforma in $y(t)$, l'A/D trasforma $y(t)$ in una sequenza di
+campioni. Il processo comprende anche l'attuatore.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[draw, minimum width=20mm, minimum height=24mm, align=center] (comp) at (0,0) {computer\\ (COMP)};
+\draw[cut] (2.4,1.4) -- (2.4,-1.4);
+\node[block] (da) at (4.0,0.6) {D/A};
+\node[block] (P) at (7.2,0.6) {$P(s)$};
+\node[block] (ad) at (5.6,-0.7) {A/D};
+\draw[sig] (1.0,0.6) -- node[above, pos=0.3] {$u_d(k)$} (da);
+\draw[sig] (da) -- node[above] {$u_H(t)$} (P);
+\draw (P) -- (8.6,0.6) node[above] {$y(t)$}; \draw[sig] (8.6,0.6) |- (ad);
+\draw[sig] (ad) -- node[above, pos=0.7] {$y_d(k)$} (1.0,-0.7);
+\end{tikzpicture}
+\caption{Il DTE visto dal computer. A sinistra del taglio ci sono solo sequenze di numeri; a
+destra il mondo a tempo continuo.}
+\label{fig:dte}
+\end{figure}
+
+Per presentare i singoli blocchi, il prof segue il percorso nell'ordine del segnale fisico:
+dall'uscita del processo, attraverso l'A/D e il computer, fino al D/A e all'ingresso del
+processo. È un percorso un po' diverso dal punto di vista del computer, ma serve a introdurre le
+caratteristiche di ogni blocco una alla volta.
+
+% =====================================================================
+\section{L'architettura in tempo reale}
+\label{sec:rtc}
+
+\subsection{L'attore nascosto: il clock in tempo reale}
+
+L'A/D converte un segnale analogico in un numero binario, che il computer elabora. Il computer
+restituisce un numero binario che passa, attraverso il bus, al D/A, il quale produce il comando
+analogico per il processo. In un sistema di controllo su computer c'è però un ``attore
+nascosto'' (hidden actor): il \emph{clock in tempo reale} (real-time clock, RTC).
+
+\begin{definizione}
+Il clock in tempo reale è un generatore di \emph{interrupt} a cadenza costante: genera un
+interrupt agli istanti $k\Ts$, multipli del periodo di campionamento.
+\end{definizione}
+
+\begin{supporto}
+Un interrupt è un segnale hardware che sospende il programma in corso e fa eseguire una routine
+dedicata (interrupt service routine). Qui la routine è il ciclo di controllo: leggi, calcola,
+scrivi. È il meccanismo che garantisce che il ciclo parta esattamente ogni $\Ts$ secondi, cosa
+che un semplice \texttt{sleep} in un ciclo non garantisce.
+\end{supporto}
+
+La sequenza di eventi in un periodo (Figura~\ref{fig:rtc}) è questa.
+\begin{enumerate}
+  \item L'RTC genera l'interrupt all'istante $k\Ts$ (INT@$k\Ts$).
+  \item Il computer manda all'A/D il comando di inizio conversione (start of conversion, SC).
+  \item L'A/D impiega un tempo $T_{ADC}$ per convertire il campione in un numero binario; quando
+        ha finito segnala la fine conversione (end of conversion, EOC).
+  \item Il computer elabora il numero e calcola il valore da mandare al D/A (tempo $T_{CPU}$).
+  \item Il computer manda un altro comando SC al D/A, che impiega $T_{DAC}$; alla fine si ottiene
+        il segnale $u(t)$.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (ad) at (0,0) {A/D};
+\node[block, minimum width=16mm] (comp) at (3.2,0) {COMP};
+\node[block] (da) at (6.4,0) {D/A};
+\node[block] (rtc) at (3.2,-2.0) {RTC};
+\draw[sig] (-1.5,0) node[left] {$y(t)$} -- (ad);
+\draw[sig, double] (ad) -- (comp); \draw[sig, double] (comp) -- (da);
+\draw[sig] (da) -- (7.8,0) node[right] {$u(t)$};
+\draw[sig] (rtc) -- node[right] {INT@$k\Ts$} (comp);
+\draw[sig, blue] (0,0.45) -- (0,0.9) -| node[pos=0.25, above] {EOC} (3.0,0.45);
+\draw[sig, red] (2.9,-0.45) -- (2.9,-1.0) -| node[pos=0.25, below] {SC} (0.1,-0.45);
+\draw[sig, green!50!black] (3.4,0.45) -- (3.4,0.9) -| node[pos=0.25, above] {SC} (6.4,0.45);
+\end{tikzpicture}
+\caption{Architettura in tempo reale. L'RTC interrompe il computer a ogni $k\Ts$; il computer
+avvia la conversione dell'A/D (SC, in rosso), aspetta la fine conversione (EOC, in blu), calcola e
+avvia il D/A (SC, in verde).}
+\label{fig:rtc}
+\end{figure}
+
+\subsection{La linea del tempo}
+
+Tutto deve accadere \emph{prima} dell'interrupt successivo, a $(k+1)\Ts$
+(Figura~\ref{fig:timeline}). Dopo l'istante $k\Ts$ ci sono il tempo di conversione dell'A/D, il
+tempo di calcolo della CPU e il tempo di conversione del D/A. Il tempo che avanza (``free'') si usa
+per tutto il resto: interfaccia uomo-macchina, controllo degli allarmi, comunicazione con un
+computer host.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[x=1.1cm]
+\draw[sig] (-0.3,0) -- (10.6,0) node[right] {$t$};
+\draw[thick] (0,-0.2) -- (0,1.0) node[above] {INT};
+\draw[thick] (10,-0.2) -- (10,1.0) node[above] {INT};
+\node[below] at (0,-0.2) {$k\Ts$}; \node[below] at (10,-0.2) {$(k+1)\Ts$};
+\fill[red!25] (0,0.1) rectangle (2,0.5); \node at (1,0.3) {$T_{ADC}$};
+\fill[blue!20] (2,0.1) rectangle (4.5,0.5); \node at (3.25,0.3) {$T_{CPU}$};
+\fill[green!25] (4.5,0.1) rectangle (6,0.5); \node at (5.25,0.3) {$T_{DAC}$};
+\draw[gray] (6,0.1) rectangle (10,0.5); \node at (8,0.3) {libero (free)};
+\node[font=\scriptsize] at (0.15,-0.75) {SC};
+\node[font=\scriptsize] at (2,-0.75) {EOC / calcolo};
+\node[font=\scriptsize] at (4.5,-0.75) {SC al D/A};
+\node[font=\scriptsize] at (6,-1.1) {EOC del D/A};
+\end{tikzpicture}
+\caption{Un periodo di campionamento: conversione A/D, calcolo, conversione D/A, poi tempo libero
+fino all'interrupt successivo.}
+\label{fig:timeline}
+\end{figure}
+
+\begin{oprof}
+Il prof non approfondisce questi ritardi di conversione e di calcolo. Da qui in poi assume
+\emph{tempi di conversione e di calcolo nulli}. Anche con questa ipotesi, però, i convertitori
+hanno caratteristiche che limitano e influenzano il comportamento del sistema a tempo discreto:
+bisogna saperle modellare e sapere come difendersi dai problemi che creano.
+\end{oprof}
+
+\begin{supporto}
+I Lecture Notes (§2.3) osservano che i ritardi dovuti a conversione e calcolo esistono comunque
+nel computer, e che il modello in variabili di stato aiuta a gestirli. Nel corso verranno ripresi
+più avanti; in questa lezione non compaiono.
+\end{supporto}
+
+% =====================================================================
+\section{L'A/D come catena di funzioni elementari}
+\label{sec:catenaad}
+
+Il prof scompone l'A/D in una sequenza di funzioni elementari (Figura~\ref{fig:catenaad}).
+\begin{enumerate}
+  \item In ingresso c'è il segnale a tempo continuo $y(t)$, con $t\in\mathbb{R}_0^+$ (segnale
+        causale) e $y\in\mathbb{R}$.
+  \item Il \emph{campionatore} (sampler) lo legge a intervalli regolari $\Ts$. Si ottiene il
+        segnale a tempo discreto $y_d(k\Ts)\in\mathbb{R}$: il tempo è ``affettato'', l'ampiezza è
+        ancora reale.
+  \item Il \emph{quantizzatore} (quantizer), di passo $q$, ``affetta'' anche l'ampiezza: si
+        ottiene $y_q(k\Ts)$, la versione quantizzata.
+  \item Il computer non digerisce numeri diversi dai numeri binari: vuole interi. La divisione per
+        $q$ produce il numero $\#(k\Ts)\in\mathbb{N}$.
+\end{enumerate}
+Il risultato ha dominio legato ai naturali (l'indice $k$) e codominio nei naturali: è un
+\emph{segnale numerico} (numerical signal), nel senso della classificazione della Lezione 4.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node (y) at (0,0) {$y(t)$};
+\campionatore{0.5}{0}{$\Ts$}
+\node[block, minimum width=18mm] (Q) at (4.6,0) {quantizzatore\\ passo $q$};
+\node[block] (iq) at (8.4,0) {$\dfrac{1}{q}$};
+\draw[sig] (1.2,0) -- node[above] {$y_d(k\Ts)\in\mathbb{R}$} (Q);
+\draw[sig] (Q) -- node[above] {$y_q(k\Ts)$} (iq);
+\draw[sig] (iq) -- (10.1,0) node[right] {$\#(k\Ts)\in\mathbb{N}$};
+\draw (9.3,-0.2) -- (9.5,0.2);
+\node[font=\scriptsize, align=left] at (0.2,-0.75) {$t\in\mathbb{R}_0^+$\\ $y\in\mathbb{R}$};
+\end{tikzpicture}
+\caption{L'A/D come catena di funzioni elementari. La barretta obliqua sull'ultima freccia indica
+un segnale numerico (un numero binario).}
+\label{fig:catenaad}
+\end{figure}
+
+Un esempio (Figura~\ref{fig:campionamento}): $y(t)$ è un segnale causale, nullo prima di $0$,
+che poi evolve in modo continuo. Il campionamento acquisisce i valori agli istanti multipli del
+periodo e restituisce campioni isolati, a $0,\Ts,2\Ts,\dots,5\Ts$. Sull'asse si può indicare il
+tempo ($k\Ts$) oppure solo l'indice $k=0,1,\dots,5$: con un solo periodo di campionamento non c'è
+ambiguità, perché $k$ individua in modo unico l'istante $k\Ts$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/campionamento.pdf}
+\caption{Campionamento di un segnale causale: a sinistra il segnale continuo con i punti letti, a
+destra i soli campioni. Sotto il grafico di destra, l'indice $k$ corrispondente.}
+\label{fig:campionamento}
+\end{figure}
+
+% =====================================================================
+\section{Il campionamento distrugge la tempo-invarianza}
+\label{sec:tinv}
+
+\begin{supporto}
+Ripasso dalla Lezione 4. Un sistema è \emph{tempo-invariante} se, ritardando l'ingresso di
+$\tau$, l'uscita viene ritardata dello stesso $\tau$ e non cambia forma:
+$u(t-\tau)\to y(t-\tau)$.
+\end{supporto}
+
+Il prof prende l'ingresso più semplice, il gradino unitario $\delta_{-1}(t)$
+(Figura~\ref{fig:gradini}).
+\begin{itemize}
+  \item Campionando $\delta_{-1}(t)$ con periodo $\Ts$ si ottiene la sequenza $1,1,1,\dots$ (il
+        valore in $t=0$ è già $1$).
+  \item Si sposta il gradino di un piccolo ritardo $\Delta_1<\Ts$: $\delta_{-1}(t-\Delta_1)$. I
+        campioni diventano $0,1,1,1,\dots$: in $t=0$ il gradino non è ancora salito, in $t=\Ts$ sì.
+  \item Si sposta il gradino di un altro ritardo $\Delta_2$, ancora minore di un periodo. I
+        campioni sono \emph{gli stessi} di prima: $0,1,1,1,\dots$
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/gradini.pdf}
+\caption{A sinistra il gradino e due sue versioni ritardate di $\Delta_1$ e $\Delta_2$, entrambi
+minori di $\Ts$ (curve leggermente sfalsate in verticale per leggibilità). A destra i campioni: i
+due gradini ritardati danno la stessa sequenza (cerchi rossi e triangoli verdi sovrapposti).}
+\label{fig:gradini}
+\end{figure}
+
+Quindi uno spostamento dell'ingresso non produce lo stesso spostamento dell'uscita: \emph{il
+campionamento non preserva la tempo-invarianza} (sampling does not preserve time invariance).
+
+\begin{teorema}
+Per ogni $\Delta\in\,]0,\Ts[$, il segnale $y(t)=\delta_{-1}(t-\Delta)$ campionato con periodo
+$\Ts$ dà la stessa sequenza:
+\[
+  y_d(k)=\delta_{-1}(k-1),
+\]
+cioè un gradino a tempo discreto ritardato di un passo.
+\end{teorema}
+
+\begin{notafonti}
+Nella trascrizione i conteggi detti a voce sono confusi (``zero one one one'' per il gradino non
+ritardato, ``0 0 1 one one'' per il primo ritardato). Seguo il disegno e la conclusione scritta
+dal prof, $\delta_{-1}(k-1)$, che sono coerenti con la sequenza $0,1,1,\dots$ per i gradini
+ritardati. I Lecture Notes (§2.2.1) dicono la stessa cosa: un ritardo $\Delta<\Ts$ dell'ingresso
+produce una risposta ritardata di $\Ts$.
+\end{notafonti}
+
+\begin{oprof}
+È un fatto di cui spesso non ci si accorge, ma è molto importante: il computer legge e agisce
+\emph{solo} in istanti precisi. Se qualcosa accade subito dopo la lettura dei sensori, se ne
+accorge solo alla lettura successiva. Il prof richiama l'esempio della giostra della Lezione 4:
+l'osservatore vede la persona solo quando gli passa davanti.
+\end{oprof}
+
+\begin{altreparole}
+Pensa a un programma che controlla la casella di posta ogni 10 minuti. Una mail arrivata alle
+10:01 e una arrivata alle 10:09 vengono viste entrambe alle 10:10. Lo ``spostamento'' di 8 minuti
+nell'arrivo non si vede nell'istante di lettura.
+\end{altreparole}
+
+% =====================================================================
+\section{Le caratteristiche dell'A/D}
+\label{sec:carad}
+
+Il prof elenca due caratteristiche che qualificano un A/D.
+
+\subsection{L'escursione d'ingresso}
+
+L'escursione d'ingresso (input span) è l'intervallo di tensioni che l'A/D accetta.
+\begin{itemize}
+  \item \textbf{A/D bipolare}: $y(t)\in[-10\text{ V},+10\text{ V}]$, o in generale
+        $[-V_{FS},+V_{FS}]$, con $V_{FS}$ fondo scala positivo e negativo.
+  \item \textbf{A/D unipolare}: in molti microcontrollori l'ingresso va da zero alla tensione di
+        alimentazione del microcontrollore, per esempio $[0,\,3{,}3\text{ V}]$ oppure
+        $[0,\,1{,}65\text{ V}]$; in generale $[0,V_{FS}]$.
+\end{itemize}
+Esistono circuiti che convertono un segnale unipolare in bipolare e viceversa. Nel corso si usa
+l'A/D unipolare, perché è più semplice da discutere.
+
+\subsection{Il numero di bit}
+
+La seconda caratteristica è il numero di bit $N$. Nel controllo la conversione è
+\emph{lineare}: a uguali variazioni di tensione corrispondono uguali variazioni del numero.
+Nell'audio, invece, si usano conversioni non lineari, che il prof non approfondisce.
+
+Nel caso unipolare l'A/D trasforma un valore in $[0,V_{FS}]$ in un numero rappresentabile con $N$
+bit, cioè un intero da $0$ a $2^N-1$:
+\begin{itemize}
+  \item tutti zeri ($00\dots0$) quando l'ingresso è $0$ V;
+  \item tutti uni ($11\dots1$) quando l'ingresso è al fondo scala.
+\end{itemize}
+Nel caso bipolare c'è il problema di come codificare lo zero e i numeri negativi (rappresentazione
+in eccesso, modulo e segno, complemento a due\dots): dipende dalla codifica scelta, e ``you know
+already this stuff'' dal corso di misure elettroniche.
+
+\begin{definizione}
+Il \emph{passo di quantizzazione} (quantization step) di un A/D unipolare a $N$ bit è
+\[
+  q=\frac{V_{FS}}{2^N}.
+\]
+\end{definizione}
+
+\begin{supporto}
+Un dettaglio sul codice massimo. Con $q=V_{FS}/2^N$, il codice $11\dots1=2^N-1$ corrisponde a
+$(2^N-1)q=V_{FS}-q$, cioè un passo sotto il fondo scala. L'espressione del prof ``$11\dots1\to
+V_{FS}$'' va quindi letta come ``il codice massimo corrisponde all'estremo superiore della scala'',
+a meno di un passo. Con $N=8$ e $V_{FS}=5$~V la differenza è $q\approx 0{,}02$~V, trascurabile
+per gli scopi del corso. Un ingresso che darebbe un codice maggiore di $2^N-1$ satura al codice
+massimo.
+\end{supporto}
+
+% =====================================================================
+\section{Il quantizzatore}
+\label{sec:quant}
+
+\subsection{La regola di quantizzazione}
+
+La versione quantizzata di $y_d(k\Ts)$ ha un valore che è un \emph{multiplo intero di $q$}.
+
+\begin{definizione}[Quantizzazione per arrotondamento]
+Se
+\[
+  y_d(k\Ts)\in\left]Mq-\frac{q}{2},\;Mq+\frac{q}{2}\right],\qquad M\in\mathbb{N},
+\]
+allora $y_q(k\Ts)=Mq$.
+\end{definizione}
+
+In altre parole, tutti i valori di un intervallo di ampiezza $q$ vengono ``fatti collassare'' in
+un unico valore, quello a metà tra i due estremi. È la soluzione per \emph{arrotondamento}
+(rounding). La soluzione per troncamento si vede più avanti.
+
+\begin{supporto}
+La notazione $]a,b]$ indica l'intervallo aperto a sinistra e chiuso a destra: $a$ escluso, $b$
+incluso. Serve a non assegnare due valori allo stesso punto: un ingresso esattamente uguale a
+$Mq+q/2$ va in $M$ e non in $M+1$.
+\end{supporto}
+
+\subsection{Il numero che codifica il campione}
+
+Formalmente il numero $M$ ``codifica'' il valore di $y_q(k\Ts)$, ed è il numero su cui il
+computer lavora. Si ottiene dividendo per $q$:
+\[
+  M=\frac{y_q(k\Ts)}{q}\in\mathbb{N}.
+\]
+È un intero per definizione, perché $y_q$ è un multiplo intero di $q$. Quindi la coppia A/D $\to$
+CPU equivale alla sequenza campionatore, quantizzatore di passo $q=V_{FS}/2^N$, moltiplicazione
+per $1/q$, che restituisce il numero $M$ (Figura~\ref{fig:equiv}, prima riga).
+
+\subsection{Un'equivalenza tra blocchi}
+
+La quantizzazione e la moltiplicazione per $1/q$ si possono scambiare. Si divide prima per $q$ e
+poi si quantizza con un quantizzatore di passo $q^*=1$, cioè una scala con gradini unitari: è un
+arrotondamento all'intero più vicino. Si ottiene lo stesso numero $M$ (Figura~\ref{fig:equiv},
+seconda riga).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (ad) at (0,1.9) {A/D}; \node[block] (cpu) at (2.4,1.9) {CPU};
+\draw[sig] (-1.2,1.9) -- (ad); \draw[sig] (ad) -- node[below] {\#} (cpu);
+\draw (1.1,1.7) -- (1.3,2.1); \node at (3.6,1.9) {$\equiv$};
+% riga 1
+\node (y1) at (-1.4,0) {$y(t)$};
+\campionatore{-1.0}{0}{$\Ts$}
+\node[block, minimum width=15mm] (Q1) at (2.0,0) {quant.\\ $q=V_{FS}/2^N$};
+\node[block] (q1) at (5.0,0) {$\dfrac{1}{q}$};
+\draw[sig] (-0.3,0) -- node[above] {$y_d(k\Ts)$} (Q1); \draw[sig] (Q1) -- node[above] {$y_q(k\Ts)$} (q1);
+\draw[sig] (q1) -- (6.6,0) node[right] {$M$}; \draw (5.9,-0.2) -- (6.1,0.2);
+\node at (2.0,-1.0) {$\equiv$};
+% riga 2
+\node (y2) at (-1.4,-1.9) {$y(t)$};
+\campionatore{-1.0}{-1.9}{$\Ts$}
+\node[block] (q2) at (1.4,-1.9) {$\dfrac{1}{q}$};
+\node[block, minimum width=15mm] (Q2) at (4.2,-1.9) {quant.\\ $q^*=1$};
+\draw[sig] (-0.3,-1.9) -- (q2); \draw[sig] (q2) -- (Q2);
+\draw[sig] (Q2) -- (6.6,-1.9) node[right] {$M$}; \draw (5.9,-2.1) -- (6.1,-1.7);
+\end{tikzpicture}
+\caption{L'A/D seguito dalla CPU equivale a campionatore, quantizzatore di passo $q$ e divisione
+per $q$ (prima riga), e anche a campionatore, divisione per $q$ e quantizzatore di passo unitario
+(seconda riga).}
+\label{fig:equiv}
+\end{figure}
+
+\begin{altreparole}
+In Python, la prima riga della Figura~\ref{fig:equiv} è \texttt{(q*round(v/q))/q}: prima
+si quantizza con passo $q$, poi si divide per $q$. La seconda riga è \texttt{round(v/q)}. Danno
+lo stesso intero. La seconda forma è quella che userà l'esempio del
+controllore proporzionale (Sezione~\ref{sec:prop}).
+\end{altreparole}
+
+% =====================================================================
+\section{Arrotondamento e troncamento}
+\label{sec:rt}
+
+Gli A/D lavorano in due modi: per \emph{arrotondamento} (rounding) o per \emph{troncamento}
+(truncation). Il prof li disegna ``once in life'', anche se probabilmente li abbiamo già visti
+molte volte (Figura~\ref{fig:quant}).
+
+\paragraph{Arrotondamento.} Sull'asse delle ascisse c'è l'ingresso $v_i$, sulle ordinate l'uscita
+$v_q$. I punti di passaggio da un livello all'altro sono ai multipli \emph{dispari} di $q/2$
+($q/2$, $3q/2$, $5q/2$, \dots). Per la regola della sezione precedente, l'intervallo
+$]q/2,\,3q/2]$ va nel valore $q$, l'intervallo $]3q/2,\,5q/2]$ va in $2q$, e così via; il primo
+tratto, $[0,\,q/2]$, va in zero. Si ottiene la tipica \emph{caratteristica a scala}.
+
+Se $q\to0$ la relazione tra ingresso e uscita diventa quella ideale: la retta $v_q=v_i$, che passa
+esattamente a metà dei gradini (in verde nella Figura~\ref{fig:quant}).
+
+\begin{definizione}
+L'\emph{errore di quantizzazione} è la differenza tra l'ingresso e l'uscita del quantizzatore:
+\[
+  e_q=v_i-v_q.
+\]
+\end{definizione}
+
+Con l'arrotondamento l'errore è un \emph{dente di sega}: vale zero ai multipli di $q$, cresce
+linearmente fino a $q/2$, salta a $-q/2$ e ricomincia. Quindi
+\[
+  e_q\in\left[-\frac{q}{2},\,\frac{q}{2}\right].
+\]
+Il valore preciso dipende dall'ingresso, e non c'è più probabilità che stia a un estremo,
+all'altro o nel mezzo. Questo è vero soprattutto in presenza di rumore, che fa muovere
+l'ingresso in modo casuale all'interno del gradino.
+
+\paragraph{Troncamento.} La scala è simile ma spostata: l'intervallo $[0,q[$ va in $0$,
+l'intervallo $[q,2q[$ va in $q$, e così via. Si elimina ``ciò che sta sotto l'intero'', come la
+funzione \texttt{floor}. L'errore va da $0$ a $q$ in ogni gradino:
+\[
+  e_q\in[0,\,q].
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/quantizzatore.pdf}
+\caption{Sopra: arrotondamento. Sotto: troncamento. A sinistra la caratteristica a scala (con la
+retta ideale per $q\to0$ tratteggiata in verde), a destra l'errore $e_q=v_i-v_q$.}
+\label{fig:quant}
+\end{figure}
+
+\begin{oprof}
+L'errore di troncamento è \emph{distorto} (biased): sta sempre dalla stessa parte. In valore
+assoluto è più grande di quello dell'arrotondamento ($q$ contro $q/2$).
+\end{oprof}
+
+\begin{altreparole}
+Con l'arrotondamento l'errore medio è circa zero: a volte si legge un po' di più, a volte un po'
+di meno. Con il troncamento si legge \emph{sempre} un po' di meno, in media di $q/2$. Se si
+integra quell'errore (come fa un controllore con azione integrale) la distorsione si accumula.
+\end{altreparole}
+
+\begin{notafonti}
+Nell'ultimo grafico degli appunti (errore del troncamento) il prof etichetta l'asse verticale
+$v_q$, ma la curva e la didascalia ``$e_q\in[0,q]$'' indicano che si tratta dell'errore $e_q$. Ho
+usato $e_q$. Gli estremi degli intervalli dell'errore ($[-q/2,q/2]$ e $[0,q]$) sono scritti come
+nel disegno del prof; con la regola $]Mq-q/2,Mq+q/2]$ uno dei due estremi in realtà è escluso, ma
+la differenza non ha alcun effetto pratico.
+\end{notafonti}
+
+% =====================================================================
+\section{Esempio numerico}
+\label{sec:esnum}
+
+\begin{esempio}
+A/D con $N=8$ bit e fondo scala $V_{FS}=5$~V. Il passo di quantizzazione è
+\[
+  q=\frac{5}{2^8}=\frac{5}{256}=0{,}01953125\text{ V}\approx 0{,}0195\text{ V}.
+\]
+In un certo istante $k^*\Ts$ l'ingresso vale $v_i(k^*\Ts)=1{,}72$~V. Per trovare la codifica si
+divide per $q$ e si approssima all'intero più vicino:
+\[
+  P=\frac{v_i(k^*\Ts)}{q}=\frac{1{,}72}{0{,}01953125}=88{,}064,\qquad
+  P\in\left]88-\tfrac12,\;88+\tfrac12\right]\;\Rightarrow\;M=88.
+\]
+Equivalentemente, $v_i(k^*\Ts)\in\left]Mq-\frac q2,\,Mq+\frac q2\right]$ con $M=88$. Quindi,
+applicando $1{,}72$~V all'A/D, ci si aspetta in uscita il numero $88$.
+
+Il valore quantizzato, cioè quello che il computer ``capisce'', è
+\[
+  v_q(k^*\Ts)=Mq=88\cdot\frac{5}{256}=1{,}71875\text{ V}\neq 1{,}72\text{ V}.
+\]
+Il valore interno differisce da quello reale: è un errore di lettura dovuto alla quantizzazione.
+\end{esempio}
+
+\begin{notafonti}
+Tre precisazioni sui numeri.
+\begin{itemize}
+  \item Il prof scrive $q\approx0{,}0196$~V. In realtà $5/256=0{,}01953$; il valore $0{,}0196$ è
+        $5/255$. Tutti i conti successivi del prof ($88{,}064$, $1{,}71875$, e $3{,}4375$ nella
+        Sezione~\ref{sec:prop}) usano il valore corretto $5/256$, quindi ho seguito quello.
+  \item Negli appunti l'intervallo è scritto ``$]88-\frac12,\,88-\frac12]$'': è una svista per
+        $]88-\frac12,\,88+\frac12]$.
+  \item I Lecture Notes (§2.2.2) riportano lo stesso esempio con $q=0{,}0196078431$ (cioè $5/255$,
+        non $5/2^8$) e $1{,}72/q=87{,}72$. Il codice finale, $M=88$, coincide, ma il passo dei
+        Lecture Notes è sbagliato rispetto alla loro stessa formula.
+\end{itemize}
+Nella Lezione 4 il prof aveva usato il valore inferiore di ogni banda (troncamento). Qui definisce
+la quantizzazione per arrotondamento. In questo esempio i due metodi danno lo stesso $M=88$,
+perché $88{,}064$ ha parte frazionaria minore di $0{,}5$.
+\end{notafonti}
+
+\begin{supporto}
+Lo stesso conto in Python eseguibile, nel file \texttt{quantizzazione.py}, che contiene
+anche l'esempio del controllore proporzionale della Sezione~\ref{sec:prop}.
+
+\lstinputlisting[language=Python, firstline=7]{quantizzazione.py}
+
+Uscita del programma:
+\begin{verbatim}
+q = 0.01953125 V
+v/q = 88.0640
+M (arrotondamento) = 88, M (troncamento) = 88
+v_q = M q = 1.71875 V, eta_q = v_q - v = -0.00125 V
+CPU: 88 x 2 = 176
+uscita D/A = 3.4375 V  (ideale: 3.44 V)
+\end{verbatim}
+\end{supporto}
+
+% =====================================================================
+\section{La quantizzazione come rumore additivo}
+\label{sec:rumore}
+
+Il risultato dell'esempio si può riscrivere così: il valore quantizzato è il valore vero
+(disponibile subito dopo il campionatore) più un termine di disturbo,
+\[
+  v_q(k\Ts)=v_i(k\Ts)+\eta_q,\qquad \eta_q\in\left]-\frac q2,\,\frac q2\right].
+\]
+$\eta_q$ si chiama \emph{rumore di quantizzazione} (quantization noise).
+
+Si può disegnare con dei blocchi (Figura~\ref{fig:rumore}).
+\begin{itemize}
+  \item \textbf{Modello esatto.} L'errore dipende dall'ingresso: si ottiene facendo passare
+        $v_i$ per un blocco con la caratteristica a dente di sega, e poi sommandolo a $v_i$. È un
+        modello molto specifico e complicato da usare.
+  \item \textbf{Modello semplificato (caso peggiore).} Si ``taglia'' il collegamento con
+        l'ingresso e si considera $\eta$ un disturbo generico che si somma alla misura. Di esso si
+        sa solo che è \emph{limitato in ampiezza}: $\eta\in\,]-q/2,q/2]$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+% modello esatto
+\node[left] (vi) at (0,0) {$v_i(k\Ts)$};
+\coordinate (b) at (0.8,0);
+\node[block, minimum width=13mm] (saw) at (2.0,1.1) {\begin{tikzpicture}[scale=0.25]\draw (0,0)--(1,1)--(1,-1)--(2,0)--(2.4,0.4);\end{tikzpicture}};
+\node[sum] (s1) at (3.4,0) {};
+\draw (vi) -- (b); \fill (b) circle (1.2pt);
+\draw[sig] (b) |- (saw); \draw[sig] (saw) -| node[pos=0.25, above] {$e_q$} node[pos=0.9, right] {$+$} (s1);
+\draw[sig] (b) -- (s1); \draw[sig] (s1) -- (4.6,0) node[right] {$v_q(k\Ts)$};
+\node[font=\scriptsize] at (2.0,-0.6) {modello esatto};
+% modello semplificato
+\node[left] (vi2) at (7.5,0) {$v_i(k\Ts)$};
+\node[sum] (s2) at (8.8,0) {};
+\draw[sig] (vi2) -- (s2); \draw[sig] (s2) -- (10.0,0) node[right] {$v_q(k\Ts)$};
+\draw[sig] (8.8,1.1) node[above] {$\eta_{ADC}\in\,]-\frac q2,\frac q2]$} -- node[right, pos=0.8] {$+$} (s2);
+\node[font=\scriptsize] at (8.8,-0.6) {caso peggiore};
+\end{tikzpicture}
+\caption{La quantizzazione come rumore additivo. A sinistra il modello esatto, in cui l'errore
+dipende dall'ingresso attraverso la caratteristica a dente di sega. A destra il modello usato da
+qui in poi: il legame con l'ingresso è tagliato e resta un disturbo limitato in ampiezza.}
+\label{fig:rumore}
+\end{figure}
+
+\begin{oprof}
+Il modello esatto è molto complicato. Un'alternativa \emph{robusta} è prendere il caso peggiore:
+il prof taglia il legame con l'ingresso e dice ``in generale l'effetto della quantizzazione è un
+rumore che disturba la misura, limitato in ampiezza''. Riassumendo: l'A/D converte un segnale a
+valori reali in un numero che rappresenta quella grandezza, e questa codifica introduce
+un'approssimazione, rappresentabile come un rumore sommato al valore ideale.
+\end{oprof}
+
+\begin{notafonti}
+C'è una piccola differenza di segno negli appunti. L'errore è definito come $e_q=v_i-v_q$
+(Sezione~\ref{sec:rt}), mentre il rumore entra come $v_q=v_i+\eta_q$, quindi $\eta_q=-e_q$. Nel
+disegno del modello esatto il prof somma $e_q$ con il segno $+$. Poiché l'intervallo è
+simmetrico, il modello di caso peggiore non cambia.
+\end{notafonti}
+
+% =====================================================================
+\section{Il D/A e la tenuta di ordine zero}
+\label{sec:da}
+
+Il D/A riceve un numero e genera un segnale continuo nel tempo. Non continuo in ampiezza, però:
+i codici diversi sono in numero limitato, quindi anche le ampiezze possibili lo sono.
+
+Il prof lo modella come una macchina in due passi (Figura~\ref{fig:catenada}).
+\begin{enumerate}
+  \item Riceve dal computer l'intero $u_I(k\Ts)\in\mathbb{N}$ e lo moltiplica per un passo
+        $q_{DAC}$. Il passo può essere diverso da quello dell'A/D, perché il numero di bit può
+        essere diverso: è un'operazione di scala (scaling), già vista nel corso di misure. Si
+        ottiene la sequenza di campioni isolati $u_d(k\Ts)$.
+  \item La \emph{tenuta di ordine zero} (zero-order hold, ZOH), indicata con $H_0$, mantiene
+        il valore di ogni campione per tutto il periodo $\Ts$. Il risultato è un segnale a scala,
+        $u_H(t)$, detto segnale ``tenuto'' (held).
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] (uI) at (0,0) {$u_I(k\Ts)\in\mathbb{N}$};
+\node[block] (q) at (1.4,0) {$q_{DAC}$};
+\node[block] (H) at (5.0,0) {$H_0$};
+\draw[sig] (uI) -- (q); \draw (0.25,-0.2) -- (0.45,0.2);
+\draw[sig] (q) -- node[above] {$u_d(k\Ts)$} node[below, font=\scriptsize] {$k\in\mathbb{N}$} (H);
+\draw[sig] (H) -- (6.6,0) node[right] {$u_H(t)$, $t\in\mathbb{R}$};
+\end{tikzpicture}
+\caption{Il D/A come moltiplicazione per $q_{DAC}$ seguita dalla tenuta di ordine zero $H_0$.}
+\label{fig:catenada}
+\end{figure}
+
+\begin{definizione}[Tenuta di ordine zero]
+\[
+  u_H(t)=u_d(k\Ts)\qquad\text{per } t\in[k\Ts,\,(k+1)\Ts[.
+\]
+\end{definizione}
+
+La Figura~\ref{fig:zoh} mostra l'effetto: i campioni isolati diventano una scala. Il prof
+ridisegna lo stesso schema più avanti (Sezione~\ref{sec:infiniti}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/zoh.pdf}
+\caption{Tenuta di ordine zero: a sinistra i campioni $u_d(0),u_d(1),\dots$; a destra l'uscita
+$u_H(t)$, che mantiene ogni valore per un periodo.}
+\label{fig:zoh}
+\end{figure}
+
+\begin{notafonti}
+Negli appunti il prof scrive $u_d(k\Ts)\in\mathbb{R}$, ma a voce corregge: ``real numbers is
+wrong'', perché i valori possibili sono solo i multipli interi di $q_{DAC}$. Si può
+\emph{assimilare} a un reale quando i bit sono tanti. Sempre negli appunti, sotto $u_d$ c'è
+``$t\in\mathbb{N}$'': va letto come ``l'indice $k$ è naturale'' (il tempo è discreto); sotto
+$u_H$ c'è ``$t\in\mathbb{R}$'' (il tempo è continuo).
+\end{notafonti}
+
+% =====================================================================
+\section{Esempio: un controllore proporzionale su computer}
+\label{sec:prop}
+
+Il prof vuole implementare su computer il controllore proporzionale con guadagno $K_P=2$ dello
+schema in alto nella Figura~\ref{fig:anellop}: riferimento $r(t)$, errore $e(t)=r(t)-y(t)$,
+comando $u(t)=2e(t)$, processo $P(s)$, uscita $y(t)$.
+
+Con un computer, la parte segnata con l'asterisco diventa A/D, CPU, D/A. Si campiona l'errore,
+quindi si parla di \emph{sistema a errore campionato} (sampled error system): l'errore analogico
+entra nell'A/D, la CPU lo elabora, il D/A interpola i campioni e produce $u_H(t)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[sum] (s) at (0.8,0) {};
+\node[block] (K) at (3.1,0) {$K_P=2$};
+\node[block] (P) at (5.9,0) {$P(s)$};
+\draw[sig] (-0.2,0) node[left] {$r(t)$} -- node[pos=0.8, above] {$+$} (s);
+\draw[sig] (s) -- node[above, pos=0.35] {$e(t)$} (K); \draw[sig] (K) -- node[above, pos=0.65] {$u(t)$} (P);
+\draw (P) -- (7.3,0) node[above] {$y(t)$}; \draw[sig] (7.3,0) -- (7.3,-0.9) -| node[pos=0.95, left] {$-$} (s);
+\draw[red, dashed] (2.2,0.6) rectangle (4.0,-0.6); \node[red] at (3.1,0.85) {$(*)$};
+% realizzazione
+\node[red] at (-0.4,-1.9) {$(*)$ con un computer:};
+\node[block] (ad) at (2.0,-2.6) {A/D}; \node[block] (cpu) at (3.8,-2.6) {CPU}; \node[block] (da) at (5.6,-2.6) {D/A};
+\draw[sig] (0.6,-2.6) node[left] {$e(t)$} -- (ad); \draw[sig, double] (ad) -- (cpu); \draw[sig, double] (cpu) -- (da);
+\draw[sig] (da) -- (7.0,-2.6) node[right] {$u_H(t)$};
+\end{tikzpicture}
+\caption{In alto, controllore proporzionale a tempo continuo. In basso, la parte $(*)$ realizzata
+con un computer: sistema a errore campionato.}
+\label{fig:anellop}
+\end{figure}
+
+Aprendo ogni blocco con i modelli delle sezioni precedenti si ottiene la catena della
+Figura~\ref{fig:catenanum}, con $q_{DAC}=q_{ADC}$ e con l'A/D scritto nella seconda forma
+equivalente (divisione per $q_{ADC}$, poi quantizzatore di passo $q^*=1$).
+\begin{enumerate}
+  \item In un certo istante l'errore vale $1{,}72$~V. Il campionatore lo legge, la divisione per
+        $q_{ADC}$ dà $88{,}064$, il quantizzatore dà il numero $88$.
+  \item La CPU deve imitare il controllore proporzionale, quindi moltiplica per $2$: $176$.
+  \item Il D/A moltiplica per $q_{DAC}=q_{ADC}=5/256$ e la tenuta mantiene il valore:
+        \[
+          u_H=176\cdot\frac{5}{256}=3{,}4375\text{ V}.
+        \]
+\end{enumerate}
+Il valore atteso era $2\cdot1{,}72=3{,}44$~V. L'uscita è leggermente diversa.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node (e) at (-0.3,0) {$e(t)$};
+\campionatore{0.1}{0}{$\Ts$}
+\node[block] (iq) at (2.5,0) {$\dfrac{1}{q_{ADC}}$};
+\node[block] (Q) at (4.4,0) {quant.\\ $q^*=1$};
+\node[block] (x2) at (6.4,0) {$\times2$};
+\node[block] (qd) at (8.3,0) {$q_{DAC}$};
+\node[block] (H) at (10.0,0) {$H_0$};
+\draw[sig] (0.8,0) -- node[above, font=\scriptsize] {$e_d(k\Ts)$} (iq); \draw[sig] (iq) -- (Q);
+\draw[sig, double] (Q) -- node[above] {88} (x2); \draw[sig, double] (x2) -- node[above] {176} (qd);
+\draw[sig] (qd) -- (H); \draw[sig] (H) -- (11.2,0) node[right] {$u_H(t)$};
+\node[above] at (-0.3,0.25) {$1{,}72$ V};
+\draw[dashed] (5.7,-0.8) rectangle (7.1,0.8); \node[font=\scriptsize] at (6.4,-1.05) {CPU};
+\node[draw, font=\scriptsize] at (8.3,-1.1) {$q_{DAC}=q_{ADC}$};
+% riga compatta
+\node[block] (ad2) at (2.0,-2.5) {A/D}; \node[block] (cpu2) at (4.4,-2.5) {CPU}; \node[block] (da2) at (6.8,-2.5) {D/A};
+\draw[sig] (0.4,-2.5) node[left] {$1{,}72$ V} -- (ad2);
+\draw[sig, double] (ad2) -- node[above] {88} (cpu2); \draw[sig, double] (cpu2) -- node[above] {176} (da2);
+\draw[sig] (da2) -- (8.4,-2.5) node[right] {$3{,}4375\text{ V}\neq3{,}44\text{ V}$};
+\end{tikzpicture}
+\caption{Il controllore proporzionale su computer con tutti i blocchi aperti (sopra) e in forma
+compatta (sotto). I numeri sono quelli dell'esempio del prof.}
+\label{fig:catenanum}
+\end{figure}
+
+\begin{teorema}[Conclusione del prof]
+Anche se la CPU avesse un numero infinito di bit, ci sarebbero approssimazioni introdotte da A/D e
+D/A.
+\end{teorema}
+
+\begin{oprof}
+Il risultato non è sorprendente, ma è istruttivo per il progetto di un sistema di controllo su
+computer. Conviene investire in una CPU molto potente, con parole lunghissime? No: il limite
+principale non è nell'elaborazione, ma nell'approssimazione delle letture e dei comandi.
+\end{oprof}
+
+\begin{altreparole}
+Dentro la CPU si può lavorare in \texttt{double} o anche con aritmetica a precisione arbitraria.
+Ma l'informazione entra già ``arrotondata'' dall'A/D ed esce di nuovo ``arrotondata'' dal D/A.
+È come fare conti con molte cifre decimali su misure prese con un righello millimetrato: le cifre
+in più non servono.
+\end{altreparole}
+
+% =====================================================================
+\section{Un modello dell'anello con i rumori di quantizzazione}
+\label{sec:modello}
+
+Il sistema di controllo su computer diventa quello della Figura~\ref{fig:anellobit}, in alto. Il
+riferimento, in forma numerica, è confrontato con la misura, anch'essa numerica, che viene
+dall'A/D a numero finito di bit. La CPU può avere un numero finito o infinito di bit: il prof la
+considera a bit infiniti. Poi si passa per il D/A, ancora a numero finito di bit, che produce
+$u_H(t)$ per il processo.
+
+Le strozzature (``narrowing'') sono quindi \emph{all'ingresso e all'uscita} della CPU, cerchiate
+in rosso. Dentro la CPU non c'è strozzatura: via software si può generare un numero arbitrario
+di bit.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+% schema con bit finiti
+\node[sum] (s) at (0.6,0) {};
+\node[block] (cpu) at (3.0,0) {CPU\\ $\infty$ bit};
+\node[block, draw=red, very thick] (da) at (5.6,0) {D/A};
+\node[block] (P) at (8.0,0) {$P$};
+\node[block, draw=red, very thick] (ad) at (4.3,-1.4) {A/D};
+\draw[sig, double] (-0.4,0) node[left] {$r(k)$} -- (s);
+\draw[sig, double] (s) -- node[above, font=\scriptsize] {bit finiti} (cpu);
+\draw[sig, double] (cpu) -- (da); \draw[sig] (da) -- node[above] {$u_H(t)$} (P);
+\draw (P) -- (9.2,0); \draw[sig] (9.2,0) |- node[pos=0.75, below] {$y(t)$} (ad);
+\draw (ad.west) -- node[below] {$y_d(k)$} (0.6,-1.4); \draw[sig] (0.6,-1.4) -- node[pos=0.9, left] {$-$} (s);
+\node[font=\scriptsize] at (5.6,-0.6) {bit finiti};
+% modello astratto
+\node[sum] (t) at (0.6,-3.6) {};
+\node[block] (cpu2) at (2.4,-3.6) {CPU\\ $\infty$ bit};
+\node[sum] (n1) at (4.3,-3.6) {};
+\node[block] (H) at (6.2,-3.6) {$H_0$};
+\node[block] (P2) at (8.0,-3.6) {$P$};
+\node[sum] (n2) at (4.3,-5.0) {};
+\draw[sig] (-0.4,-3.6) -- (t); \draw[sig] (t) -- (cpu2); \draw[sig] (cpu2) -- node[pos=0.8, above] {$+$} (n1);
+\draw[sig] (n1) -- (H); \draw[sig] (H) -- (P2);
+\draw[sig] (4.3,-2.7) node[above] {$\eta_{DAC}\in\,]-\frac{q_{DAC}}{2},\frac{q_{DAC}}{2}]$} -- node[right, pos=0.7] {$+$} (n1);
+\draw (P2) -- (9.2,-3.6); \draw[sig] (9.2,-3.6) |- (n2);
+\draw[sig] (n2) -| node[pos=0.95, left] {$-$} (t);
+\draw[sig] (4.3,-5.9) node[below] {$\eta_{ADC}\in\,]-\frac{q_{ADC}}{2},\frac{q_{ADC}}{2}]$} -- (n2);
+\end{tikzpicture}
+\caption{In alto, il sistema di controllo su computer: le strozzature sono A/D e D/A (in rosso).
+In basso, il modello astratto: CPU a bit infiniti, rumore $\eta_{DAC}$ sul comando prima della
+tenuta, rumore $\eta_{ADC}$ sulla misura.}
+\label{fig:anellobit}
+\end{figure}
+
+Il modello astratto (Figura~\ref{fig:anellobit}, in basso) è quello che si userà da ora in poi.
+\begin{itemize}
+  \item Il riferimento viene confrontato con la misura e la CPU a bit infiniti produce un comando a
+        risoluzione infinita.
+  \item Il comando è corrotto dalla conversione, rappresentata come un segnale additivo
+        $\eta_{DAC}\in\,]-q_{DAC}/2,\,q_{DAC}/2]$; poi passa per la tenuta e il processo.
+  \item In lettura, il valore reale viene campionato e corrotto da un rumore $\eta_{ADC}$,
+        limitato nell'intervallo $]-q_{ADC}/2,\,q_{ADC}/2]$. I due passi possono essere uguali o
+        diversi.
+\end{itemize}
+
+% =====================================================================
+\section{Digressione: tesi magistrale in Giappone}
+
+``So, so, so, so\dots{} as my Japanese friend would say'': il prof apre una parentesi. Ci sono due
+posti per un programma di scambio per la tesi magistrale in Giappone: sei mesi, pagati
+dall'università. La partenza è possibile non prima di settembre del prossimo anno (2027). Il prof
+ha tutti i contatti. Le sedi citate sono la ``K University'' (il nome non è comprensibile dalla
+registrazione) e, dalla prima trascrizione ricevuta, la Yokohama National University.
+
+\begin{notafonti}
+Il nome della prima università non è ricostruibile dalla registrazione. Chi è interessato deve
+chiedere direttamente al prof.
+\end{notafonti}
+
+% =====================================================================
+\section{Quale rumore pesa di più}
+\label{sec:quale}
+
+Il prof trascura gli effetti di campionamento e ricostruzione (cioè ragiona come se l'anello
+fosse a tempo continuo) e studia gli effetti dei due rumori sull'uscita.
+
+\subsection{Ripasso: anello chiuso, sensitività e sensitività complementare}
+
+\begin{supporto}
+Nell'anello della Figura~\ref{fig:lambda} il controllore $C$ e il processo $P$ sono in serie: la
+\emph{funzione d'anello} è $L=PC$. Quando un segnale entra in un punto dell'anello, l'uscita si
+calcola scrivendo le equazioni dei nodi e risolvendo. Le funzioni di trasferimento che compaiono
+più spesso hanno dei nomi:
+\[
+  S=\frac{1}{1+PC}\quad\text{(sensitività)},\qquad
+  \Tc=\frac{PC}{1+PC}\quad\text{(sensitività complementare)},\qquad S+\Tc=1.
+\]
+$\Tc$ è la funzione ad anello chiuso dal riferimento all'uscita, la $W$ della Lezione 3. Il prof
+introduce anche $\St=P/(1+PC)=P\,S$, la funzione dal disturbo sull'ingresso del processo
+all'uscita.
+
+Due fatti sui diagrammi di Bode del modulo, in decibel ($|G|_{dB}=20\log_{10}|G|$):
+\begin{itemize}
+  \item il logaritmo trasforma prodotti in somme e rapporti in differenze, quindi
+        $|A/B|_{dB}=|A|_{dB}-|B|_{dB}$;
+  \item $0$~dB vuol dire modulo $1$: il segnale passa invariato. Un modulo molto negativo in dB
+        vuol dire che il segnale viene attenuato (\emph{reiezione}, rejection).
+\end{itemize}
+\end{supporto}
+
+\subsection{Lo schema e le funzioni di trasferimento}
+
+Lo schema è quello della Figura~\ref{fig:lambda}: riferimento nullo ($r=0$), controllore $C$,
+processo $P$, rumore $\lambda_{DAC}$ sommato all'ingresso del processo e rumore $\lambda_{ADC}$
+sommato sulla linea di misura. Il prof cambia nome ai rumori ($\lambda$ invece di $\eta$) ``perché
+siamo in un altro settore''.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[sum] (s) at (0.8,0) {};
+\node[block] (C) at (2.6,0) {$C$};
+\node[sum] (n1) at (4.2,0) {};
+\node[block] (P) at (5.8,0) {$P$};
+\node[sum] (n2) at (4.2,-1.4) {};
+\draw[sig] (-0.4,0) node[left] {$r=0$} -- node[pos=0.75, above] {$+$} (s);
+\draw[sig] (s) -- (C); \draw[sig] (C) -- node[pos=0.8, above] {$+$} (n1); \draw[sig] (n1) -- (P);
+\draw[sig] (4.2,0.9) node[above] {$\lambda_{DAC}$} -- node[pos=0.7, right] {$+$} (n1);
+\draw (P) -- (7.2,0) node[above] {$y$}; \draw[sig] (7.2,0) |- node[pos=0.75, below] {$+$} (n2);
+\draw[sig] (n2) -| node[pos=0.95, left] {$-$} (s);
+\draw[sig] (4.2,-2.3) node[below] {$\lambda_{ADC}$} -- node[pos=0.3, right] {$+$} (n2);
+\draw[sig, red] (-0.6,1.0) node[above] {$-\lambda_{ADC}$} -- (0.62,0.18);
+\end{tikzpicture}
+\caption{Anello con i due rumori di quantizzazione. In rosso: il rumore di misura si può spostare
+sul riferimento cambiandogli segno.}
+\label{fig:lambda}
+\end{figure}
+
+\paragraph{Il rumore di misura è come un riferimento.} Il segnale che entra nel nodo di
+confronto è $r-(y+\lambda_{ADC})=(r-\lambda_{ADC})-y$. Si può quindi cancellare $\lambda_{ADC}$
+dalla linea di misura e applicarlo al riferimento con il segno meno (in rosso nella
+Figura~\ref{fig:lambda}). Il rumore di misura è come un segnale di riferimento, di segno opposto.
+
+\paragraph{I conti.} Con $r=0$, l'uscita è $Y=P(U+\lambda_{DAC})$ e il comando del controllore è
+$U=C\,(0-Y-\lambda_{ADC})$. Sostituendo:
+\[
+  Y=P\lambda_{DAC}+PC(-Y-\lambda_{ADC})
+  \;\Rightarrow\;
+  Y(1+PC)=P\lambda_{DAC}-PC\,\lambda_{ADC}.
+\]
+Prendendo un ingresso alla volta (sovrapposizione degli effetti):
+\[
+  \boxed{\frac{Y}{\lambda_{ADC}}=-\frac{PC}{1+PC}=-\Tc},\qquad
+  \frac{Y}{R}=\frac{PC}{1+PC}=\Tc,
+\]
+\[
+  \boxed{\frac{Y}{\lambda_{DAC}}=\frac{P}{1+PC}=\St},\qquad
+  \St=\frac{P}{1+PC}=\frac{1}{C}\cdot\frac{PC}{1+PC}=\frac{\Tc}{C}.
+\]
+La funzione dal rumore di misura all'uscita è la stessa che dal riferimento all'uscita, con il
+segno cambiato. La relazione $\St=\Tc/C$ è, per il prof, ``a very key point''.
+
+\subsection{L'interpretazione con i diagrammi di Bode}
+
+\begin{itemize}
+  \item L'obiettivo del progetto è di solito una risposta piatta da zero fino a una certa
+        frequenza: $|\Tc|$ vale circa $1$ (0~dB) e poi cala. Ma allora \textbf{non c'è reiezione
+        per $\lambda_{ADC}$}: nella banda in cui l'anello insegue il riferimento, insegue anche il
+        rumore di misura.
+  \item Per avere una risposta piatta a frequenza zero serve un guadagno alto del controllore a
+        bassa frequenza, che poi cala: è il profilo tipico di $|C|$.
+  \item In dB, $|\St|=|\Tc|-|C|$. A bassa frequenza $|C|$ è grande, quindi $|\St|$ è molto
+        negativo; poi sale, e diventa probabilmente piatto. Quindi \textbf{c'è reiezione per
+        $\lambda_{DAC}$} (Figura~\ref{fig:bode}).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/bode_rumori.pdf}
+\caption{Moduli di $\Tc$ (quadrati rossi), $C$ (triangoli neri) e $\St=\Tc/C$ (cerchi blu). Il
+prof li disegna in modo qualitativo; qui sono calcolati, come spiegazione di supporto, per
+$P=1/(s+1)$ e $C=10\,(s+1)/[s\,(0{,}01s+1)]$. $|\Tc|$ è piatto a 0~dB fino a circa 10~rad/s:
+nessuna reiezione del rumore dell'A/D. $|\St|$ resta sotto $-20$~dB a tutte le frequenze:
+il rumore del D/A viene attenuato.}
+\label{fig:bode}
+\end{figure}
+
+\begin{oprof}
+Il rumore dell'A/D, cioè l'effetto della quantizzazione dell'A/D, non si può mascherare. È come
+leggere la temperatura di una stanza con una risoluzione di un grado: si può controllare la
+temperatura al massimo con la precisione di un grado. La stufa, invece, ha un solo bit (accesa o
+spenta), eppure si riesce a controllare la temperatura della stanza in modo soddisfacente: ci
+saranno delle oscillazioni, ma ci si muove attorno al valore desiderato. La quantizzazione degli
+attuatori non è molto importante, perché viene filtrata e respinta dalla funzione di
+trasferimento. La quantizzazione dei sensori è quella più dannosa.
+\end{oprof}
+
+\begin{teorema}[La lezione del prof]
+``PUT your ¥, \$, € into the A/D!''. Più bit significano più accuratezza.
+\end{teorema}
+
+Dopo un momento di confusione sull'orario (il prof pensava che la lezione finisse, ma mancava
+ancora tempo), il prof riprende il concetto. Se si deve investire, la parte più importante di un
+sistema di controllo su computer sono le \emph{letture dall'ambiente}: aumentare la risoluzione,
+ridurre il rumore, ridurre gli effetti di quantizzazione. Anche per un sistema di controllo del
+moto ad alta precisione: l'encoder deve avere il numero di righe per giro più alto possibile, per
+dare la quantizzazione più fine sulla posizione.
+
+\begin{supporto}
+Un \emph{encoder} (incrementale) ottico è un disco con $N_r$ righe trasparenti e opache,
+calettato sull'albero del motore. Un sensore conta le righe che passano: la posizione angolare è
+quindi un numero intero di righe, e la risoluzione è $2\pi/N_r$ radianti. È un ``A/D'' della
+posizione: più righe per giro vuol dire $q$ più piccolo.
+\end{supporto}
+
+\begin{altreparole}
+Il controllore non sa distinguere un errore vero da un errore di misura: se il sensore dice che
+la stanza è a 19~°C invece che a 20~°C, il controllore scalda, anche se la stanza era già a
+20~°C. Un errore sul comando, invece, si manifesta sull'uscita, il sensore lo vede e il
+controllore lo corregge al giro successivo. L'anello corregge ciò che vede, e non può vedere gli
+errori del proprio occhio.
+\end{altreparole}
+
+\begin{labesame}
+È un risultato da saper spiegare con le due funzioni di trasferimento: $Y/\lambda_{ADC}=-\Tc$
+(nessuna reiezione nella banda) e $Y/\lambda_{DAC}=\St=\Tc/C$ (reiezione dove $|C|$ è grande). In
+laboratorio, quando si sceglie un sensore o la risoluzione di un encoder, questo è il criterio
+che guida la scelta.
+\end{labesame}
+
+% =====================================================================
+\section{Verso l'equivalente discreto: convertitori a bit infiniti}
+\label{sec:infiniti}
+
+Ora che si sa che A/D e D/A si possono vedere come convertitori ideali più un rumore, si può
+ridisegnare il sistema (Figura~\ref{fig:desces}): computer a bit infiniti, D/A a bit infiniti più
+rumore, tenuta, processo, A/D a bit infiniti più rumore.
+
+\begin{oprof}
+Per il calcolo dell'equivalente discreto il rumore non interessa: interessano le
+\emph{dinamiche}. Quindi i quantizzatori si tolgono sia in ingresso sia in uscita (i rumori
+$\eta_{DAC}$ ed $\eta_{ADC}$ sono barrati negli appunti). Restano tenuta, processo e campionatore.
+\end{oprof}
+
+Ci sono due punti di vista (Figura~\ref{fig:desces}).
+\begin{itemize}
+  \item Dal computer, guardando verso destra oltre il taglio rosso, si vede il \emph{sistema
+        discreto equivalente} (DES) del processo: ingresso $u_d(k\Ts)$, uscita $y_d(k)$.
+  \item Dal processo, guardando verso sinistra oltre il taglio verde, computer più interfacce (A/D
+        e tenuta) formano il \emph{sistema continuo equivalente} (continuous equivalent system,
+        CES) del controllore.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (comp) at (0,0) {COMP\\ $\infty$ bit};
+\node[block] (H) at (3.6,0) {$H_0$};
+\node[block] (P) at (7.6,0) {$P$};
+\draw[sig] (comp) -- node[above, pos=0.35] {$u_d(k\Ts)$} (H);
+\draw[sig] (H) -- node[above, pos=0.3] {$u_H(t)$} (P);
+\draw (P) -- (8.8,0); \draw (8.8,0) -- (8.8,-1.5) -- (0,-1.5); \draw[sig] (0,-1.5) -- (comp);
+\node[above] at (1.2,-1.5) {$y_d(k)$};
+\draw[cut, red] (2.4,1.0) -- (2.4,-2.0); \node[red, left] at (2.3,1.0) {DES $\rightarrow$};
+\draw[cut, green!50!black] (5.7,1.0) -- (5.7,-2.0); \node[green!50!black, right] at (5.8,1.0) {$\leftarrow$ CES};
+\node[font=\scriptsize, red, right] at (2.5,-1.9) {$\eta_{ADC}$ trascurato};
+\node[font=\scriptsize, red, right] at (5.8,-0.95) {$\eta_{DAC}$ trascurato};
+\end{tikzpicture}
+\caption{Con convertitori a bit infiniti e rumori trascurati. Dal computer (taglio rosso) si vede
+il DES; dal processo (taglio verde) computer e interfacce sono il CES del controllore.}
+\label{fig:desces}
+\end{figure}
+
+\paragraph{Il primo passo: l'effetto della sequenza $u_d$ sul processo.} Per una sequenza
+generica $u_d(0),u_d(1),u_d(2),\dots$, l'uscita della tenuta vale $u_H(t)=u_d(k\Ts)$ per
+$t\in[k\Ts,(k+1)\Ts[$ (la definizione della Sezione~\ref{sec:da}). Il prof ridisegna il grafico
+della Figura~\ref{fig:zoh}: ogni campione diventa un gradino della scala, per tutto il suo
+intervallo. Per trovare l'uscita campionata di $P$ bisogna prima conoscere il suo ingresso,
+perché è l'ingresso che fa muovere l'uscita; poi si campiona l'uscita per ottenere la sequenza
+$y_d(k)$.
+
+% =====================================================================
+\section{L'obiettivo: \texorpdfstring{$P_d(z)$}{Pd(z)} come risposta impulsiva}
+\label{sec:obiettivo}
+
+Si cerca $P_d(z)$, il DES della catena della Figura~\ref{fig:catenadtes}: ingresso $u_d(k)$,
+tenuta $H_0$ che produce $u_H(t)$, processo $P(s)$ che produce $y(t)$, campionatore che produce
+$y_d(k)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (H) at (1.6,0) {$H_0$};
+\node[block] (P) at (4.2,0) {$P(s)$};
+\draw[sig] (0,0) node[left] {$u_d(k)$} -- (H); \draw[sig] (H) -- node[above] {$u_H(t)$} (P);
+\draw (P) -- node[above] {$y(t)$} (5.9,0);
+\campionatore{5.9}{0}{$\Ts$}
+\draw[sig] (6.6,0) -- (7.6,0) node[right] {$y_d(k)=y(k\Ts)$};
+\end{tikzpicture}
+\caption{La catena di cui si cerca il sistema discreto equivalente $P_d(z)$.}
+\label{fig:catenadtes}
+\end{figure}
+
+\begin{definizione}
+\[
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}.
+\]
+\end{definizione}
+
+È la funzione di trasferimento nel senso solito: il sistema dinamico che lega la trasformata
+$\Zt$ dell'ingresso alla trasformata $\Zt$ dell'uscita.
+
+\begin{oprof}
+Ricordate: $P_d(z)$ è \emph{completamente descritta dalla risposta impulsiva}, cioè dalla risposta
+all'ingresso $u_d(k\Ts)=\delta(k)$.
+\end{oprof}
+
+\begin{definizione}[Impulso di Kronecker]
+\[
+  \delta(k)=\begin{cases}1 & k=0\\ 0 & \text{altrimenti}\end{cases}\qquad k\in\mathbb{N},
+  \qquad\qquad \Zt[\delta(k)]=1.
+\]
+\end{definizione}
+
+\begin{supporto}
+$\Zt[\delta(k)]=\sum_{k\ge0}\delta(k)z^{-k}=1\cdot z^0=1$: nella somma sopravvive solo il termine
+$k=0$. È l'analogo discreto della delta di Dirac, la cui trasformata di Laplace vale $1$. Per
+questo la risposta all'impulso ``è'' la funzione di trasferimento: se $U_d(z)=1$, allora
+$Y_d(z)=P_d(z)\cdot1=P_d(z)$.
+\end{supporto}
+
+La difficoltà è che nella catena si passa dal tempo discreto al tempo continuo (la tenuta) e poi
+di nuovo al discreto (il campionatore). Servono quindi ``alcuni trucchi''.
+
+\paragraph{La condizione di equivalenza.} Si applica $\delta(k)$ sia alla catena reale sia a un
+sistema discreto $P_d(z)$ (Figura~\ref{fig:equivpd}). La catena reale produce $y_d(k)$; $P_d(z)$
+produce una sequenza $y_d^*(k)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] (d) at (0,0) {$\delta(k)$};
+\coordinate (b) at (0.5,0);
+\node[block] (H) at (1.8,0) {$H_0$};
+\node[block] (P) at (4.0,0) {$P(s)$};
+\node[block] (Pd) at (2.9,-1.5) {$P_d(z)$};
+\draw (d) -- (b); \fill (b) circle (1.2pt);
+\draw[sig] (b) -- (H); \draw[sig] (H) -- node[above] {$h(t)$} (P); \draw (P) -- (5.4,0);
+\campionatore{5.4}{0}{$\Ts$}
+\draw[sig] (6.1,0) -- (6.9,0) node[right] {$y_d(k)$};
+\draw[sig] (b) |- (Pd); \draw[sig] (Pd) -- (6.9,-1.5) node[right] {$y_d^*(k)$};
+\draw[dashed] (1.0,0.7) rectangle (6.2,-0.7); \node at (3.6,0.95) {$(\star)$};
+\end{tikzpicture}
+\caption{Lo stesso impulso $\delta(k)$ applicato alla catena reale $(\star)$ e a un sistema
+discreto $P_d(z)$. $P_d(z)$ è il DES della catena se le due uscite coincidono.}
+\label{fig:equivpd}
+\end{figure}
+
+\begin{definizione}
+$P_d(z)$ è il DES di $H_0+P(s)$ (con il campionatore) se
+\[
+  y_d^*(k)=y_d(k)\qquad\forall k.
+\]
+\end{definizione}
+Cioè la sequenza di tre blocchi (interfaccia da discreto a continuo, processo continuo,
+interfaccia da continuo a discreto) viene sostituita da un'unica funzione di trasferimento in $z$
+che produce esattamente gli stessi campioni.
+
+% =====================================================================
+\section{Il segnale rettangolare}
+\label{sec:box}
+
+Si segue la propagazione di $\delta(k)$ attraverso i blocchi $(\star)$ della
+Figura~\ref{fig:equivpd}. La tenuta mantiene l'uscita al livello dell'ingresso del passo $k$ da
+$k\Ts$ a $(k+1)\Ts$. Con $\delta(k)$ l'ingresso vale $1$ solo per $k=0$, quindi l'uscita vale $1$
+da $0$ a $\Ts$ e zero dopo. Questo segnale ha un nome: \emph{segnale rettangolare} (box signal).
+
+\begin{definizione}[Segnale rettangolare]
+\[
+  h(t)=\delta_{-1}(t)-\delta_{-1}(t-\Ts).
+\]
+\end{definizione}
+
+È la somma di un gradino unitario positivo che parte in $0$ e di un gradino negativo che parte in
+$\Ts$ (Figura~\ref{fig:box}): dopo $\Ts$ i due gradini si cancellano.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/box.pdf}
+\caption{A sinistra l'impulso di Kronecker $\delta(k)$. Al centro la sua immagine dopo la tenuta:
+il segnale rettangolare $h(t)$. A destra la scomposizione di $h(t)$ in un gradino positivo (rosso)
+e un gradino negativo ritardato di $\Ts$ (blu, tratteggiato).}
+\label{fig:box}
+\end{figure}
+
+\paragraph{Una sequenza qualunque è un ``mosaico'' di rettangoli.} Quando alla tenuta si applica
+una sequenza generica, l'uscita $h^*(t)$ è una scala, e la scala è una somma di gradini: il primo
+sale di $u_d(0)$ in $0$ e scende di $u_d(0)$ in $\Ts$; il secondo sale di $u_d(1)$ in $\Ts$ e
+scende in $2\Ts$; e così via (Figura~\ref{fig:mosaico}):
+\[
+\begin{aligned}
+  h^*(t)&=u_d(0)\left[\delta_{-1}(t)-\delta_{-1}(t-\Ts)\right]
+         +u_d(1)\left[\delta_{-1}(t-\Ts)-\delta_{-1}(t-2\Ts)\right]+\cdots\\
+        &=u_d(0)\,h(t)+u_d(1)\,h(t-\Ts)+u_d(2)\,h(t-2\Ts)+\cdots
+\end{aligned}
+\]
+È una sequenza di rettangoli traslati che coprono l'asse dei tempi come le tessere di un mosaico:
+in ogni intervallo ce n'è esattamente uno.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/mosaico.pdf}
+\caption{A sinistra l'uscita della tenuta $h^*(t)$ per una sequenza generica. A destra la stessa
+scala scomposta in rettangoli traslati, ognuno moltiplicato per il proprio campione.}
+\label{fig:mosaico}
+\end{figure}
+
+\begin{notafonti}
+Nella prima riga di $h^*(t)$ gli appunti riportano ``$\delta_{-2}(t-\Ts)$'': è una svista per
+$\delta_{-1}(t-\Ts)$, come confermano la seconda riga e la forma compatta.
+\end{notafonti}
+
+Poiché i sistemi studiati sono \emph{lineari e tempo-invarianti}, vale la sovrapposizione degli
+effetti: ogni risposta è una combinazione di risposte a rettangoli traslati e scalati. Il mattone
+di qualunque risposta è quindi la \emph{risposta al rettangolo}.
+
+\begin{altreparole}
+È lo stesso ragionamento della risposta impulsiva in continuo: conoscere la risposta a un singolo
+``mattone'' basta per conoscere la risposta a qualunque ingresso costruito con quei mattoni. Qui
+il mattone è il rettangolo, perché è l'unica forma che esce dalla tenuta.
+\end{altreparole}
+
+% =====================================================================
+\section{La risposta al segnale rettangolare}
+\label{sec:rispbox}
+
+Lo schema è quello della Figura~\ref{fig:equivpd}: $\delta(k)$ entra nella tenuta, che produce
+$h(t)$; $h(t)$ è l'ingresso di $P(s)$; l'uscita viene campionata e dà $y_d(k)$. L'obiettivo è
+trovare $P_d(z)$ tale che $y_d^*(k)=y_d(k)$.
+
+\paragraph{Passo 1: la trasformata del rettangolo.} Si conosce $P(s)$, quindi ``la cosa più furba''
+è trasformare $h(t)$ secondo Laplace. Il gradino ha trasformata $1/s$; il gradino ritardato di
+$\Ts$ ha trasformata $\frac1s\e^{-s\Ts}$. Quindi
+\[
+  h(t)=\delta_{-1}(t)-\delta_{-1}(t-\Ts)\;\overset{\Lap}{\Longrightarrow}\;
+  \frac1s-\frac1s\e^{-s\Ts}=\frac1s\left(1-\e^{-s\Ts}\right)=H(s).
+\]
+
+\begin{supporto}
+Proprietà del ritardo della trasformata di Laplace: se $f(t)$ è causale e
+$\Lap[f(t)]=F(s)$, allora $\Lap[f(t-\tau)]=\e^{-s\tau}F(s)$ per $\tau\ge0$. È l'analogo
+continuo della proprietà $\Zt[f(k-1)]=z^{-1}F(z)$ vista nella Lezione 3 (infatti $z=\e^{s\Ts}$).
+\end{supporto}
+
+\paragraph{Passo 2: la procedura.} L'idea è semplice:
+\[
+  Y(s)=P(s)H(s)\;\overset{\Lap^{-1}}{\longrightarrow}\;y(t)
+  \;\overset{t=k\Ts}{\longrightarrow}\;y_d(k\Ts)
+  \;\overset{\Zt}{\longrightarrow}\;Y_d(z).
+\]
+L'antitrasformata di $Y(s)$ dà $y(t)$; il campionamento prende i valori $y_d(k\Ts)=y(k\Ts)$; la
+trasformata $\Zt$ di questa sequenza dà $Y_d(z)$. Ma $y_d(k)$ è il risultato dell'applicazione
+dell'impulso discreto: è la \emph{risposta impulsiva} a tempo discreto. Quindi
+\[
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}=Y_d(z),\qquad\text{perché }U_d(z)=\Zt[\delta(k)]=1.
+\]
+
+\paragraph{Passo 3: scomporre $Y(s)$.} Il prof non segue tutti i passaggi nel dettaglio, ma
+imposta il primo:
+\[
+  Y(s)=P(s)H(s)=P(s)\cdot\frac1s-P(s)\cdot\frac1s\,\e^{-s\Ts}=Y_1(s)-Y_2(s).
+\]
+\begin{itemize}
+  \item $Y_1(s)=P(s)/s$ è la \emph{risposta al gradino} di $P(s)$, ``fatta molte volte nel corso di
+        controlli''.
+  \item $Y_2(s)=P(s)\,\e^{-s\Ts}/s$ è la risposta di $P(s)$ a un gradino \emph{ritardato}.
+\end{itemize}
+Poiché $P(s)$ è tempo-invariante, la risposta al gradino ritardato è la risposta al gradino,
+ritardata:
+\[
+  \boxed{y_2(t)=y_1(t-\Ts).}
+\]
+Qui la lezione si ferma.
+
+% =====================================================================
+\section{Completamento della derivazione}
+\label{sec:completamento}
+
+\begin{supporto}
+Questa sezione \emph{non} è stata svolta a lezione: il prof si è fermato a $y_2(t)=y_1(t-\Ts)$ e
+ha anticipato che si deve campionare la risposta al gradino. La completo perché chiude il
+discorso, seguendo i Lecture Notes (§2.3 e §2.8.2). Probabilmente il prof la svolgerà nella
+prossima lezione.
+
+\paragraph{Campionamento.} Da $y(t)=y_1(t)-y_2(t)=y_1(t)-y_1(t-\Ts)$, campionando:
+\[
+  y_d(k)=y_1(k\Ts)-y_1\big((k-1)\Ts\big).
+\]
+\paragraph{Trasformata $\Zt$.} Il secondo termine è la sequenza $y_1(k\Ts)$ ritardata di un passo,
+quindi ha trasformata $z^{-1}$ per la trasformata del primo:
+\[
+  Y_d(z)=\Zt[y_1(k\Ts)]-z^{-1}\Zt[y_1(k\Ts)]=\left(1-z^{-1}\right)\Zt[y_1(k\Ts)].
+\]
+Si scrive, con un abuso di notazione, $\Zt\!\left[\frac{P(s)}{s}\right]$ per indicare ``la
+trasformata $\Zt$ dei campioni della risposta al gradino di $P(s)$''. Allora:
+\[
+  \boxed{P_d(z)=\left(1-z^{-1}\right)\Zt\!\left[\frac{P(s)}{s}\right].}
+\]
+In parole: si calcola la risposta al gradino di $P(s)$, la si campiona, se ne fa la trasformata
+$\Zt$ e la si moltiplica per $(1-z^{-1})$. Per questo l'equivalente con la tenuta di ordine zero
+si chiama anche \emph{equivalente invariante al gradino} (step-invariant): la risposta al gradino
+di $P_d(z)$ coincide, nei campioni, con quella di $P(s)$.
+\end{supporto}
+
+\begin{esempio}[Spiegazione di supporto: primo ordine]
+$P(s)=\dfrac{1}{s+a}$, con $a>0$.
+\begin{enumerate}
+  \item Risposta al gradino, con i fratti semplici:
+        $\dfrac{P(s)}{s}=\dfrac{1}{s(s+a)}=\dfrac1a\left(\dfrac1s-\dfrac1{s+a}\right)$, quindi
+        $y_1(t)=\dfrac1a\left(1-\e^{-at}\right)$ per $t\ge0$.
+  \item Campioni: $y_1(k\Ts)=\dfrac1a\left(1-p_d^{\,k}\right)$, con $p_d=\e^{-a\Ts}$.
+  \item Trasformata, usando $\Zt[1]=\dfrac{1}{1-z^{-1}}$ e $\Zt[p_d^{\,k}]=\dfrac{1}{1-p_dz^{-1}}$
+        (la serie geometrica della Lezione 3):
+        \[
+          \Zt[y_1(k\Ts)]=\frac1a\left(\frac{1}{1-z^{-1}}-\frac{1}{1-p_dz^{-1}}\right).
+        \]
+  \item Moltiplicando per $(1-z^{-1})$:
+        \[
+          P_d(z)=\frac1a\left(1-\frac{1-z^{-1}}{1-p_dz^{-1}}\right)
+          =\frac1a\cdot\frac{(1-p_d)\,z^{-1}}{1-p_dz^{-1}}
+          =\frac{1-\e^{-a\Ts}}{a}\cdot\frac{1}{z-\e^{-a\Ts}}.
+        \]
+\end{enumerate}
+Il polo è in $\e^{-a\Ts}$, come previsto dalla corrispondenza $p\to\e^{p\Ts}$ della Lezione 3, e
+il guadagno statico è $P_d(1)=1/a=P(0)$. Lo stesso risultato si ottiene in variabili di stato
+($F_d=\e^{-a\Ts}$, $G_d=(1-\e^{-a\Ts})/a$), come nei Lecture Notes (§2.8).
+\end{esempio}
+
+\begin{esempio}[Spiegazione di supporto: massa unitaria, confronto con la Lezione 4]
+$P(s)=1/s^2$. La risposta al gradino è $y_1(t)=t^2/2$, quindi
+\[
+  y_d(k)=y_1(k\Ts)-y_1((k-1)\Ts)=\frac{\Ts^2}{2}\left[k^2-(k-1)^2\right]=\frac{\Ts^2}{2}(2k-1)
+  \quad(k\ge1),\qquad y_d(0)=0.
+\]
+La risposta impulsiva è $0,\;\frac{\Ts^2}{2},\;3\frac{\Ts^2}{2},\;5\frac{\Ts^2}{2},\dots$
+Nella Lezione 4, dal modello in variabili di stato, si era ottenuto
+$P_d(z)=\frac{\Ts^2}{2}\frac{z+1}{(z-1)^2}=\frac{\Ts^2}{2}\frac{z^{-1}+z^{-2}}{(1-z^{-1})^2}$.
+Sviluppando $\frac{1}{(1-z^{-1})^2}=1+2z^{-1}+3z^{-2}+\cdots$ e moltiplicando per
+$z^{-1}+z^{-2}$, i coefficienti di $z^{-1},z^{-2},z^{-3},\dots$ sono $1,\,1+2,\,2+3,\dots=1,3,5,\dots$
+(in unità di $\Ts^2/2$): la stessa sequenza. Le due strade, variabili di stato e segnale
+rettangolare, danno lo stesso $P_d(z)$.
+\end{esempio}
+
+\begin{supporto}
+Verifica numerica, consegnata come file \texttt{verifica\_box.py}: si simula $P(s)$ con ingresso
+rettangolare, si campiona e si confronta con la risposta impulsiva di $P_d(z)$ calcolata con la
+formula. I numeri coincidono fino alla sesta cifra decimale per entrambi gli esempi
+(Figura~\ref{fig:verifica}).
+
+\lstinputlisting[language=Python, firstline=8]{verifica_box.py}
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/verifica.pdf}
+\caption{Spiegazione di supporto (figura non disegnata dal prof), $P(s)=1/(s+2)$, $\Ts=0{,}1$~s.
+A sinistra: la risposta al rettangolo (rossa) è la somma della risposta al gradino $y_1(t)$ (nera)
+e di $-y_1(t-\Ts)$ (blu tratteggiata). A destra: i campioni della risposta al rettangolo (cerchi)
+coincidono con la risposta impulsiva di $P_d(z)$ (croci).}
+\label{fig:verifica}
+\end{figure}
+
+\begin{notafonti}
+Nei Lecture Notes (§2.3) c'è un'incoerenza di segno: scrivono
+$Y(s)=\Lap[y_1(t)]-\Lap[y_2(t)]$ con $y_2(t)=y_1(t-\Ts)$, e subito dopo
+``$Y_d(z)=Y_1(z)+Y_2(z)=(1-z^{-1})Y_1(z)$''. Con le loro definizioni dovrebbe essere $Y_1-Y_2$; il
+risultato finale è comunque corretto. Al §2.8.2 la stessa derivazione è scritta in modo coerente
+($y_2$ include il segno meno). Il prof scrive correttamente $Y_1(s)-Y_2(s)$.
+\end{notafonti}
+
+% =====================================================================
+\section{Chiusura: il metodo e l'esame}
+\label{sec:chiusura}
+
+Il prof riassume il ``trucco'': scomporre il problema. Si trova la risposta al gradino di $P(s)$,
+la si campiona; si vedrà che è composta da modi esponenziali, cioè dal campionamento dei modi
+tipici dei sistemi a tempo continuo, e ognuno ha un corrispondente in $z$. Ci sono le tavole di
+trasformate.
+
+\begin{labesame}
+Il prof dice che \emph{non} chiederà di calcolare $P_d(z)$ a mano, se non per funzioni molto
+semplici, ``just to show me that you understood the process''. Per il resto ci sono MATLAB e le
+tavole di conversione tra trasformate di Laplace e trasformate $\Zt$. In MATLAB l'equivalente con
+tenuta di ordine zero si ottiene con \matlab{c2d(P, T, 'zoh')} (spiegazione di supporto: la
+funzione compare nei Lecture Notes, §2.8.3; in Python \matlab{scipy.signal.cont2discrete} con
+\matlab{method="zoh"}, usata nel file di verifica).
+\end{labesame}
+
+\begin{oprof}
+Il punto importante è che trovare l'equivalente a tempo discreto \emph{non} è una conversione
+diretta da $P(s)$ a $P_d(z)$ (non si sostituisce $s$ con qualcosa, come con Eulero o Tustin).
+Serve un passaggio intermedio: il segnale rettangolare. La risposta al rettangolo è la risposta
+a due gradini, uno che sale e uno, traslato, che scende e cancella il primo.
+\end{oprof}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+L'A/D è una catena campionatore--quantizzatore--divisione per $q=V_{FS}/2^N$ e il D/A una
+moltiplicazione per $q_{DAC}$ seguita dalla tenuta di ordine zero; la quantizzazione si modella
+come un rumore additivo limitato in $]-q/2,q/2]$, e poiché il rumore dell'A/D arriva all'uscita
+attraverso $-\Tc$ (nessuna reiezione) mentre quello del D/A attraverso $\St=\Tc/C$ (attenuato),
+conviene investire nella risoluzione dei sensori. Con convertitori a bit infiniti, $P_d(z)$ è la
+trasformata della risposta della catena tenuta--$P(s)$--campionatore all'impulso di Kronecker, che
+la tenuta trasforma nel segnale rettangolare $h(t)=\delta_{-1}(t)-\delta_{-1}(t-\Ts)$, per cui la
+risposta è la risposta al gradino meno la stessa risposta ritardata di $\Ts$ (da cui, completando,
+$P_d(z)=(1-z^{-1})\,\Zt[P(s)/s]$).
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Quali sono le funzioni elementari che compongono un A/D e un D/A? Che
+        tipo di segnale (analogico, campionato, quantizzato, numerico) c'è tra un blocco e
+        l'altro?
+  \item \emph{(Perché succede)} Perché il campionamento non preserva la tempo-invarianza? Che
+        sequenza si ottiene campionando $\delta_{-1}(t-\Delta)$ con $\Delta=0{,}3\Ts$? E con
+        $\Delta=1{,}3\Ts$?
+  \item \emph{(Applicazione numerica)} Un A/D unipolare a 10 bit ha $V_{FS}=3{,}3$~V. Quanto vale
+        $q$? Che codice dà per $1{,}000$~V con arrotondamento e con troncamento? Quanto vale il
+        rumore di quantizzazione in quel caso?
+  \item \emph{(Errore tipico)} Perché l'errore di troncamento è detto distorto? Che effetto ha su
+        un controllore con azione integrale?
+  \item \emph{(Applicazione numerica)} Ripeti l'esempio del controllore proporzionale con
+        $K_P=3$, ingresso $1{,}72$~V, A/D a 8 bit e D/A a 12 bit, entrambi con $V_{FS}=5$~V.
+        Qual è l'uscita del D/A e qual è l'errore rispetto al valore ideale?
+  \item \emph{(Derivazione)} Ricava $Y/\lambda_{ADC}$ e $Y/\lambda_{DAC}$ per l'anello della
+        Figura~\ref{fig:lambda} e mostra che $\St=\Tc/C$.
+  \item \emph{(Perché succede)} Spiega con i diagrammi di Bode perché la quantizzazione del
+        sensore è più dannosa di quella dell'attuatore. Usa l'esempio del termometro e della
+        stufa.
+  \item \emph{(Derivazione)} Perché l'uscita della tenuta per una sequenza generica si può scrivere
+        come somma di rettangoli traslati? Quale proprietà dei sistemi permette di ridurre tutto
+        alla risposta a un solo rettangolo?
+  \item \emph{(Derivazione)} Partendo da $H(s)=\frac1s(1-\e^{-s\Ts})$, ricava
+        $P_d(z)=(1-z^{-1})\Zt[P(s)/s]$ e applicalo a $P(s)=\frac{2}{s+4}$ con $\Ts=0{,}05$~s.
+  \item \emph{(Legame con i laboratori)} Devi scegliere tra un encoder con più righe per giro e un
+        D/A con più bit, a parità di costo. Quale scegli e perché?
+\end{enumerate}
+
+\end{document}

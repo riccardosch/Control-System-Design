@@ -1,0 +1,1152 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 11 --- Risposta in frequenza discreta per via grafica, guadagno statico,\\
+limiti dell'attuazione, inversione del processo e retroazione}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{Novembre 2026 (data non indicata; lezione in due parti registrate separatamente)}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\theta=\omega\Ts$ & frequenza discreta; $\theta\in[0,\pi]\leftrightarrow\omega\in[0,\Omega_N]$ \\
+$\ell_1,\alpha$ / $\ell_2,\beta$ & lunghezza e angolo del vettore dallo zero / dal polo a $\e^{\jj\theta}$ \\
+$G(0)$, $G_d(1)$ & guadagno statico continuo e discreto \\
+$\delta_{-1}(t)$, $\delta_{-1}(k)$, $\delta(t)$ & gradino continuo, gradino discreto, impulso di Dirac \\
+$y^*(t)$, $Y^*(s)$ & uscita desiderata (riferimento) \\
+$P(s)$, $\hat P(s)$, $C(s)$ & processo, sua stima, controllore \\
+$T(s)=\frac{CP}{1+CP}$ & funzione di trasferimento ad anello chiuso \\
+$R$, $L$, $i_a$, $V_a$ & resistenza, induttanza, corrente e tensione d'armatura \\
+$k_t$, $k_e$ & costante di coppia e costante di forza controelettromotrice \\
+$J$, $B$, $\Omega$ & inerzia, attrito viscoso, velocità angolare \\
+$I_{MAX}$, $V_{DC}$ & corrente massima e tensione di alimentazione del ponte H \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Il prof usa $T$ sia per il periodo di campionamento sia per la
+durata della rampa del riferimento (Sezione~\ref{sec:attuazione}) sia per $T(s)=CP/(1+CP)$. Dal
+contesto non c'è ambiguità; per la durata della rampa uso $T$, $T_1$, $T_2$ come negli appunti. Per la
+forza controelettromotrice il prof scrive $k_t$ anche nella retroazione: nel sistema SI $k_e=k_t$
+(Lezione 7, ripasso), quindi il simbolo è corretto.
+
+\paragraph{Nota sulla registrazione.} La lezione è registrata in due parti: fra la prima e la seconda
+mancano circa 5--10 minuti di audio. Il contenuto di quel tratto è ricostruito dagli appunti del prof
+(fine della discussione sul ponte H e sulla saturazione, pag.~7).
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Valutare a mano la risposta in frequenza di un sistema discreto con i vettori che uniscono
+        zeri e poli al punto $\e^{\jj\theta}$ del cerchio unitario.
+  \item Definire il guadagno statico nel continuo ($G(0)$) e nel discreto ($G_d(1)$) e dimostrare che
+        l'equivalente ZOH, Eulero e Tustin lo conservano.
+  \item Capire perché tutti gli attuatori hanno limiti e perché questi limiti falsano
+        l'identificazione.
+  \item Usare l'inversione del processo $P^{-1}(s)$ per capire quale ingresso serve e se è realizzabile
+        (massa, motore DC).
+  \item Capire i limiti del feedforward e perché la retroazione produce un comando $\approx P^{-1}$ solo
+        dove $|CP|\gg1$.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+Nella Lezione 10 il prof ha dimostrato che un sistema discreto stabile risponde a una sinusoide con
+una sinusoide di ampiezza $|G_d(\e^{\jj\theta})|$ e fase $\angle G_d(\e^{\jj\theta})$. Qui mostra come calcolare queste quantità
+a mano, con un esempio, e completa il quadro con la risposta a un ingresso costante (guadagno
+statico).
+
+Poi prepara il prossimo blocco del corso, l'\emph{identificazione}: per stimare il modello di un processo
+lo si eccita con sinusoidi o gradini e si misura la risposta. Ma se l'attuatore satura, l'ingresso
+applicato davvero non è quello che si crede, e la stima è sbagliata. Da qui la discussione sui limiti
+dell'attuazione, sull'inversione del processo e sul confronto fra feedforward e retroazione.
+
+Prerequisiti ripassati da zero nel punto in cui servono: fratti semplici con poli multipli e teorema
+del valore finale, Eulero e Tustin (Lezione 3), motore DC (Lezione 7), funzione di trasferimento ad
+anello chiuso.
+\end{supporto}
+
+% =====================================================================
+\section{La risposta in frequenza discreta per via grafica}
+\label{sec:grafica}
+
+\subsection{Dove si calcola}
+
+Nella Lezione 10 si è visto che la risposta in frequenza di un sistema discreto si ottiene calcolando
+$G_d(z)$ non sull'asse immaginario ma sul cerchio unitario:
+\[
+  G_d(z)\Big|_{z=\e^{\jj\theta}}=k_G\,\frac{\prod_{i=1}^{m}(z-z_i)}{\prod_{i=1}^{n}(z-p_i)}\Bigg|_{z=\e^{\jj\theta}},
+  \qquad \theta=\omega\Ts\in[0,\pi[\ \longrightarrow\ \omega\in[0,\Omega_N[ .
+\]
+Il punto $\e^{\jj\theta}$ ha modulo 1 e angolo $\theta$; quando $\theta$ va da 0 a $\pi$ percorre il semicerchio superiore, e
+$\theta=\pi$ corrisponde alla frequenza di Nyquist $\Omega_N$ (Lezione 10, ultima figura). Oltre $\Omega_N$
+tutto si ripete per l'aliasing.
+
+\begin{oprof}
+C'è uno strumento come il diagramma di Bode per il tempo discreto? ``No'': valutare la risposta in
+frequenza di un sistema discreto è un po' più complicato. Il prof lo mostra con un esempio semplice,
+per controllare di aver capito che cosa si può fare.
+\end{oprof}
+
+\subsection{L'esempio: \texorpdfstring{$G_d(z)=\frac{z+0{,}4}{z-0{,}4}$}{Gd(z)=(z+0.4)/(z-0.4)}}
+
+\[
+  G_d(z)=\frac{z+0{,}4}{z-0{,}4}:\qquad \text{polo in }+0{,}4,\qquad \text{zero in }-0{,}4 .
+\]
+Si segnano zero e polo nel piano $z$, dentro il cerchio unitario (Figura~\ref{fig:vettori}), e si
+calcola
+\[
+  G_d(\e^{\jj\theta})=\frac{\e^{\jj\theta}+0{,}4}{\e^{\jj\theta}-0{,}4}.
+\]
+Numeratore e denominatore sono due numeri complessi, cioè due \emph{vettori}:
+\begin{itemize}
+  \item $\e^{\jj\theta}+0{,}4=\e^{\jj\theta}-(-0{,}4)$ è il vettore che va dallo zero ($-0{,}4$) al punto $\e^{\jj\theta}$ sul cerchio
+        (arancione). Lo chiamiamo lungo $\ell_1$, con angolo $\alpha$ rispetto all'asse reale;
+  \item $\e^{\jj\theta}-0{,}4$ è il vettore che va dal polo ($0{,}4$) allo stesso punto (blu): lunghezza $\ell_2$, angolo $\beta$.
+\end{itemize}
+
+\begin{supporto}
+Perché ``$\e^{\jj\theta}-a$'' è il vettore da $a$ a $\e^{\jj\theta}$: nel piano complesso la differenza fra due numeri è il
+vettore che va dal secondo al primo, come per i vettori del piano ($\vec{AB}=B-A$).
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.45\textwidth]{fig_it/vettori_esempio.pdf}
+\caption{Esempio $\frac{z+0{,}4}{z-0{,}4}$: il punto $\e^{\jj\theta}$ (verde), il vettore dallo zero (arancione, lunghezza $\ell_1$,
+angolo $\alpha$) e il vettore dal polo (blu tratteggiato, lunghezza $\ell_2$, angolo $\beta$) (pag.~1).}
+\label{fig:vettori}
+\end{figure}
+
+Il modulo di un rapporto è il rapporto dei moduli, e l'angolo di un rapporto è la differenza degli
+angoli (forma polare: $\frac{\ell_1\e^{\jj\alpha}}{\ell_2\e^{\jj\beta}}=\frac{\ell_1}{\ell_2}\e^{\jj(\alpha-\beta)}$). Quindi:
+\[
+  |G_d(\e^{\jj\theta})|=\frac{|\e^{\jj\theta}+0{,}4|}{|\e^{\jj\theta}-0{,}4|}=\frac{\ell_1}{\ell_2},
+  \qquad
+  \angle G_d(\e^{\jj\theta})=\angle(\e^{\jj\theta}+0{,}4)-\angle(\e^{\jj\theta}-0{,}4)=\alpha-\beta .
+\]
+
+\begin{teorema}[Metodo grafico]
+Il modulo della risposta in frequenza è il rapporto fra il prodotto delle lunghezze dei vettori
+\emph{zeri}$\to\e^{\jj\theta}$ e il prodotto delle lunghezze dei vettori \emph{poli}$\to\e^{\jj\theta}$ (per $k_G$). La fase è la somma degli
+angoli dei vettori dagli zeri meno la somma degli angoli dei vettori dai poli.
+\end{teorema}
+
+\subsection{I punti notevoli}
+
+Il prof calcola alcuni punti notevoli (Figura~\ref{fig:casi}).
+
+\paragraph{$\theta=0$} ($\omega=0$, il punto $z=1$). Entrambi i vettori stanno sull'asse reale e puntano a destra:
+\[
+  \ell_1=1-(-0{,}4)=1{,}4,\quad \ell_2=1-0{,}4=0{,}6,\quad \alpha=\beta=0,
+\]
+\[
+  |G_d(\e^{\jj0})|=\frac{1{,}4}{0{,}6}\approx2{,}33,\qquad \angle G_d(\e^{\jj0})=0 .
+\]
+
+\paragraph{$\theta=\pi/2$} ($\omega=\Omega_N/2$, il punto $z=\jj$). Zero e polo sono simmetrici rispetto all'asse immaginario,
+quindi le due lunghezze sono uguali, $\ell_1=\ell_2=\sqrt{1+0{,}4^2}$:
+\[
+  |G_d(\e^{\jj\pi/2})|=1 .
+\]
+Gli angoli invece sono diversi: il vettore dallo zero è più ``sdraiato'' ($\alpha$ minore), quello dal polo è
+più ripido e inclinato all'indietro ($\beta$ maggiore). Quindi $\alpha<\beta$ e
+\[
+  \angle G_d(\e^{\jj\pi/2})=\alpha-\beta<0 .
+\]
+``The phase is complicated, I should compute these two vectors'': il prof si limita al segno.
+
+\begin{supporto}
+Il conto: $\alpha=\arctan\frac{1}{0{,}4}=68{,}2^\circ$, $\beta=180^\circ-68{,}2^\circ=111{,}8^\circ$, quindi $\alpha-\beta=-43{,}6^\circ$
+(\texttt{risposta\_grafica.py}).
+\end{supporto}
+
+\paragraph{$\theta=\pi$} ($\omega=\Omega_N$, il punto $z=-1$). Entrambi i vettori stanno sull'asse reale e puntano a sinistra:
+\[
+  \ell_1=|-1+0{,}4|=0{,}6,\quad \ell_2=|-1-0{,}4|=1{,}4,\quad \alpha=\beta=\pi,
+\]
+\[
+  |G_d(\e^{\jj\pi})|=\frac{0{,}6}{1{,}4}\approx0{,}43,\qquad \angle G_d(\e^{\jj\pi})=0 .
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/vettori_casi.pdf}
+\caption{I vettori dallo zero (arancione) e dal polo (blu) per $\theta=0$, $\pi/2$, $\pi$ (pag.~1).}
+\label{fig:casi}
+\end{figure}
+
+\subsection{Un punto qualunque}
+
+Per un $\theta$ intermedio il prof non fa una dimostrazione, ma osserva il disegno con molti vettori
+(Figura~\ref{fig:ventaglio}):
+\begin{itemize}
+  \item $\ell_2$ (dal polo) \textbf{cresce} con $\theta$: il punto sul cerchio si allontana dal polo, che sta a destra;
+  \item $\ell_1$ (dallo zero) \textbf{decresce} con $\theta$: il punto si avvicina allo zero, che sta a sinistra;
+  \item per ogni $\theta\in\,]0,\pi[$ vale $\beta>\alpha$, quindi $\angle G_d(\e^{\jj\theta})<0$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.42\textwidth]{fig_it/vettori_ventaglio.pdf}
+\caption{Vettori dal polo (rossi, continui) e dallo zero (verdi, tratteggiati) per diversi $\theta$ (pag.~2).}
+\label{fig:ventaglio}
+\end{figure}
+
+\begin{supporto}
+Perché $\beta>\alpha$: il polo sta a destra dello zero. Visti dal punto $\e^{\jj\theta}$ nel semipiano superiore, un
+punto più a destra sull'asse reale è ``dietro'' rispetto alla direzione di arrivo, quindi il vettore
+che parte da lì forma con l'asse reale un angolo più grande.
+\end{supporto}
+
+\subsection{Il grafico della risposta}
+
+Mettendo insieme i punti si ottiene il grafico di Figura~\ref{fig:risposta}. Il prof sottolinea che
+\emph{non} è un diagramma di Bode: l'asse orizzontale è lineare in $\theta$ (da $0$ a $\pi$, cioè da $0$ a $\Omega_N$, con
+$\pi/2\leftrightarrow\Omega_N/2$) e il modulo non è in dB.
+\begin{itemize}
+  \item Il modulo parte da $1{,}4/0{,}6$, passa per 1 in $\pi/2$ e scende a $0{,}6/1{,}4$ in $\pi$: decresce in modo
+        monotono.
+  \item La fase parte da 0, è sempre negativa e torna a 0 in $\pi$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/risposta_esempio.pdf}
+\caption{Modulo (sinistra) e fase (destra) di $\frac{z+0{,}4}{z-0{,}4}$ su scala lineare in $\theta$, con i punti calcolati
+(rossi) e la prosecuzione oltre $\pi$ (tratteggio): modulo speculare, fase antisimmetrica (pag.~2).}
+\label{fig:risposta}
+\end{figure}
+
+\begin{notafonti}
+Nella trascrizione si sente ``the ratio is always increasing''. Negli appunti e nel calcolo il rapporto
+$\ell_1/\ell_2$ \emph{decresce} ($\ell_1$ scende, $\ell_2$ sale): $2{,}33\to1\to0{,}43$. Seguo gli appunti; il ``increasing''
+probabilmente si riferiva a $\ell_2$.
+\end{notafonti}
+
+\paragraph{Perché fermarsi a $\pi$.} ``Why do I stop here?'' Perché la funzione è simmetrica: per $\theta$ negativo
+(o fra $\pi$ e $2\pi$) il punto sul cerchio è il complesso coniugato, e per la simmetria hermitiana della
+Lezione 10, $G_d(\e^{-\jj\theta})=G_d^*(\e^{\jj\theta})$: il modulo è speculare e la fase cambia segno.
+
+\begin{oprof}
+Sembra un passa-basso (guadagno più alto a bassa frequenza, più basso ad alta), ``but it's not that
+easy'': non somiglia ai diagrammi di Bode a cui siamo abituati, anche perché non si usano scale
+logaritmiche né dB. Prevedere la risposta in frequenza discreta non è facile: serve esperienza e
+tempo.
+\end{oprof}
+
+\begin{labesame}
+\textbf{Compito}: disegnare modulo e fase di
+\[
+  G_{d1}(z)=\frac{z}{z-1},\qquad G_{d2}(z)=\frac{z+0{,}4}{z-0{,}4}.
+\]
+La soluzione è nell'Appendice~\ref{app:compiti}.
+\end{labesame}
+
+\begin{notafonti}
+La seconda funzione del compito, come scritta negli appunti, coincide con l'esempio appena svolto.
+Potrebbe essere voluto (rifarlo da soli), oppure il prof intendeva $\frac{z-0{,}4}{z+0{,}4}$ (zero e polo scambiati).
+Nell'appendice risolvo $\frac{z}{z-1}$ e anche la variante $\frac{z-0{,}4}{z+0{,}4}$, segnalata come ipotesi.
+\end{notafonti}
+
+% =====================================================================
+\section{Il guadagno statico}
+\label{sec:statico}
+
+\subsection{Nel tempo continuo}
+
+Si considera $G(s)=\frac{N(s)}{D(s)}$ \textbf{stabile BIBO}: tutti i poli hanno $\operatorname{Re}[s]<0$.
+
+\begin{supporto}
+\textbf{Fratti semplici con poli multipli} (ripasso). Se $G(s)$ ha $k$ poli distinti $p_i$, ciascuno con
+molteplicità $\mu_i$, si scrive
+\[
+  G(s)=\sum_{i=1}^{k}\sum_{j=1}^{\mu_i}\frac{R_{ij}}{(s-p_i)^j}:
+\]
+un polo doppio dà due termini, $\frac{R_{i1}}{s-p_i}$ e $\frac{R_{i2}}{(s-p_i)^2}$. L'antitrasformata di $\frac{1}{(s-p)^{j}}$ è
+$\frac{t^{j-1}}{(j-1)!}\e^{pt}$ (Lezione 8): un esponenziale moltiplicato per una potenza di $t$. Ogni polo è reale,
+$p_i=\sigma_i$, oppure fa parte di una coppia complessa $\sigma_i\pm\jj\omega_i$, che nel tempo dà $\e^{\sigma_it}\sin(\omega_it+\varphi_i)$.
+\end{supporto}
+
+Se si applica un gradino $\delta_{-1}(t)$, la cui trasformata è $1/s$, si ottiene
+\[
+  Y(s)=G(s)\cdot\frac1s=\frac{R_0}{s}+\sum_{i=1}^{k}\sum_{j=1}^{\mu_i}\frac{R'_{ij}}{(s-p_i)^j},
+\]
+dove il polo in $s=0$ viene dal gradino. Antitrasformando:
+\[
+  y(t)=R_0\,\delta_{-1}(t)+\sum\sum A\,t^{q}\,\e^{\sigma_it}\sin(\omega_it+\varphi_i).
+\]
+Della seconda parte non interessa la combinazione esatta (``I don't care''): è una combinazione di modi
+esponenziali-polinomiali. Quello che conta è che $\sigma_i<0$, quindi ogni modo tende a 0 per $t\to\infty$.
+
+\begin{oprof}
+Ogni termine $t^q\e^{\sigma_it}$ tende a zero perché l'esponenziale va a zero più in fretta di quanto qualunque
+potenza finita di $t$ vada all'infinito: ``the order of infinite'' dell'esponenziale è più alto.
+\end{oprof}
+
+Quindi esiste il limite $\lim_{t\to\infty}y(t)=R_0$. Per calcolarlo si usa il \textbf{teorema del valore finale}.
+
+\begin{supporto}
+\textbf{Teorema del valore finale} (ripasso). Se il limite di $y(t)$ per $t\to\infty$ esiste (cioè se $sY(s)$ ha
+tutti i poli con parte reale negativa), allora
+\[
+  \lim_{t\to\infty}y(t)=\lim_{s\to0}s\,Y(s).
+\]
+Qui il limite esiste proprio perché $G$ è stabile: per questo l'ipotesi BIBO è essenziale.
+\end{supporto}
+
+\[
+  \lim_{t\to\infty}y(t)=\lim_{s\to0}s\,Y(s)=\lim_{s\to0}s\,\frac1s\,G(s)=G(0)=R_0 .
+\]
+
+\begin{definizione}[Guadagno statico]
+$G(0)$ è il \textbf{guadagno statico} (static gain) di $G(s)$: il rapporto fra il valore dell'uscita a regime
+(quando il transitorio è finito, cioè quando tutti i modi del sistema si sono spenti) e l'ampiezza
+dell'ingresso costante. Con un gradino di ampiezza $A$, l'uscita a regime vale $A\cdot G(0)$.
+\end{definizione}
+
+\subsection{Nel tempo discreto}
+
+L'ingresso è il gradino discreto (Figura~\ref{fig:gradinostatico}, a sinistra):
+\[
+  \delta_{-1}(k)=\begin{cases}1 & k\ge0\\ 0 & k<0\end{cases}
+\]
+La sua trasformata $\Zt$ è una serie geometrica (Lezione 10):
+\[
+  \Zt[\delta_{-1}(k)]=\sum_{k=0}^{\infty}\delta_{-1}(k)\,z^{-k}=\sum_{k=0}^{\infty}z^{-k}=\frac{1}{1-z^{-1}}=\frac{z}{z-1}.
+\]
+La risposta al gradino è quindi
+\[
+  Y_d(z)=G_d(z)\,\frac{z}{z-1},\qquad G_d(z)=\frac{N_d(z)}{D_d(z)}=\sum_{i=1}^{k}\sum_{j=1}^{\mu_i}\frac{R_{ijd}}{(z-p_{di})^j}.
+\]
+Il gradino aggiunge un polo in $z=1$ (e uno zero in $z=0$). Scomponendo in fratti semplici:
+\[
+  Y_d(z)=\frac{R_{d0}}{z-1}+\sum_{i=1}^{k}\sum_{j=1}^{\mu_i}\frac{R'_{ijd}}{(z-p_{di})^j}.
+\]
+
+\begin{notafonti}
+Durante la scomposizione uno studente corregge un passaggio alla lavagna (``You're right, thank you'');
+dalla trascrizione non si capisce quale. La versione negli appunti, riportata qui, è quella corretta.
+\end{notafonti}
+
+\begin{itemize}
+  \item Se $G_d(z)$ è \textbf{stabile BIBO}, $|p_{di}|<1$. Antitrasformando la somma si ottengono combinazioni di
+        $k^q\,p_{di}^{\,k}$, che tendono a 0 per $k\to\infty$ perché $|p_{di}|<1$.
+  \item Il primo termine si riscrive come $\frac{R_{d0}}{z-1}=R_{d0}\,z^{-1}\,\frac{z}{z-1}$: è un gradino di ampiezza $R_{d0}$ ritardato di un passo,
+        \[
+          \Zt^{-1}\Bigl[R_{d0}\,\frac{z}{z-1}\,z^{-1}\Bigr]=R_{d0}\,\delta_{-1}(k-1)\ \xrightarrow{k\to\infty}\ R_{d0}.
+        \]
+\end{itemize}
+Il residuo nel polo $z=1$ si calcola come nel continuo, moltiplicando per $(z-1)$ e ponendo $z=1$:
+\[
+  R_{d0}=Y_d(z)\,(z-1)\Big|_{z=1}=G_d(z)\,\frac{z}{z-1}\,(z-1)\Big|_{z=1}=G_d(1)\cdot1=G_d(1).
+\]
+
+\begin{teorema}[Guadagno statico discreto]
+Se $G_d(z)$ è stabile BIBO, la risposta al gradino unitario tende a $G_d(1)$: $G_d(1)$ è il guadagno statico di
+$G_d(z)$. Il punto $z=1$ è l'immagine di $s=0$ ($\e^{0\cdot\Ts}=1$, Lezione 9).
+\end{teorema}
+
+\subsection{Il guadagno statico dell'equivalente ZOH}
+
+Come sono legati il guadagno statico di $G(s)$ e quello del suo equivalente discreto (DTE) con la tenuta?
+Il prof lo mostra con uno schema, ``much easier than going through the mathematics''
+(Figura~\ref{fig:schemastatico}):
+\begin{enumerate}
+  \item si applica un gradino discreto $\delta_{-1}(k)$ come $u_d(k)$;
+  \item la tenuta $H_0$ lo trasforma in un gradino continuo $\delta_{-1}(t)$;
+  \item $G(s)$ risponde con un transitorio che tende a $G(0)$;
+  \item il campionatore legge i valori della risposta: anche i campioni tendono a $G(0)$.
+\end{enumerate}
+Ma dall'ingresso $u_d(k)$ ai campioni, tenuta + $G(s)$ + campionatore \emph{è} $G_d(z)$, l'equivalente discreto. Un gradino
+discreto unitario in $G_d(z)$ porta l'uscita a $G_d(1)$. Quindi:
+
+\begin{teorema}
+\[
+  \boxed{G_d(1)=G(0)}
+\]
+per l'equivalente ZOH di $G(s)$. ``Very important.''
+\end{teorema}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$\delta_{-1}(k)$} (1.8,0);
+  \node[block, anchor=west] (H) at (1.8,0) {$H_0$};
+  \draw[sig] (H.east) -- node[above]{$\delta_{-1}(t)$} ++(1.6,0) node[block, anchor=west] (G) {$G(s)$};
+  \draw (G.east) -- ++(0.6,0) coordinate (c);
+  \draw[thick] (c) -- ++(0.45,0.28);
+  \draw[sig] ($(c)+(0.5,0)$) -- node[above]{$y(k)\to G(0)$} ++(2.0,0);
+  \draw[decorate, decoration={brace, mirror, amplitude=5pt}] (1.7,-0.6) -- ($(c)+(0.6,-0.6)$) node[midway, below=5pt] {$G_d(z)$, equivalente discreto di $G(s)$};
+\end{tikzpicture}
+
+\vspace{2mm}
+\includegraphics[width=0.85\textwidth]{fig_it/gradino_statico.pdf}
+\caption{In alto: gradino discreto, tenuta, $G(s)$ e campionatore. In basso: il gradino discreto e la
+risposta per $G(s)=\frac{s+3}{(s+1)(s+2)}$, $\Ts=0{,}1$~s: curva continua e campioni tendono entrambi a $G(0)=G_d(1)=1{,}5$
+(pagg.~3--4; \texttt{guadagno\_statico.py}).}
+\label{fig:schemastatico}
+\label{fig:gradinostatico}
+\end{figure}
+
+\subsection{Eulero e Tustin conservano il guadagno statico}
+
+Il prof lo dice importante anche per chi discretizza con le approssimazioni di Eulero e Tustin (Lezione 3).
+Per esempio si ha un filtro e lo si vuole discretizzare in fretta: il modo più veloce è sostituire $s$
+con un'espressione in $z$.
+
+\begin{supporto}
+Ripasso dalla Lezione 3:
+\[
+  \text{Eulero all'indietro: } s=\frac{1-z^{-1}}{\Ts},\qquad
+  \text{Tustin: } s=\frac{2}{\Ts}\,\frac{1-z^{-1}}{1+z^{-1}}=\frac2\Ts\,\frac{z-1}{z+1}.
+\]
+\end{supporto}
+
+Con la forma più generale, un rapporto di polinomi,
+\[
+  G(s)=\frac{b_ms^m+b_{m-1}s^{m-1}+\dots+b_0}{a_ms^m+a_{m-1}s^{m-1}+\dots+a_0},\qquad G(0)=\frac{b_0}{a_0}.
+\]
+Con Eulero si sostituisce ogni potenza $s^n$ con la potenza $n$-esima di $\frac{1-z^{-1}}{\Ts}$:
+\[
+  G_{dE}(z)=G(s)\Big|_{s=\frac{1-z^{-1}}{\Ts}}
+  =\frac{b_m\bigl(\frac{1-z^{-1}}{\Ts}\bigr)^m+\dots+b_0}{a_m\bigl(\frac{1-z^{-1}}{\Ts}\bigr)^m+\dots+a_0}.
+\]
+In $z=1$ si ha $1-z^{-1}=0$, quindi tutti i termini con $s$ si annullano e restano solo $b_0$ e $a_0$:
+\[
+  \boxed{G_{dE}(1)=\frac{b_0}{a_0}=G(0)}.
+\]
+
+\begin{notafonti}
+Negli appunti l'uguaglianza finale è scritta ``$G_{dE}(1)=\frac{b_0}{a_0}=G(1)$''. È una svista: $b_0/a_0$ è $G(0)$, come scritto
+due righe sopra negli stessi appunti.
+\end{notafonti}
+
+\begin{labesame}
+\textbf{Compito}: dimostrare che anche Tustin conserva il guadagno statico. Soluzione
+nell'Appendice~\ref{app:compiti}. (Il prof: ``It's not impossible. You can do it. I trust you.'')
+\end{labesame}
+
+\begin{oprof}
+Con questo si chiude l'analisi della risposta in frequenza: si è vista la risposta a un segnale
+sinusoidale e quella a un segnale costante, ed è quanto serve. Prima della prossima parte del programma,
+l'identificazione, bisogna parlare dei limiti dell'attuazione.
+\end{oprof}
+
+% =====================================================================
+\section{I limiti dell'attuazione}
+\label{sec:attuazione}
+
+\subsection{Perché interessano all'identificazione}
+
+Quando si comanda un sistema, la risposta può dipendere dall'ampiezza dell'ingresso in un modo non
+lineare: se si raddoppia l'ingresso, l'uscita non raddoppia. Il motivo sono i limiti degli attuatori.
+
+Durante l'identificazione si eccita il processo con un segnale, per esempio una sinusoide, e si misura la
+risposta. Se l'attuatore satura, la sinusoide viene ``tagliata'' (Figura~\ref{fig:satsin}): si crede di
+applicare una certa ampiezza ma in pratica se ne applica una molto più piccola, e la risposta è legata a
+quest'ultima. Si concluderebbe che il guadagno del processo a quella frequenza è più piccolo di quello vero.
+Quindi bisogna conoscere i limiti dell'attuazione e scegliere con cura ampiezza, frequenza e forma dei
+segnali di prova.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_it/saturazione_sinusoide.pdf}
+\caption{Una sinusoide che supera il limite dell'attuatore esce tagliata: l'ingresso effettivo al processo
+è più piccolo di quello voluto (pag.~4).}
+\label{fig:satsin}
+\end{figure}
+
+\subsection{La catena completa}
+
+Il sistema reale è fatto così (Figura~\ref{fig:catena}): la CPU produce un numero $u_d(k)$, il convertitore D/A
+lo trasforma in un segnale analogico $u_H(t)$, l'\textbf{attuatore} (actuator) lo trasforma in una grandezza fisica
+che entra in $P(s)$. L'uscita $y(t)$ passa per il filtro passa-basso anti-aliasing (LPF, Lezione 10), diventa
+$y_f(t)$ e il convertitore A/D la porta alla CPU come $y_d(k)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[block] (cpu) at (0,0) {CPU};
+  \node[block] (da) at (2.6,0) {D/A};
+  \node[block] (act) at (5.2,0) {ACT};
+  \node[block] (P) at (7.8,0) {$P(s)$};
+  \node[block] (lpf) at (6.5,-1.6) {LPF};
+  \node[block] (ad) at (3.9,-1.6) {A/D};
+  \draw[sig] (cpu) -- node[above]{$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above]{$u_H(t)$} (act);
+  \draw[sig] (act) -- (P);
+  \draw[sig] (P.east) -- ++(0.5,0) |- node[pos=0.75, above]{$y(t)$} (lpf.east);
+  \draw[sig] (lpf) -- node[above]{$y_f(t)$} (ad);
+  \draw[sig] (ad.west) -| node[pos=0.25, above]{$y_d(k)$} (cpu.south);
+\end{tikzpicture}
+\caption{La catena di un sistema di controllo digitale con l'attuatore (pag.~5).}
+\label{fig:catena}
+\end{figure}
+
+Il prof distingue il ruolo di ogni segnale:
+\begin{itemize}
+  \item $u_d(k)$ è un \textbf{numero}: ``no energy, only information''. Con un fattore di scala, rappresenta
+        l'ampiezza dell'energia o della potenza che si vuole trasferire al processo;
+  \item $u_H(t)$, all'uscita del D/A, è un segnale di \textbf{tensione o corrente} proporzionale all'energia o alla
+        potenza da applicare al processo, ma con contenuto energetico trascurabile;
+  \item l'\textbf{attuatore} trasforma questo riferimento in una \textbf{grandezza fisica} vera, compatibile con
+        l'ingresso del processo: forza o coppia per un sistema meccanico, calore per un sistema termico,
+        tensione o corrente per un sistema elettrico.
+\end{itemize}
+
+\begin{teorema}[``All actuators have limitations!'']
+Ogni attuatore ha limiti:
+\begin{itemize}
+  \item in \textbf{ampiezza} (amplitude);
+  \item in \textbf{frequenza} (frequency);
+  \item nella \textbf{forma d'onda} (waveform).
+\end{itemize}
+\end{teorema}
+
+\subsection{Quale ingresso serve? L'inversione del processo}
+
+Per esplorare questi limiti il prof pone la domanda: quale deve essere l'ingresso del processo per
+ottenere un'uscita desiderata $y^*(t)$, il \textbf{riferimento} (reference)? Non solo un valore costante: per
+esempio, muovere un robot in modo sinusoidale.
+
+Con la trasformata di Laplace è semplice:
+\[
+  Y(s)=U(s)\,P(s).\qquad\text{Se}\quad U(s)=P^{-1}(s)\,Y^*(s)\quad\Longrightarrow\quad Y(s)=P(s)\,P^{-1}(s)\,Y^*(s)=Y^*(s).
+\]
+Graficamente, il comando si genera facendo passare il riferimento per l'\textbf{inverso del processo}
+(Figura~\ref{fig:inversione}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$Y^*(s)$} (1.5,0);
+  \node[block, anchor=west] (Pi) at (1.5,0) {$P^{-1}(s)$};
+  \draw[sig] (Pi.east) -- node[above]{$u(t)$} ++(1.3,0) node[block, anchor=west] (P) {$P(s)$};
+  \draw[sig] (P.east) -- node[above]{$y(t)\to y^*(t)$} ++(2.2,0);
+\end{tikzpicture}
+\caption{Generazione del comando con l'inverso del processo (pag.~5).}
+\label{fig:inversione}
+\end{figure}
+
+\begin{oprof}
+``We use $P^{-1}(s)$!'' Non sempre si può calcolare l'inverso di $P$, ma è uno strumento formale per capire
+come deve essere fatto l'ingresso: mette in evidenza i limiti di \textbf{ampiezza} e quelli di \textbf{forma}.
+\end{oprof}
+
+\begin{supporto}
+Perché l'inverso può non esistere come sistema fisico: se $P(s)$ è strettamente propria (più poli che
+zeri, come quasi tutti i processi reali), $P^{-1}(s)$ ha più zeri che poli, cioè contiene derivate. Un
+derivatore ideale risponde a un gradino con un impulso: è proprio quello che si vede nell'esempio seguente.
+\end{supporto}
+
+\subsection{Esempio: controllare la velocità di una massa}
+
+Il solito sistema meccanico: una massa unitaria $M=1$~kg su un piano senza attrito, con coordinata $x$, spinta
+da una forza $F$ (Figura~\ref{fig:massa}). La legge di Newton:
+\[
+  M\ddot x=\sum_iF_i\quad\xrightarrow{M=1}\quad \ddot x(t)=F(t)=\dot v(t).
+\]
+L'accelerazione è la derivata della velocità, quindi integrando la forza si ottiene la velocità:
+\[
+  \int F(t)\,dt=\int\ddot x(t)\,dt=\dot x(t)=v(t).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \fill[pattern=north east lines] (-0.3,-0.2) rectangle (4.3,0);
+  \draw (-0.3,0) -- (4.3,0);
+  \draw (1.2,0) rectangle (2.8,1) node[midway]{$M=1$};
+  \draw[sig, thick] (0.1,0.5) -- node[above]{$F$} (1.2,0.5);
+  \draw[sig] (1.2,-0.5) -- node[below]{$x$} (2.2,-0.5);
+  \draw (1.2,-0.35) -- (1.2,-0.65);
+  \node[right] at (3.0,0.6) {senza attrito};
+\end{tikzpicture}
+\caption{Massa unitaria senza attrito spinta da una forza $F$ (pag.~6).}
+\label{fig:massa}
+\end{figure}
+
+\textbf{Compito}: controllare la velocità $v(t)$ agendo sulla forza $F$. Il processo è
+\[
+  P(s)=\frac{V(s)}{F(s)}=\frac1s :
+\]
+fra forza e velocità c'è un'integrazione.
+
+\paragraph{Riferimento a gradino.} Si vuole $Y^*(s)=\frac1s$, cioè $y^*(t)=\delta_{-1}(t)$: la velocità deve passare da 0 a 1
+istantaneamente. Cerchiamo $F(s)$ tale che $Y(s)=Y^*(s)$. Siccome $P^{-1}(s)=s$:
+\[
+  U(s)=P^{-1}(s)\,Y^*(s)=s\cdot\frac1s=1\quad\Longrightarrow\quad u(t)=\Lap^{-1}[U(s)]=\delta(t):
+\]
+un \textbf{impulso di Dirac}. Ha ampiezza infinita: \textbf{non è realizzabile} (Figura~\ref{fig:gradinorampa}, in alto).
+
+\begin{oprof}
+In fisica si studiano gli urti, in cui la velocità cambia istantaneamente per uno scambio impulsivo di
+forza. Ma in realtà la forza dell'urto agisce per un tempo limitato, anche se molto breve. Da qui
+l'idea per un riferimento realizzabile.
+\end{oprof}
+
+\paragraph{Riferimento a rampa.} Si chiede alla velocità di arrivare al valore $H$ con una rampa che dura $T$, e poi
+restare costante: lo stesso valore finale del gradino, ma raggiunto in un tempo finito. La forza è la
+derivata della velocità desiderata: vale la pendenza della rampa, $H/T$, per $0\le t<T$, e zero dopo. È un
+\textbf{rettangolo} (box signal) alto $H/T$ e largo $T$: \textbf{forza limitata, quindi realizzabile}
+(Figura~\ref{fig:gradinorampa}, in basso). ``I reduce my expectations, but the input is feasible.''
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/gradino_rampa.pdf}
+\caption{In alto: gradino di velocità e forza necessaria, un impulso di Dirac (non realizzabile). In basso:
+rampa fino a $H$ in un tempo $T$ e forza necessaria, un rettangolo alto $H/T$ (realizzabile) (pag.~7).}
+\label{fig:gradinorampa}
+\end{figure}
+
+\begin{teorema}
+Più veloce è la salita (più corto $T$), più alto è l'ingresso richiesto: $u_{max}=H/T$.
+\end{teorema}
+
+Il prof lo mostra con due rampe (Figura~\ref{fig:T1T2}): con $T_1$ breve (blu) la forza è alta e breve, $H/T_1$; con $T_2$
+lungo (rosso) è bassa e lunga, $H/T_2$. Al limite $T\to0$ si torna all'impulso.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/rampe_T1T2.pdf}
+\caption{Due rampe con tempi di salita diversi e le forze corrispondenti: rampa rapida (blu, $T_1=0{,}25$) e rampa
+lenta (rosso, $T_2=1{,}2$), $H=1$ (pag.~7).}
+\label{fig:T1T2}
+\end{figure}
+
+\subsection{Il limite dell'attuatore: il ponte H e la saturazione}
+
+Quale scegliere? Dipende da come si genera la forza. Con un motore elettrico, la forza (o la coppia) è
+proporzionale alla corrente che scorre negli avvolgimenti. Ma la corrente è limitata.
+
+\begin{supporto}
+\textbf{Il ponte H} (H-bridge). È il circuito più usato per alimentare un motore DC in entrambi i versi: quattro
+interruttori elettronici disposti ``ad H'' con il motore nel ramo centrale. Chiudendo una diagonale o l'altra,
+la tensione di alimentazione $V_{DC}$ viene applicata al motore con un segno o con l'altro.
+\end{supporto}
+
+Con un ponte H alimentato a $V_{DC}$ e un avvolgimento di resistenza $R$, la corrente massima è circa
+\[
+  I_{MAX}\approx\frac{V_{DC}}{R},
+\]
+meno le cadute di tensione sui componenti attivi del ponte. La corrente può andare da $-I_{MAX}$ a $+I_{MAX}$: è la
+\textbf{saturazione} (saturation), un limite superiore e inferiore all'uscita dell'attuatore
+(Figura~\ref{fig:satcar}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9]
+  \draw (0,0) -- (0,2.4) -- (4,2.4) -- (4,0) -- cycle;
+  \node[left] at (0,1.2) {$V_{DC}$};
+  \draw[thick] (-0.15,1.0) -- (0.15,1.0); \draw (-0.3,1.4) -- (0.3,1.4);
+  \draw (1.3,2.4) -- (1.3,0); \draw (2.7,2.4) -- (2.7,0);
+  \draw (1.3,1.2) -- (1.75,1.2); \draw (2.25,1.2) -- (2.7,1.2);
+  \draw (1.75,1.0) rectangle (2.25,1.4); \node[above] at (2,1.4) {$R$};
+  \foreach \x/\y in {1.3/1.8, 2.7/1.8, 1.3/0.6, 2.7/0.6} {\draw[fill=white] (\x-0.12,\y-0.12) rectangle (\x+0.12,\y+0.12);}
+\end{tikzpicture}
+\hspace{1cm}
+\includegraphics[width=0.38\textwidth]{fig_it/caratteristica_sat.pdf}
+\caption{A sinistra: ponte H semplificato (quattro interruttori, motore schematizzato con la resistenza $R$);
+$I_{MAX}\approx V_{DC}/R$. A destra: caratteristica di saturazione, la corrente erogata resta fra $\pm I_{MAX}$ (pag.~7).}
+\label{fig:satcar}
+\end{figure}
+
+Se la forza richiesta supera il limite, l'attuatore dà solo quella massima e la risposta è più bassa del
+previsto: chiedendo la forza della rampa veloce si ottiene in realtà una forza tagliata, e la velocità
+non arriva dove si voleva.
+
+\begin{supporto}
+Esempio numerico (\texttt{attuazione.py}): massa unitaria, $H=1$, forza massima $F_{max}=4$. Con $T=0{,}5$ la forza
+richiesta è $H/T=2<4$: la velocità arriva a 1. Con $T=0{,}1$ la forza richiesta è 10, ne arriva solo 4 per
+$0{,}1$~s, e la velocità si ferma a $0{,}4$ invece che a 1.
+\end{supporto}
+
+\begin{oprof}
+(Inizio della seconda parte della registrazione.) Il valore di saturazione non è nemmeno fisso: la
+forza controelettromotrice del motore riduce la tensione disponibile per l'avvolgimento quando il
+motore gira in un verso, mentre in frenata (verso opposto) se ne ha di più. È difficile dire in modo
+preciso qual è il valore di saturazione. Per questo determinare forma e ampiezza di un riferimento che
+non causi saturazione è un compito complesso, che di solito si fa in modo \emph{statico}, senza entrare
+nella dinamica. ``Determining amplitude and shape of desired behavior not causing saturation in actuator
+is not an easy task.''
+\end{oprof}
+
+\subsection{Esempio: il motore DC comandato in tensione}
+
+Il prof mostra che lo stesso problema si presenta anche con il motore del laboratorio.
+
+\begin{supporto}
+\textbf{Il motore DC, da zero} (ripreso dal ripasso della Lezione 7).
+\begin{itemize}
+  \item \textbf{Parte elettrica.} L'avvolgimento d'armatura ha resistenza $R$ e induttanza $L$. Quando il motore
+        gira, genera una tensione che si oppone a quella applicata, la \textbf{forza controelettromotrice}
+        (back electromotive force, bemf) $e=k_e\Omega$. La legge delle maglie (somma delle tensioni nel circuito):
+        \[
+          V_a=R\,i_a+L\,\frac{di_a}{dt}+k_e\Omega\quad\xrightarrow{\Lap}\quad I_a(s)=\frac{V_a(s)-k_e\Omega(s)}{sL+R}.
+        \]
+  \item \textbf{Coppia.} La coppia motrice è proporzionale alla corrente: $\tau_m=k_t\,i_a$.
+  \item \textbf{Parte meccanica.} Seconda legge di Newton per le rotazioni, con inerzia $J$ e attrito viscoso $B$:
+        \[
+          J\dot\Omega=\tau_m-B\Omega\quad\xrightarrow{\Lap}\quad \Omega(s)=\frac{\tau_m(s)}{Js+B}.
+        \]
+  \item Nel sistema SI $k_e=k_t$ (stessa costante, in V\,s/rad e in N\,m/A), per questo il prof scrive $k_t$ anche
+        nella retroazione della bemf.
+\end{itemize}
+\end{supporto}
+
+Lo schema a blocchi del motore comandato in tensione è quello di Figura~\ref{fig:motore}: la tensione
+applicata meno la bemf va in $\frac{1}{sL+R}$ e dà la corrente $i_a$; per $k_t$ diventa la coppia $\tau_m$, che in $\frac{1}{Js+B}$ dà la
+velocità $\Omega$; la velocità, per $k_t$, torna indietro come bemf.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$V_a^*$} (1.0,0);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.2,0) {};
+  \node[font=\footnotesize] at (0.95,0.3) {$+$}; \node[font=\footnotesize] at (1.45,-0.35) {$-$};
+  \draw[sig] (s) -- (2.0,0);
+  \node[block, anchor=west] (el) at (2.0,0) {$\dfrac{1}{sL+R}$};
+  \draw[sig] (el.east) -- node[above]{$i_a$} ++(0.9,0) node[block, anchor=west] (kt) {$k_t$};
+  \draw[sig] (kt.east) -- node[above]{$\tau_m$} ++(0.9,0) node[block, anchor=west] (mec) {$\dfrac{1}{Js+B}$};
+  \draw[sig] (mec.east) -- ++(0.9,0) node[right]{$\Omega$};
+  \node[block] (ke) at (5.2,-1.4) {$k_t$};
+  \draw[sig] ($(mec.east)+(0.5,0)$) |- (ke.east);
+  \draw[sig] (ke.west) -| node[pos=0.3, above]{bemf} (s.south);
+\end{tikzpicture}
+\caption{Motore DC comandato in tensione (pag.~8).}
+\label{fig:motore}
+\end{figure}
+
+\begin{oprof}
+``I don't act immediately on the current, I can act only on the voltage'': la grandezza che produce la
+coppia è la corrente, ma il comando è la tensione.
+\end{oprof}
+
+\paragraph{Rampa di velocità.} Si vuole una velocità a rampa, come prima ($\omega^*$ da 0 a $H$ in un tempo $T$,
+Figura~\ref{fig:profili}, a sinistra). La corrente è proporzionale alla coppia e la coppia è proporzionale
+all'accelerazione angolare: quindi $\dot\omega^*\propto I^*$, e la corrente deve essere un \textbf{rettangolo} alto $H'/T$ ($H'$
+proporzionale a $H$ per un fattore di scala).
+
+\begin{notafonti}
+Il passaggio ``coppia $\propto$ accelerazione'' vale se si trascura l'attrito ($B=0$): con $B\neq0$ la coppia serve anche a
+vincere l'attrito, $\tau_m=J\dot\Omega+B\Omega$. Allo stesso modo, nel calcolo di $V^*$ seguente il prof considera solo il blocco
+$\frac{1}{sL+R}$ e non la bemf. Sono semplificazioni che non cambiano la conclusione (gli impulsi nascono dalla
+derivata della corrente).
+\end{notafonti}
+
+Quale tensione $V^*$ bisogna applicare per avere questa corrente? Stesso trucco di prima: si fa passare $I^*$ per
+l'inverso del blocco elettrico,
+\[
+  V^*(s)=(sL+R)\,I^*(s)\quad\Longrightarrow\quad v^*(t)=R\,I^*(t)+L\,\frac{dI^*}{dt}.
+\]
+\begin{itemize}
+  \item $R\,I^*$ è un rettangolo: nessun problema;
+  \item $L\,\frac{dI^*}{dt}$ è la derivata di un rettangolo: un impulso positivo all'inizio e uno negativo alla fine,
+        separati da $T$.
+\end{itemize}
+``So again it is not feasible'': \textbf{per ottenere una corrente a rettangolo serve una tensione impulsiva}.
+
+\begin{supporto}
+In numeri (\texttt{attuazione.py}), con $L=2$~mH: per far salire la corrente da 0 a 1~A in 1~ms servono $L\,dI/dt=2$~V; in
+$0{,}1$~ms, 20~V; in $10~\mu$s, 200~V. Il ponte H ha una tensione massima $V_{DC}$: un fronte troppo ripido satura.
+\end{supporto}
+
+\paragraph{Profilo più dolce.} Per risolvere si rilassa ancora il riferimento: una velocità con un tratto
+\textbf{parabolico}, poi una \textbf{rampa lineare}, poi di nuovo un tratto \textbf{parabolico} (Figura~\ref{fig:profili}, a
+destra). L'accelerazione, e quindi la corrente, diventa un \textbf{trapezio}: sale linearmente, resta piatta,
+scende linearmente. Allora:
+\begin{itemize}
+  \item $R\,I^*$ è un trapezio;
+  \item $L\,s\,I^*=L\,\frac{dI^*}{dt}$ è fatto di due rettangoli, uno positivo durante la salita e uno negativo durante la
+        discesa.
+\end{itemize}
+``Both feasible.''
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/motore_profili.pdf}
+\caption{A sinistra: velocità a rampa, corrente a rettangolo e tensione necessaria ($R\,I^*$ più due impulsi da
+$L\,dI^*/dt$: non realizzabile). A destra: velocità parabolica--lineare--parabolica, corrente trapezoidale e
+tensione ($R\,I^*$ trapezoidale più due rettangoli da $L\,dI^*/dt$: realizzabile). Parametri di esempio $R=2~\Omega$,
+$L=2$~mH, corrente massima 1~A (pagg.~8--9).}
+\label{fig:profili}
+\end{figure}
+
+\begin{oprof}
+Determinare se il riferimento causa saturazione, e dove, è un compito complesso. L'inversione del processo
+aiuta a capire se c'è un problema in qualche punto della catena. Per esempio, se si vuole imporre una
+corrente a rettangolo in un carico induttivo si ha un problema: se non si conosce la fisica del processo,
+bisogna stare attenti alla forma del riferimento.
+\end{oprof}
+
+\begin{labesame}
+Il motore del laboratorio è un motore DC comandato in tensione: riferimenti con fronti troppo ripidi
+(gradini di velocità, rampe di corrente) possono saturare il ponte H anche quando il valore finale è
+ragionevole.
+\end{labesame}
+
+% =====================================================================
+\section{Feedforward e retroazione}
+\label{sec:feedback}
+
+\subsection{L'inversione come feedforward}
+
+Nei due esempi il comando è stato generato ``in avanti'' (feedforward) invertendo il processo. Secondo il
+prof è un approccio molto utile (``very enlightening''):
+\begin{itemize}
+  \item è facile da capire;
+  \item dà il segnale \emph{ideale} da applicare al processo per seguire il riferimento, senza curarsi della
+        saturazione;
+  \item mostra se ci sarà un problema a seguire quel riferimento a causa della saturazione.
+\end{itemize}
+
+\subsection{Che cosa succede con la retroazione}
+
+Si crede che la retroazione (feedback) risolva tutto. Lo schema classico (Figura~\ref{fig:ffb}, in alto): il
+riferimento $Y^*$ si confronta con l'uscita $Y$, l'errore $E$ va al controllore $C$, che genera il comando $U$ per il
+processo $P$. Si progetta $C$ per ottenere certe prestazioni dal riferimento all'uscita.
+
+\begin{oprof}
+Le prestazioni di solito si esprimono con banda, margine di fase, frequenza di attraversamento, tempo di
+salita, sovraelongazione, smorzamento. Funzionano bene per riferimenti a gradino, ``but this actually
+doesn't work well with time-varying references''.
+\end{oprof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$Y^*$} (1.0,0);
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.2,0) {};
+  \node[font=\footnotesize] at (0.95,0.3) {$+$}; \node[font=\footnotesize] at (1.45,-0.35) {$-$};
+  \draw[sig] (s) -- node[above]{$E$} (2.3,0);
+  \node[block, anchor=west] (C) at (2.3,0) {$C$};
+  \draw[sig] (C.east) -- node[above]{$U$} ++(1.0,0) node[block, anchor=west] (P) {$P$};
+  \draw[sig] (P.east) -- ++(1.0,0) node[right]{$Y$};
+  \draw ($(P.east)+(0.5,0)$) -- ++(0,-0.9) -| (s.south);
+  \node[right] at (7.6,0) {retroazione};
+  \draw[sig] (0,-2.0) -- (1.2,-2.0);
+  \node[block, anchor=west] (Pi) at (1.2,-2.0) {$\hat P^{-1}$};
+  \draw[sig] (Pi.east) -- ++(1.0,0) node[block, anchor=west] (P2) {$P$};
+  \draw[sig] (P2.east) -- ++(1.0,0);
+  \node[right] at (7.6,-2.0) {feedforward};
+\end{tikzpicture}
+\caption{Retroazione (in alto) e feedforward con l'inverso della stima del processo (in basso) (pag.~9).}
+\label{fig:ffb}
+\end{figure}
+
+\subsection{I problemi del feedforward}
+
+Perché allora non usare semplicemente il feedforward $\hat P^{-1}$? Ci sono quattro problemi:
+\begin{enumerate}
+  \item \textbf{$P$ non è noto}: è disponibile solo una stima $\hat P$;
+  \item \textbf{$P$ può cambiare} nel tempo (``nothing is forever'', con la battuta sulla fidanzata o il fidanzato
+        che oggi ti ama e domani chiede ``chi sei?'');
+  \item \textbf{$P$ può non essere invertibile};
+  \item \textbf{$P$ può essere instabile}: allora ``forget about having feedforward control''.
+\end{enumerate}
+
+\begin{notafonti}
+A voce il prof elenca i problemi uno, due e tre, poi aggiunge l'instabilità più avanti; negli appunti
+sono quattro punti numerati. Seguo gli appunti.
+\end{notafonti}
+
+\begin{oprof}
+Il terzo problema è risolvibile in parte (``partially solvable''). Se il profilo di posizione o velocità è
+noto in forma analitica, lo si può derivare analiticamente nel tempo e generare direttamente il segnale
+di comando: non si inverte il processo in tempo reale, si inverte una formula. Succede per esempio nelle
+macchine a controllo numerico (CNC), dove il profilo di taglio è noto in anticipo.
+\end{oprof}
+
+\subsection{La retroazione produce \texorpdfstring{$P^{-1}$}{P^-1} da sola}
+
+In retroazione il rapporto fra uscita e riferimento è
+\[
+  \frac{Y}{Y^*}=\frac{CP}{1+CP}=T .
+\]
+
+\begin{supporto}
+Il conto: $Y=PU=PC\,E=PC\,(Y^*-Y)$, quindi $Y(1+CP)=CP\,Y^*$ e $\frac{Y}{Y^*}=\frac{CP}{1+CP}$. $T(s)$ si chiama funzione di
+sensitività complementare (complementary sensitivity); è la funzione di trasferimento ad anello chiuso.
+\end{supporto}
+
+Per seguire perfettamente il riferimento l'obiettivo è
+\[
+  \boxed{|T(\jj\omega)|=1\quad\forall\omega}.
+\]
+E il comando? Il rapporto fra $U$ e $Y^*$ è
+\[
+  \frac{U}{Y^*}=\frac{C}{1+CP}=\frac{T}{P}\approx\frac1P=P^{-1},
+\]
+dove l'ultimo passaggio usa $T\approx1$. Qui ``la magia'': il controllore in retroazione genera da solo lo stesso
+comando che si otterrebbe invertendo il processo, e con il processo \emph{vero} $P$, non con una stima.
+
+\begin{teorema}
+Questo è vicino alla realtà se e solo se $|CP|\gg1$: allora $1+CP\approx CP$, quindi $T\approx1$ e $U/Y^*\approx P^{-1}$.
+\end{teorema}
+
+Di solito il processo ha un guadagno che cala al crescere della frequenza, e anche il controllore ha guadagno
+alto in bassa frequenza che poi cala, per ottenere una certa frequenza di attraversamento
+(Figura~\ref{fig:fbmod}). Quindi $|T|\approx1$ fino a una certa $\omega_{MAX}$, dove $|CP|$ è ancora grande. Se il riferimento è
+una sinusoide $Y^*=A\sin(\omega t)$ con $\omega<\omega_{MAX}$, allora $Y\approx Y^*$. Oltre $\omega_{MAX}$ sicuramente $Y\ne Y^*$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/feedback_moduli.pdf}
+\caption{A sinistra: $|P|$, $|C|$ e $|T|$; $|T|\approx1$ fino a $\omega_{MAX}$. A destra: il comando $|U/Y^*|$ coincide con $|1/P|$ dove
+$|CP|\gg1$ e se ne stacca oltre l'attraversamento. Esempio di supporto: $P=\frac{1}{s(s+1)}$, $C=20\frac{s+1}{s/50+1}$
+(\texttt{feedback.py}; schizzi qualitativi del prof a pag.~10).}
+\label{fig:fbmod}
+\end{figure}
+
+\begin{oprof}
+È l'approccio usato finora nel progetto dei controllori: l'uscita del controllore somiglia all'uscita
+dell'inverso del processo, e sembra che tutto funzioni. ``Seems to be ok, but we forgot transients'':
+tutti questi diagrammi si riferiscono al \emph{regime}, cioè all'equilibrio raggiunto dopo aver applicato la
+sinusoide per un po'. Nel transitorio succede altro. Il discorso continua nella prossima lezione.
+\end{oprof}
+
+\subsection{Avvisi}
+
+\begin{labesame}
+\begin{enumerate}
+  \item Il prossimo laboratorio sarà il \textbf{24 novembre}, sull'\textbf{identificazione}.
+  \item Il prof sarà via dal \textbf{17 al 21 novembre} (a Washington DC, quindi non potrà essere online).
+  \item Nella stessa settimana metterà a disposizione una \textbf{videolezione registrata} con tutte le
+        informazioni introduttive al prossimo laboratorio.
+\end{enumerate}
+\end{labesame}
+
+\begin{notafonti}
+Nella trascrizione la data del laboratorio sembra ``November 20''; negli appunti è scritto ``Nov 24th''.
+Seguo gli appunti (il 20 cade nella settimana in cui il prof è via).
+\end{notafonti}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+La risposta in frequenza discreta si valuta a mano come rapporto delle lunghezze e differenza degli angoli
+dei vettori da zeri e poli al punto $\e^{\jj\theta}$ del cerchio unitario, e il guadagno statico discreto è $G_d(1)$,
+che coincide con $G(0)$ per l'equivalente ZOH e viene conservato anche da Eulero e Tustin. Tutti gli
+attuatori hanno limiti di ampiezza, frequenza e forma, che l'inversione del processo mette in evidenza
+(un gradino di velocità chiede una forza impulsiva, una corrente a rettangolo una tensione impulsiva), e la
+retroazione genera automaticamente un comando $\approx P^{-1}$ solo dove $|CP|\gg1$ e solo a regime.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che cos'è il guadagno statico di $G(s)$ e di $G_d(z)$? Perché serve l'ipotesi di stabilità BIBO?
+  \item \emph{(Derivazione)} Ricava $R_{d0}=G_d(1)$ dalla risposta al gradino discreto.
+  \item \emph{(Applicazione numerica)} Per $G_d(z)=\frac{z+0{,}5}{z-0{,}5}$ calcola con il metodo grafico modulo e fase in
+        $\theta=0$, $\pi/2$, $\pi$.
+  \item \emph{(Derivazione)} Dimostra che Tustin conserva il guadagno statico.
+  \item \emph{(Perché succede)} Perché una saturazione dell'attuatore falsa l'identificazione del guadagno di un processo?
+  \item \emph{(Applicazione numerica)} Massa di 2~kg, si vuole portare la velocità da 0 a 0,5~m/s con una rampa.
+        La forza massima è 4~N: qual è la durata minima della rampa?
+  \item \emph{(Perché succede)} Perché una corrente a rettangolo in un motore DC comandato in tensione richiede
+        una tensione impulsiva? Come si risolve?
+  \item \emph{(Errore tipico)} ``Con un buon controllore in retroazione si può seguire qualunque riferimento.''
+        Che cosa c'è di sbagliato?
+  \item \emph{(Definizione)} Quali sono i quattro problemi del feedforward con $\hat P^{-1}$?
+  \item \emph{(Legame con i laboratori)} In laboratorio si identificherà il motore con ingressi sinusoidali:
+        come si sceglie l'ampiezza per non falsare la stima?
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Soluzione dei compiti}
+\label{app:compiti}
+
+\subsection{\texorpdfstring{$G_{d1}(z)=\frac{z}{z-1}$}{Gd1(z)=z/(z-1)}}
+
+Zero in $z=0$ (l'origine), polo in $z=1$ (sul cerchio unitario: è l'integratore discreto, non stabile BIBO, ma la
+risposta in frequenza si può comunque disegnare per $\theta\neq0$).
+\begin{itemize}
+  \item Il vettore dallo zero va dall'origine a $\e^{\jj\theta}$: $\ell_1=1$, $\alpha=\theta$.
+  \item Il vettore dal polo va da 1 a $\e^{\jj\theta}$: $\ell_2=|\e^{\jj\theta}-1|$. Con $\e^{\jj\theta}-1=\e^{\jj\theta/2}(\e^{\jj\theta/2}-\e^{-\jj\theta/2})=\e^{\jj\theta/2}\cdot2\jj\sin\frac\theta2$:
+        $\ell_2=2\sin\frac\theta2$ e $\beta=\frac\theta2+\frac\pi2$.
+\end{itemize}
+Quindi
+\[
+  |G_{d1}(\e^{\jj\theta})|=\frac{1}{2\sin(\theta/2)},\qquad \angle G_{d1}(\e^{\jj\theta})=\theta-\Bigl(\frac\theta2+\frac\pi2\Bigr)=\frac\theta2-\frac\pi2 .
+\]
+Il modulo va all'infinito per $\theta\to0$ (il punto si avvicina al polo, $\ell_2\to0$), vale 1 in $\theta=\pi/3$ e $0{,}5$ in $\theta=\pi$.
+La fase parte da $-90^\circ$ e sale linearmente fino a $0^\circ$ in $\pi$. A bassa frequenza è un integratore ($-90^\circ$, modulo
+$\approx1/\theta$), come $1/s$.
+
+\subsection{\texorpdfstring{$G_{d2}(z)=\frac{z+0{,}4}{z-0{,}4}$}{Gd2} e la variante \texorpdfstring{$\frac{z-0{,}4}{z+0{,}4}$}{(z-0.4)/(z+0.4)}}
+
+$G_{d2}$ come scritta è l'esempio della Sezione~\ref{sec:grafica}. La variante con zero e polo scambiati ha i vettori
+scambiati: modulo $\ell_2/\ell_1$ (da $0{,}43$ a 1 a $2{,}33$: un \emph{passa-alto}) e fase $\beta-\alpha>0$ (massimo $+43{,}6^\circ$ in $\pi/2$). È
+esattamente l'inverso dell'esempio: modulo reciproco e fase cambiata di segno.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/compiti.pdf}
+\caption{Modulo e fase di $\frac{z}{z-1}$ (rosso, cerchi) e della variante $\frac{z-0{,}4}{z+0{,}4}$ (verde, quadrati)
+(\texttt{risposta\_grafica.py}).}
+\label{fig:compiti}
+\end{figure}
+
+\subsection{Tustin conserva il guadagno statico}
+
+Con Tustin $s=\frac2\Ts\,\frac{1-z^{-1}}{1+z^{-1}}$. In $z=1$: $1-z^{-1}=0$ e $1+z^{-1}=2\neq0$, quindi $s=\frac2\Ts\cdot\frac02=0$. Sostituendo in
+$G(s)$ tutti i termini $s^n$ con $n\ge1$ si annullano:
+\[
+  G_{dT}(1)=G(s)\Big|_{s=0}=\frac{b_0}{a_0}=G(0).
+\]
+In generale qualunque sostituzione $s=f(z)$ con $f(1)=0$ conserva il guadagno statico: è il caso di Eulero
+all'indietro, di Eulero in avanti ($s=\frac{z-1}{\Ts}$) e di Tustin. Verifica numerica (\texttt{guadagno\_statico.py}): per
+$G(s)=\frac{s+3}{(s+1)(s+2)}$, $G(0)=1{,}5$ e $G_d(1)=1{,}5$ con ZOH, Eulero e Tustin.
+
+% =====================================================================
+\section{Verifiche in Python}
+\label{app:python}
+
+\begin{supporto}
+\textbf{Risposta in frequenza grafica} (\texttt{risposta\_grafica.py}).
+\lstinputlisting[language=Python]{risposta_grafica.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+Esempio G_d(z) = (z + 0.4)/(z - 0.4)
+ theta     l1      l2    l1/l2   alpha   beta  alpha-beta |G| diretto  fase diretta
+ 0.000   1.400   0.600   2.333     0.0     0.0     0.00     2.3333       0.00
+ 0.785   1.314   0.771   1.704    32.6    66.5   -33.96     1.7040     -33.96
+ 1.571   1.077   1.077   1.000    68.2   111.8   -43.60     1.0000     -43.60
+ 2.356   0.771   1.314   0.587   113.5   147.4   -33.96     0.5869     -33.96
+ 3.142   0.600   1.400   0.429   180.0   180.0     0.00     0.4286      -0.00
+ modulo monotono decrescente: True;  fase sempre negativa: True
+ fase minima -43.60 gradi a theta = 1.570 rad
+ simmetria: |G(e^-j1)| = 1.4791 = |G(e^j1)| = 1.4791; fasi 38.71 / -38.71
+
+Compito 1: G_d1(z) = z/(z - 1)  (zero in 0, polo in 1)
+  theta = 0.524: |G| = 1.9319 [1/(2sin(theta/2)) = 1.9319]  fase = -75.00 [theta/2-90 = -75.00]
+  theta = 1.047: |G| = 1.0000 [1/(2sin(theta/2)) = 1.0000]  fase = -60.00 [theta/2-90 = -60.00]
+  theta = 1.571: |G| = 0.7071 [1/(2sin(theta/2)) = 0.7071]  fase = -45.00 [theta/2-90 = -45.00]
+  theta = 2.094: |G| = 0.5774 [1/(2sin(theta/2)) = 0.5774]  fase = -30.00 [theta/2-90 = -30.00]
+  theta = 3.142: |G| = 0.5000 [1/(2sin(theta/2)) = 0.5000]  fase =  -0.00 [theta/2-90 =   0.00]
+
+Variante: (z - 0.4)/(z + 0.4)
+  theta = 0.000: |G| = 0.4286, fase =   0.00
+  theta = 1.571: |G| = 1.0000, fase =  43.60
+  theta = 3.142: |G| = 2.3333, fase =   0.00
+  fase sempre positiva: True, massimo 43.60 gradi
+\end{verbatim}
+}
+
+\textbf{Guadagno statico} (\texttt{guadagno\_statico.py}).
+\lstinputlisting[language=Python]{guadagno_statico.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+G(0) = 1.500000
+ZOH:     G_d(1) = 1.500000
+Eulero:  G_d(1) = 1.500000
+Tustin:  G_d(1) = 1.500000
+gradino: y continuo(8 s) = 1.49933, y_d(79) = 1.49926
+campioni continui e discreti coincidono: True
+poli di G_d: [0.9048 0.8187] -> |p| < 1, stabile
+\end{verbatim}
+}
+
+\textbf{Attuazione e inversione} (\texttt{attuazione.py}).
+\lstinputlisting[language=Python]{attuazione.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+rampa in T = 0.1: forza necessaria H/T = 10.0
+rampa in T = 0.5: forza necessaria H/T = 2.0
+rampa in T = 1.0: forza necessaria H/T = 1.0
+T = 0.1, F_max = 4: velocita' finale ideale = 1.000, con forza saturata = 0.400
+T = 0.5, F_max = 4: velocita' finale ideale = 1.000, con forza saturata = 1.000
+
+profilo dolce: max R I* = 2.000, L dI*/dt vale +0.400 in salita, -0.400 in discesa (rettangoli)
+area dell'accelerazione (= velocita' finale H) = 1.0000
+corrente a rettangolo da 1 A con fronte di 1e-03 s: L dI/dt = 2 V
+corrente a rettangolo da 1 A con fronte di 1e-04 s: L dI/dt = 20 V
+corrente a rettangolo da 1 A con fronte di 1e-05 s: L dI/dt = 200 V
+\end{verbatim}
+}
+
+\textbf{Retroazione} (\texttt{feedback.py}).
+\lstinputlisting[language=Python]{feedback.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+w =    0.10: |CP| =   200.000, |T| = 1.000, |U/Y*| =     0.100, |1/P| =      0.100
+w =    1.01: |CP| =    19.881, |T| = 1.000, |U/Y*| =     1.426, |1/P| =      1.427
+w =    4.95: |CP| =     4.024, |T| = 0.994, |U/Y*| =    24.797, |1/P| =     24.956
+w =   20.22: |CP| =     0.917, |T| = 0.854, |U/Y*| =   349.506, |1/P| =    409.317
+w =   99.42: |CP| =     0.090, |T| = 0.098, |U/Y*| =   970.962, |1/P| =   9885.746
+w =  500.32: |CP| =     0.004, |T| = 0.004, |U/Y*| =   998.997, |1/P| = 250320.898
+attraversamento |CP| = 1 a 18.9 rad/s; |T| scende di 3 dB a 28.6 rad/s
+\end{verbatim}
+}
+Le figure si generano con \texttt{python3 figs11.py it en}.
+\end{supporto}
+
+\end{document}

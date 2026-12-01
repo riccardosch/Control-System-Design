@@ -1,0 +1,1202 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc}
+\usepackage{listings}
+\usepackage{pifont}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 10 --- Risposta in frequenza della tenuta, filtro anti-aliasing,\\
+scelta del periodo di campionamento e risposta in frequenza dei sistemi discreti}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{28 ottobre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts=1/F_s$ & periodo di campionamento; $F_s$ frequenza di campionamento in Hz \\
+$\Omega_s=2\pi/\Ts$, $\Omega_N=\pi/\Ts$ & frequenze di campionamento e di Nyquist (rad/s) \\
+$u_d(k)$, $u_H(t)$ & sequenza in ingresso alla tenuta e sua uscita a scala \\
+$H_0$, $H_0(s)$ & tenuta di ordine zero e sua funzione di trasferimento \\
+$\delta(t)$, $\delta(k)$, $\delta_{-1}(t)$ & impulso di Dirac, impulso discreto, gradino unitario \\
+$\omega_{max}$, BW & massima frequenza da seguire (rad/s); banda (Hz) \\
+$F(s)$, $\omega_f$ & filtro anti-aliasing e sua frequenza di taglio \\
+$\eta(t)$, $y_m(t)$ & rumore di misura e uscita misurata \\
+$d(t)$, $\sigma$ & disturbo e sua deviazione standard \\
+$T_R$, $B$, $\omega_B$ & tempo di salita, banda in Hz e in rad/s \\
+$\theta=\omega\Ts$ & angolo (frequenza discreta) \\
+$N$, $\varphi$ & modulo e fase di $G_d(\e^{\jj\theta})$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Il prof usa $\delta$ sia per l'impulso sia per lo smorzamento del
+filtro di Butterworth; qui lo smorzamento resta $\delta$ come negli appunti, dal contesto non c'è
+ambiguità. La deviazione massima di posizione, che negli appunti è scritta una volta ``$\Delta T$'', qui è
+$\Delta y$, e la deviazione massima accettabile è $\Delta_{MAX}$.
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Ricavare la funzione di trasferimento $H_0(s)$ della tenuta con il campionatore impulsivo, e la sua
+        risposta in frequenza (modulo sinc, fase $-\omega\Ts/2$).
+  \item Capire lo spettro dell'uscita della tenuta: repliche, purezza della sinusoide, aliasing.
+  \item Capire perché serve un filtro anti-aliasing e perché porta alla regola $\Omega_s\ge100\,\omega_{max}$.
+  \item Legare il periodo $\Ts$ ai disturbi (deviazione fra due campioni) e al transitorio (tempo di salita).
+  \item Riassumere i criteri per scegliere $\Ts$.
+  \item Dimostrare che un sistema discreto stabile risponde a $\cos(\theta k)$ con $N\cos(\theta k+\varphi)$,
+        $N\e^{\jj\varphi}=G_d(\e^{\jj\theta})$: la risposta in frequenza si legge sul cerchio unitario.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+Nella Lezione 9 il prof ha mostrato che la scelta di $\Ts$ è un compromesso: troppo piccolo crea problemi
+di bit e di quantizzazione, troppo grande trasforma una sinusoide in una scala piena di armoniche. Alla
+fine aveva promesso di \emph{quantificare} il secondo effetto. Lo strumento è la risposta in frequenza
+della tenuta: dice quanto la tenuta attenua e ritarda ogni componente.
+
+Da lì il prof ricava una serie di regole pratiche per $\Ts$: limitare i segnali in frequenza (filtro
+anti-aliasing), reagire abbastanza in fretta ai disturbi, campionare abbastanza punti del transitorio.
+Chiude con un tema nuovo, che serve per gli esercizi della prossima lezione: che cos'è la risposta in
+frequenza di un sistema discreto.
+
+I prerequisiti (spettro di una sinusoide e di un segnale campionato, funzione sinc, filtri e
+diagrammi di Bode, tempo di salita e banda, distribuzione gaussiana, residui) sono ripassati da zero
+nel punto in cui servono. Per Bode e serie di Fourier vedi anche la Lezione 9, Sottosezioni 3.4 e 5.2.
+\end{supporto}
+
+% =====================================================================
+\section{La risposta in frequenza della tenuta}
+\label{sec:H0}
+
+\subsection{La tenuta come ``macchina''}
+
+Il prof riparte dalla scala della Lezione 9: campionando e tenendo una sinusoide si ottiene un segnale
+che la approssima, e la sua fondamentale la approssima ancora più grossolanamente. La scala è
+periodica, quindi ``piena di armoniche''. Per sapere \emph{quali} armoniche escono dalla tenuta, e quanto
+grandi, serve la sua risposta in frequenza.
+
+``$H_0$ is a machine'': la tenuta è una macchina descritta da
+\[
+  u_H(t)=u_d(k\Ts)\qquad\text{per }t\in[k\Ts,(k+1)\Ts[ ,
+\]
+cioè tiene il valore del campione per tutto il periodo (Figura~\ref{fig:impulsivo}, a sinistra).
+
+\subsection{Il campionatore impulsivo}
+
+Il problema è che la tenuta ha in ingresso una \emph{sequenza} di numeri e in uscita un segnale continuo:
+non è un sistema continuo né discreto, e non ha una funzione di trasferimento in senso usuale. Il trucco
+è il \textbf{campionatore impulsivo} (impulsive sampler), diverso dal campionatore standard.
+\begin{itemize}
+  \item Il campionatore standard legge un valore e produce un numero.
+  \item Il campionatore impulsivo, per ogni campione letto, genera un \emph{impulso di Dirac} con intensità
+        uguale al campione: $u_d(\Ts)\,\delta(t-\Ts)$, $u_d(3\Ts)\,\delta(t-3\Ts)$, \dots\ (il prof lo disegna con una
+        freccia sull'interruttore).
+\end{itemize}
+L'uscita è quindi un treno di impulsi $\sum_ku_d(k)\,\delta(t-k\Ts)$: un segnale \emph{continuo}, a cui si possono
+applicare la trasformata di Laplace e le funzioni di trasferimento (Figura~\ref{fig:impulsivo}, a destra).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/tenuta_impulsivo.pdf}
+\caption{A sinistra: campioni $u_d(k)$ e uscita a scala $u_H(t)$ della tenuta. A destra: una sinusoide
+campionata in $0,\Ts,2\Ts,3\Ts,4\Ts$ con il campionatore impulsivo: impulsi di intensità pari ai campioni,
+$u_d(\Ts)\delta(t-\Ts)$ e $u_d(3\Ts)\delta(t-3\Ts)$ (pag.~1 degli appunti).}
+\label{fig:impulsivo}
+\end{figure}
+
+\subsection{La funzione di trasferimento \texorpdfstring{$H_0(s)$}{H0(s)}}
+
+Se all'ingresso della tenuta arriva l'impulso discreto $\delta(k)$ (un 1 in $k=0$, poi zeri), l'uscita è un
+rettangolo alto 1 e largo $\Ts$. Cerchiamo una funzione di trasferimento $H_0(s)$ che, ricevendo l'impulso
+di Dirac $\delta(t)$, produca \emph{lo stesso} rettangolo. Siccome la trasformata di Laplace di $\delta(t)$ vale 1,
+$H_0(s)$ è la trasformata del rettangolo, cioè della sua risposta impulsiva.
+
+Il rettangolo è la differenza di due gradini (Figura~\ref{fig:gradini}): un gradino che sale in 0 e
+uno uguale, cambiato di segno, che parte in $\Ts$:
+\[
+  \text{rettangolo}=\delta_{-1}(t)-\delta_{-1}(t-\Ts).
+\]
+Con $\Lap[\delta_{-1}(t)]=1/s$ e la proprietà del ritardo $\Lap[f(t-\Ts)]=\e^{-s\Ts}F(s)$:
+\[
+  H_0(s)=\Lap\bigl[\delta_{-1}(t)-\delta_{-1}(t-\Ts)\bigr]=\frac1s-\frac{\e^{-s\Ts}}{s}=\frac1s\bigl(1-\e^{-s\Ts}\bigr).
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/tenuta_gradini.pdf}
+\caption{La risposta impulsiva della tenuta è un rettangolo, somma di $\delta_{-1}(t)$ e $-\delta_{-1}(t-\Ts)$.}
+\label{fig:gradini}
+\end{figure}
+
+\begin{teorema}[Equivalenza]
+La tenuta di ordine zero equivale a un campionatore impulsivo seguito dalla funzione di trasferimento
+$H_0(s)=\frac{1-\e^{-s\Ts}}{s}$ (Figura~\ref{fig:equivalenza}). Ogni impulso $u_d(k)\delta(t-k\Ts)$ genera un rettangolo
+alto $u_d(k)$ fra $k\Ts$ e $(k+1)\Ts$, e la somma dei rettangoli è la scala $u_H(t)$.
+\end{teorema}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$u(t)$} (1.4,0);
+  \campionatore{1.4}{0}{$\Ts$}
+  \draw[-{Stealth[length=1.5mm]}] (1.65,-0.05) -- (2.15,0.35);
+  \draw[sig] (2.1,0) -- node[above]{$\sum u_d(k)\delta(t-k\Ts)$} (4.9,0);
+  \node[block, anchor=west] (h) at (4.9,0) {$H_0(s)$};
+  \draw[sig] (h.east) -- node[above]{$u_H(t)$} ++(1.5,0);
+  \draw[decorate, decoration={brace, mirror, amplitude=5pt}] (1.4,-0.7) -- (6.2,-0.7) node[midway, below=5pt] {$\equiv$ tenuta $H_0$};
+\end{tikzpicture}
+\caption{Campionatore impulsivo (freccia sull'interruttore) seguito da $H_0(s)$: insieme equivalgono alla tenuta.}
+\label{fig:equivalenza}
+\end{figure}
+
+\subsection{Ripasso: lo spettro di una sinusoide e di un segnale campionato}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione (il prof dice: ``you have to go back to system
+classes'').
+
+\textbf{Spettro.} La trasformata di Fourier $X(\jj\omega)=\int x(t)\e^{-\jj\omega t}dt$ dice quanto di ogni frequenza $\omega$
+contiene un segnale. Per una sinusoide pura tutta l'energia sta in due frequenze: siccome
+$\cos(\omega_0t)=\frac12\e^{\jj\omega_0t}+\frac12\e^{-\jj\omega_0t}$ (Lezione 8), lo spettro è fatto di due \textbf{righe} (impulsi di
+Dirac) in $+\omega_0$ e $-\omega_0$. Le frequenze negative non hanno un significato fisico autonomo: sono il secondo
+vettore controrotante.
+
+\textbf{Spettro del segnale campionato.} Il treno di impulsi $\sum_kx(k\Ts)\delta(t-k\Ts)$ ha uno spettro che è la
+\emph{replica periodica} di quello originale, ripetuto ogni $\Omega_s$ e scalato di $1/\Ts$:
+\[
+  X^*(\jj\omega)=\frac1\Ts\sum_{n=-\infty}^{+\infty}X\bigl(\jj(\omega-n\Omega_s)\bigr).
+\]
+Il motivo intuitivo è l'aliasing della Lezione 8: le frequenze $\omega$ e $\omega+n\Omega_s$ danno gli stessi campioni,
+quindi dopo il campionamento ``ci sono tutte''. Per una sinusoide a $\omega_0$ si ottengono righe in
+$\pm\omega_0+n\Omega_s$ per ogni intero $n$.
+
+\textbf{Teorema del campionamento (Shannon).} Se il segnale non ha componenti sopra $\Omega_N$, le repliche
+non si sovrappongono e il segnale si può ricostruire dai campioni; se invece ne ha, una replica cade
+nella banda $[-\Omega_N,\Omega_N]$ e si confonde con il segnale vero.
+\end{supporto}
+
+\subsection{Lo spettro all'uscita del campionatore impulsivo}
+
+Se all'ingresso c'è $\sin(\omega t)$ o $\cos(\omega t)$, il suo spettro sono due righe in $\pm\omega$. Il prof le disegna
+alte 1. Dopo il campionatore impulsivo lo spettro è la replica infinita della coppia di righe, ripetuta
+ogni $\Omega_s$ verso destra e verso sinistra: righe in $\pm\omega$, $\Omega_s\pm\omega$, $-\Omega_s\pm\omega$, $2\Omega_s\pm\omega$, \dots, con altezza
+$1/\Ts$ (Figura~\ref{fig:spettro}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/spettro_campionato.pdf}
+\caption{A sinistra: spettro di un coseno a frequenza $\omega$. A destra: spettro dopo il campionatore
+impulsivo, repliche ogni $\Omega_s$ con altezza $1/\Ts$ (pag.~1).}
+\label{fig:spettro}
+\end{figure}
+
+\begin{notafonti}
+Il prof disegna le righe del coseno alte 1. Con la convenzione usuale (sviluppo di Eulero) ogni riga di
+$\cos(\omega t)$ ha peso $\frac12$, o $\pi$ se si usa la trasformata di Fourier con gli impulsi di Dirac. Qui conta
+solo il rapporto: dopo il campionamento ogni riga è moltiplicata per $1/\Ts$. Seguo il disegno del prof.
+\end{notafonti}
+
+\subsection{L'aliasing nello spettro}
+
+Il problema nasce quando si campiona un segnale con frequenza \emph{sopra} quella di Nyquist. Il prof
+disegna due componenti: una a $\omega_1<\Omega_N$ e una a $\omega_2>\Omega_N$ (Figura~\ref{fig:alias}). Le repliche di $\omega_2$
+attorno a $\Omega_s$ cadono in $\Omega_s-\omega_2$, che è \emph{sotto} $\Omega_N$. Guardando solo la banda fra $-\Omega_N$ e $\Omega_N$
+(quella che il sistema discreto ``vede''), compare una componente a frequenza più bassa di quella vera:
+è l'\textbf{alias}, ``something that pretends to be a signal below the Nyquist frequency''.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/spettro_alias.pdf}
+\caption{Spettro campionato di due componenti: $\omega_1=0{,}2\,\Omega_s$ sotto Nyquist (blu) e $\omega_2=0{,}65\,\Omega_s$
+sopra Nyquist (viola). La replica di $\omega_2$ cade in $\Omega_s-\omega_2=0{,}35\,\Omega_s$, dentro la banda $[-\Omega_N,\Omega_N]$
+(in giallo): è l'alias. Ricostruzione del disegno a colori di pag.~2.}
+\label{fig:alias}
+\end{figure}
+
+\begin{oprof}
+Il caso peggiore: una sinusoide campionata \emph{esattamente alla sua frequenza}. Ogni campione cade
+nello stesso punto del periodo, quindi i campioni sono tutti uguali: un valore costante, un alias in
+continua (DC). Per esempio $\cos(\Omega_sk\Ts)=\cos(2\pi k)=1$ per ogni $k$.
+\end{oprof}
+
+\begin{notafonti}
+Questo caso è solo nella trascrizione. Il prof dice prima ``exactly at the Nyquist'', poi descrive una
+sinusoide campionata alla sua stessa frequenza, che dà una costante: seguo la descrizione, che è
+coerente. (Esattamente a $\Omega_N$, invece, si ottiene il caso della Lezione 9, campioni $\pm1$ o tutti nulli.)
+\end{notafonti}
+
+\subsection{Ripasso: la funzione sinc}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione. La funzione seno cardinale è
+\[
+  \operatorname{sinc}(x)=\frac{\sin x}{x},\qquad \operatorname{sinc}(0)=1 .
+\]
+Vale 1 in $x=0$ (perché $\sin x\approx x$ per $x$ piccolo), si annulla dove si annulla il seno, cioè in
+$x=\pm\pi,\pm2\pi,\dots$, e fra uno zero e l'altro ha ``lobi'' sempre più bassi, perché il seno è diviso per $x$
+che cresce. È la trasformata di Fourier di un rettangolo: non a caso compare nella tenuta, la cui
+risposta impulsiva è un rettangolo.
+\end{supporto}
+
+\subsection{Il calcolo di \texorpdfstring{$H_0(\jj\omega)$}{H0(jw)}}
+
+La risposta in frequenza si ottiene ponendo $s=\jj\omega$. Il prof dà il risultato ``after some computation'';
+ecco i passaggi.
+\[
+  H_0(\jj\omega)=\frac{1-\e^{-\jj\omega\Ts}}{\jj\omega}.
+\]
+Si raccoglie $\e^{-\jj\omega\Ts/2}$ al numeratore, per renderlo simmetrico:
+\[
+  1-\e^{-\jj\omega\Ts}=\e^{-\jj\omega\Ts/2}\bigl(\e^{\jj\omega\Ts/2}-\e^{-\jj\omega\Ts/2}\bigr)=\e^{-\jj\omega\Ts/2}\cdot2\jj\sin\frac{\omega\Ts}{2},
+\]
+dove si è usato $\e^{\jj x}-\e^{-\jj x}=2\jj\sin x$ (formula di Eulero). Quindi
+\[
+  H_0(\jj\omega)=\frac{2\jj\sin(\omega\Ts/2)}{\jj\omega}\,\e^{-\jj\omega\Ts/2}
+  =\Ts\,\frac{\sin(\omega\Ts/2)}{\omega\Ts/2}\,\e^{-\jj\omega\Ts/2}.
+\]
+
+\begin{teorema}[Risposta in frequenza della tenuta]
+\[
+  H_0(\jj\omega)=\Ts\,\frac{\sin\frac{\omega\Ts}{2}}{\frac{\omega\Ts}{2}}\;\e^{-\jj\omega\Ts/2}.
+\]
+Il modulo è $\Ts$ volte una sinc: vale $\Ts$ in $\omega=0$ e si annulla in $\pm\Omega_s,\pm2\Omega_s,\dots$ (perché
+$\omega\Ts/2=\pi$ per $\omega=2\pi/\Ts=\Omega_s$). La fase è $-\omega\Ts/2$.
+\end{teorema}
+
+\begin{osservazione}
+Il fattore $\Ts$ di $|H_0|$ compensa il fattore $1/\Ts$ delle righe del campionatore impulsivo: in banda base,
+per $\omega\to0$, la riga in uscita torna alta $\Ts\cdot\frac1\Ts=1$, come quella del segnale di partenza. Per questo nelle
+figure si usa $|H_0|/\Ts$.
+\end{osservazione}
+
+\subsection{Che cosa esce dalla tenuta}
+
+Lo spettro dell'uscita $u_H(t)$ si ottiene moltiplicando ogni riga del segnale campionato per $|H_0|$ alla
+sua frequenza (Figura~\ref{fig:sinc}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/sinc_righe.pdf}
+\caption{$|H_0(\jj\omega)|/\Ts$ (tratteggio) e righe del coseno campionato prima (grigio) e dopo la tenuta (verde).
+In alto un segnale a bassa frequenza, in basso uno vicino a Nyquist. La banda $[-\Omega_N,\Omega_N]$ è in giallo
+(pag.~2; altezze calcolate con \texttt{zoh\_spettro.py}).}
+\label{fig:sinc}
+\end{figure}
+
+\begin{itemize}
+  \item \textbf{Segnale a bassa frequenza} rispetto a $\Omega_s$: le due righe sono vicine a zero, dove $|H_0|/\Ts\approx1$,
+        mentre le repliche stanno vicino agli zeri della sinc in $\pm\Omega_s,\pm2\Omega_s,\dots$ e vengono attenuate molto.
+        ``At low frequency for the input signal, we get an output $u_H(t)$ which is a sinusoidal signal
+        with high purity'': lo spettro è quasi solo la fondamentale, come nel caso ideale.
+  \item \textbf{Segnale vicino a Nyquist}: la fondamentale è più attenuata e le repliche vicine, in
+        $\Omega_s-\omega$, cadono dove la sinc è ancora alta. ``With higher frequencies, purity decreases and we may
+        incur into aliasing problems'': la componente più alta compare a una frequenza minore di quella
+        vera.
+\end{itemize}
+
+\begin{supporto}
+I numeri (\texttt{zoh\_spettro.py}, righe positive fino a $2\Omega_s$, altezze relative a 1):
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& segnale a $0{,}1\,\Omega_s$ & segnale a $0{,}4\,\Omega_s$ \\
+\midrule
+fondamentale & $0{,}984$ & $0{,}757$ \\
+prima replica ($\Omega_s-\omega$) & $0{,}109$ & $0{,}505$ \\
+seconda replica ($\Omega_s+\omega$) & $0{,}089$ & $0{,}216$ \\
+potenza nella fondamentale & $96{,}8\%$ & $57{,}3\%$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+Con 10 campioni per periodo il $97\%$ della potenza della scala sta nella fondamentale; con $2{,}5$ campioni
+per periodo poco più della metà. Per il caso della Lezione 9 ($\Omega_s/4$) la fondamentale vale $0{,}900$.
+\end{supporto}
+
+\begin{teorema}[Regole pratiche]
+\[
+  \omega\ll\Omega_N\quad\text{come regola empirica (rule of thumb)},
+\]
+e \textbf{tutti i segnali devono essere limitati superiormente in frequenza} (upper limited in frequency).
+Altrimenti una componente sopra Nyquist appare, dopo il campionatore, come un segnale a frequenza più
+bassa di quella vera, e non si può produrre il comando giusto per il processo.
+\end{teorema}
+
+\subsection{La fase della tenuta}
+
+L'argomento della risposta in frequenza è
+\[
+  \angle H_0(\jj\omega)=-\frac{\omega\Ts}{2}:
+\]
+un ritardo di fase lineare in $\omega$, cioè proprio quello di un \textbf{ritardo puro di $\Ts/2$} (Lezione 8:
+$\angle\e^{-\jj\omega\Delta}=-\omega\Delta$ con $\Delta=\Ts/2$). Siccome all'ingresso del campionatore ci devono essere solo
+segnali limitati fino a Nyquist, interessa la fase fra $0$ e $\Omega_N$ (Figura~\ref{fig:faseH0}). Con
+\[
+  \Ts=\frac1{F_s},\qquad \Omega_N=\frac{\Omega_s}{2}=\frac{2\pi}{\Ts}\cdot\frac12=\frac\pi\Ts,
+\]
+in $\omega=\Omega_N$ il ritardo massimo è
+\[
+  -\frac{\Omega_N\Ts}{2}=-\frac{\pi}{\Ts}\cdot\frac\Ts2=-\frac\pi2 .
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{fig_it/fase_H0.pdf}
+\caption{Fase della tenuta fra $0$ e $\Omega_N$: retta da $0$ a $-\pi/2$ (pag.~3).}
+\label{fig:faseH0}
+\end{figure}
+
+\begin{notafonti}
+Nella trascrizione si sente ``minus omega T''; negli appunti c'è $-\omega\Ts/2$, che è quanto risulta dal calcolo.
+Seguo gli appunti.
+\end{notafonti}
+
+Lo stesso ritardo si vede nel tempo (Figura~\ref{fig:ricostruzione}): con un campionamento fitto, la
+scala approssima bene la sinusoide e la sua prima armonica ha ampiezza quasi 1 (``$|\,\cdot\,|\simeq1$''), ma
+è in ritardo di circa mezzo periodo di campionamento rispetto al segnale originale.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/ricostruzione.pdf}
+\caption{Ricostruzione con la tenuta di una sinusoide campionata 16 volte per periodo: la prima
+armonica della scala (verde) ha ampiezza $0{,}994$ ed è ritardata di $\Ts/2$ (pag.~3).}
+\label{fig:ricostruzione}
+\end{figure}
+
+\begin{oprof}
+Questo ritardo sarà essenziale per l'\emph{identificazione}: si stimerà la risposta in frequenza
+discreta e, da quella, si risalirà al sistema continuo per confrontarlo con il modello teorico. Per
+farlo bisognerà conoscere e compensare l'attenuazione e il ritardo di fase introdotti dalla tenuta.
+\end{oprof}
+
+\begin{labesame}
+È lo stesso effetto ``$\Ts/2$'' della stima del ritardo della Lezione 8: nella risposta in frequenza misurata
+sul banco, la tenuta aggiunge $-\omega\Ts/2$ di fase, da separare dal ritardo di calcolo e dal processo.
+\end{labesame}
+
+% =====================================================================
+\section{Il filtro anti-aliasing}
+\label{sec:antialiasing}
+
+\subsection{Dove entra il rumore}
+
+La limitazione in frequenza dei segnali va garantita in tutto l'anello (Figura~\ref{fig:anello}).
+\begin{itemize}
+  \item Il \textbf{riferimento} deve essere limitato in banda fino a $\Omega_N$. Se è digitale, ``no problem'': è già
+        una sequenza di numeri.
+  \item Se il riferimento è limitato, ci si aspetta che anche l'uscita $y(t)$ abbia solo componenti a bassa
+        frequenza. Ma la misura è sempre corrotta da \textbf{rumore} $\eta(t)$, e si misura $y_m(t)=y(t)+\eta(t)$.
+  \item Il rumore ``finds its golden spot at high frequency'': ha componenti importanti proprio sopra
+        $\Omega_N$, che dopo il campionamento diventano alias a bassa frequenza.
+\end{itemize}
+Quindi \emph{prima di campionare} bisogna filtrare le componenti ad alta frequenza con un filtro $F(s)$, il
+\textbf{filtro anti-aliasing} (anti-aliasing filter), di solito un passa-basso.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (ref) at (0,0) {ref};
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.3,0) {};
+  \draw[sig] (ref) -- (s);
+  \draw[sig] (s) -- node[above]{$e(t)$} (2.6,0);
+  \campionatore{2.6}{0}{$\Ts$}
+  \draw[sig] (3.3,0) -- node[above]{$e_d(k)$} (4.3,0);
+  \node[block, anchor=west] (G) at (4.3,0) {$G_d(z)$};
+  \draw[sig] (G.east) -- ++(0.5,0) node[block, anchor=west] (H) {$H_0$};
+  \draw[sig] (H.east) -- ++(0.5,0) node[block, anchor=west] (P) {$P(s)$};
+  \draw[sig] (P.east) -- node[above]{$y(t)$} ++(1.0,0) node[draw, circle, inner sep=1pt, minimum size=4mm, anchor=west] (n) {};
+  \draw[sig] ($(n.north)+(0,0.7)$) node[above]{$\eta(t)$} -- (n.north);
+  \node[block] (F) at (6.5,-1.4) {$F(s)$};
+  \draw[sig] (n.south) |- node[pos=0.3, right]{$y_m(t)$} (F.east);
+  \draw[sig] (F.west) -| (s.south);
+  \node[below=1mm of F, font=\footnotesize] {filtro anti-aliasing};
+  \node[font=\footnotesize] at (1.0,0.35) {$+$}; \node[font=\footnotesize] at (1.05,-0.4) {$-$};
+\end{tikzpicture}
+\caption{Anello di controllo con riferimento limitato in banda, rumore di misura $\eta(t)$ e filtro anti-aliasing
+$F(s)$ prima del campionatore (pag.~3).}
+\label{fig:anello}
+\end{figure}
+
+L'ideale sarebbe un filtro che lascia passare tutto fino a $\Omega_N$ e taglia tutto sopra. Questo filtro non
+esiste: i filtri reali sono passa-basso con una frequenza di taglio $\omega_f$ che deve stare \emph{molto sotto}
+$\Omega_N$, perché sopra $\Omega_N$ serve già un'attenuazione grande (Figura~\ref{fig:aaspettro}):
+\[
+  \omega_f\ll\Omega_N .
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/antialiasing_spettro.pdf}
+\caption{Spettro del segnale utile (a bassa frequenza) e del rumore (anche sopra $\Omega_N$); filtro ideale fino a
+$\Omega_N$ e filtro reale, che deve tagliare a $\omega_f\ll\Omega_N$ per attenuare abbastanza a $\Omega_N$. Disegno qualitativo
+(pag.~3).}
+\label{fig:aaspettro}
+\end{figure}
+
+\subsection{Il prezzo del filtro: la fase}
+
+Il prof prende il filtro più semplice, $\frac{1}{s\tau+1}$ (Figura~\ref{fig:bodeF}). Il modulo è piatto fino alla
+frequenza d'angolo $1/\tau$ e poi scende. La fase va da $0$ a $-90^\circ$, ma \emph{comincia a scendere molto prima}
+dell'angolo: già da circa $1/(10\tau)$.
+
+\begin{supporto}
+Il conto: $\angle\frac{1}{\jj\omega\tau+1}=-\arctan(\omega\tau)$. In $\omega=1/(10\tau)$ vale $-\arctan0{,}1\approx-5{,}7^\circ$; in $\omega=1/\tau$ vale $-45^\circ$;
+in $\omega=10/\tau$ vale $-84{,}3^\circ$. La fase è quindi apprezzabile su due decadi attorno all'angolo, mentre il
+modulo cambia poco fino a $1/\tau$.
+\end{supporto}
+
+Quindi il filtro anti-aliasing introduce non solo attenuazione ma anche \textbf{rotazione di fase}, che
+riduce il margine di fase dell'anello. Ci sono due strade:
+\begin{enumerate}
+  \item tenere il filtro abbastanza lontano dalla banda ad anello chiuso del controllo, così che la sua
+        fase sia trascurabile;
+  \item oppure includere il filtro nel progetto del controllore.
+\end{enumerate}
+
+\subsection{La regola del fattore 100}
+
+Se il sistema di controllo è progettato per seguire segnali fino a $\omega_{max}$ (la banda ad anello chiuso è
+$\mathrm{BW}=\omega_{max}/2\pi$, ``you remember that bandwidth is expressed in hertz''), per non risentire del filtro
+serve
+\[
+  \omega_f\ge10\,\omega_{max}.
+\]
+Inoltre il filtro deve attenuare abbastanza prima di Nyquist, quindi serve anche
+\[
+  \Omega_s\ge10\,\omega_f .
+\]
+Combinando:
+\[
+  \Omega_s\ge100\,\omega_{max}=100\,(2\pi\,\mathrm{BW}).
+\]
+
+\begin{oprof}
+``For you guys, 100 times: it's a huge number.''
+\end{oprof}
+
+\subsection{Il filtro di Butterworth}
+
+Di solito $F(s)$ è un \textbf{filtro di Butterworth} (dettagli in letteratura). Quello del secondo ordine è
+\[
+  F(s)=\frac{\omega_n^2}{s^2+2\delta\omega_ns+\omega_n^2},\qquad \delta=\frac{1}{\sqrt2}.
+\]
+Con questo smorzamento il modulo è il più piatto possibile in banda (nessun picco di risonanza), poi
+scende a $-40$~dB/decade dopo $\omega_n$; l'asintoto e la curva vera sono molto vicini (Figura~\ref{fig:bodeF}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/bode_filtri.pdf}
+\caption{Bode del filtro del primo ordine $1/(s\tau+1)$ e del Butterworth del secondo ordine ($\omega_n=1/\tau$,
+$\delta=1/\sqrt2$). La fase scende già una decade prima dell'angolo (pagg.~3--4).}
+\label{fig:bodeF}
+\end{figure}
+
+\begin{supporto}
+Il nome ``Butterworth'' indica la famiglia di filtri con modulo $|F(\jj\omega)|^2=\frac{1}{1+(\omega/\omega_n)^{2n}}$, il più piatto
+possibile in banda passante; per $n=2$ si ottiene esattamente $\delta=1/\sqrt2$. In $\omega_n$ il modulo vale $-3$~dB.
+\end{supporto}
+
+\subsection{Le due strade in pratica}
+
+\begin{itemize}
+  \item Se $\Omega_s=100\,\omega_{max}$, gli effetti di $F(s)$ sul margine di fase si possono trascurare: si progetta
+        il controllore su $P(s)$ come se il filtro non ci fosse.
+  \item Se si vuole ridurre un rapporto così alto, bisogna includere $F(s)$ nel progetto: il processo
+        equivalente su cui progettare diventa
+        \[
+          P^*(s)=P(s)\,F(s),
+        \]
+        perché la dinamica del filtro non si può più trascurare.
+\end{itemize}
+
+\begin{oprof}
+Il ragionamento si può fare nei due versi. Se il periodo è già fissato da altri vincoli, si sa che il
+filtro deve essere 10 volte più lento del campionamento e il controllo 10 volte più lento del filtro.
+Se invece la specifica è seguire segnali fino a 100~Hz, moltiplicando per 100 si ottiene la frequenza
+di campionamento. La regola è forse eccessiva: rilassandola e includendo il filtro nel progetto si
+arriva a rapporti più ragionevoli, ``10, 20, 30''. Si vedrà anche un altro approccio.
+\end{oprof}
+
+\begin{notafonti}
+Il numero finale dell'esempio a 100~Hz nella trascrizione non è chiaro (``the first choice for period
+should be 10, not more''). Il conto con la regola dà $F_s\ge100\cdot100\text{ Hz}=10$~kHz, cioè $\Ts\le0{,}1$~ms
+(\texttt{tempo\_salita.py}): probabilmente il prof intendeva ``10~kHz''. È una mia ricostruzione.
+\end{notafonti}
+
+% =====================================================================
+\section{Il periodo di campionamento e i disturbi}
+\label{sec:disturbi}
+
+C'è un legame meno evidente fra la scelta del periodo e i \emph{disturbi}. Il prof lo mostra con un esempio.
+
+\subsection{Il dispositivo: una massa da tenere ferma}
+
+Un semplice dispositivo meccatronico deve essere tenuto in posizione zero da un controllore discreto
+$G_d(z)$ (Figura~\ref{fig:anellodist}). Il riferimento è $R=0$; l'uscita è campionata, l'errore $e_d(k)$ va a
+$G_d(z)$, il comando $u_d(k)$ passa dalla tenuta e diventa $u_H(t)$. Al comando si somma un disturbo $d(t)$: la
+forza totale sul processo è $F(t)=u_H(t)+d(t)$. Per semplicità non ci sono quantizzazione né filtri: solo
+campionatore e tenuta.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (R) at (0,0) {$R=0$};
+  \node[draw, circle, inner sep=1pt, minimum size=4mm] (s) at (1.2,0) {};
+  \draw[sig] (R) -- (s);
+  \draw[sig] (s) -- node[above]{$e_d(k)$} (2.6,0);
+  \node[block, anchor=west] (G) at (2.6,0) {$G_d(z)$};
+  \draw[sig] (G.east) -- node[above]{$u_d(k)$} ++(1.1,0) node[block, anchor=west] (H) {$H_0$};
+  \draw[sig] (H.east) -- node[above]{$u_H(t)$} ++(1.1,0) node[draw, circle, inner sep=1pt, minimum size=4mm, anchor=west] (n) {};
+  \draw[sig] ($(n.north)+(0,0.7)$) node[above]{$d(t)$} -- (n.north);
+  \draw[sig] (n.east) -- node[above]{$F(t)$} ++(0.9,0) node[block, anchor=west] (P) {$\dfrac{1}{s^2}$};
+  \draw (P.east) -- ++(0.6,0) coordinate (o) node[right]{$y$};
+  \draw (o) -- ++(0,-1.3) -- (6.0,-1.3);
+  \draw[thick] (6.0,-1.3) -- ++(-0.45,0.28);
+  \node[below] at (5.8,-1.35) {$\Ts$};
+  \draw[sig] (5.4,-1.3) -| (s.south);
+\end{tikzpicture}
+\caption{Massa tenuta in zero da un controllore discreto, con un disturbo di forza $d(t)$ (pag.~4).}
+\label{fig:anellodist}
+\end{figure}
+
+\subsection{Il doppio integratore, da zero}
+
+Perché il processo è $1/s^2$? Prendiamo una massa $M$ su un piano senza attrito, spinta da una forza $F$. La
+seconda legge di Newton dice
+\[
+  M\ddot x(t)=F(t).
+\]
+La posizione $x$ è l'integrale della velocità $\dot x$, che a sua volta è l'integrale dell'accelerazione
+$\ddot x=F/M$. Con condizioni iniziali nulle, nel dominio di Laplace ogni integrazione è una divisione per $s$:
+\[
+  M\,s^2X(s)=F(s)\quad\Longrightarrow\quad \frac{X(s)}{F(s)}=\frac{1}{Ms^2}.
+\]
+Con $M=1$ il processo è il \textbf{doppio integratore} $1/s^2$, ``a unity mass under a force''.
+
+\begin{labesame}
+Il modello di stato del doppio integratore è dato per scontato all'esame (Lezione 6).
+\end{labesame}
+
+\subsection{Che cosa succede fra due campioni}
+
+All'istante $t=0$ il sistema è fermo: $y(0)=0$, $\dot y(0)=0$. Quindi l'errore campionato è $e(0)=0$, il
+controllore ha ingresso nullo da sempre, $u_d(0)=0$, e la tenuta dà $u_H(t)=0$ per $t\in[0,\Ts[$. Senza disturbi il
+sistema resterebbe in zero ``forever and ever''.
+
+Supponiamo ora che il disturbo sia un gradino unitario che comincia \emph{subito dopo} il primo campione
+successivo, dopo un tempo $\varepsilon>0$ piccolo:
+\[
+  d(t)=\delta_{-1}(t-\Ts-\varepsilon).
+\]
+Seguiamo il sistema campione per campione (Figura~\ref{fig:disturbo}).
+\begin{itemize}
+  \item Fra $0$ e $\Ts$: $F(t)=u_H(t)+d(t)=0$, quindi $y(t)=0$.
+  \item In $\Ts$: si campiona $y(\Ts)=0$, quindi $e(1)=0$, $u_d(1)=0$ e $u_H(t)=0$ per $t\in[\Ts,2\Ts[$.
+  \item Fra $\Ts+\varepsilon$ e $2\Ts$: agisce solo il disturbo, $F(t)=1$. La massa accelera con accelerazione costante 1,
+        quindi la posizione cresce come una parabola:
+        \[
+          y(t)=\frac{(t-\Ts-\varepsilon)^2}{2}\quad\Longrightarrow\quad y(2\Ts)=\frac{(\Ts-\varepsilon)^2}{2}.
+        \]
+  \item Solo in $2\Ts$ il controllore ``vede'' l'errore e può reagire.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/disturbo.pdf}
+\caption{Disturbo a gradino in $\Ts+\varepsilon$, comando della tenuta (nullo fino a $2\Ts$), uscita parabolica e errore
+campionato (nullo in $0$ e $\Ts$, diverso da zero solo in $2\Ts$). Qui $\Ts=1$, $\varepsilon=0{,}15$ (pagg.~4--5).}
+\label{fig:disturbo}
+\end{figure}
+
+Il punto è che \emph{fra due campioni il sistema è ad anello aperto}: evolve solo sotto l'azione del
+disturbo, e più grande è il disturbo, più si allontana dalla posizione voluta.
+
+\begin{oprof}
+``It's like the merry-go-round'': se la giostra gira molto lentamente, vedi la persona che ti interessa
+solo ogni tanto, e quando è dall'altra parte non puoi fare niente. Se vuoi tenere il controllo, devi
+guardare più spesso.
+\end{oprof}
+
+\begin{teorema}
+Se $\Ts$ diminuisce, diminuisce anche la deviazione massima $\Delta y$ causata da un disturbo fra due campioni.
+\end{teorema}
+
+\begin{notafonti}
+Negli appunti la deviazione massima è indicata con ``$\Delta T$''; dal contesto è la deviazione di posizione
+$\Delta y$.
+\end{notafonti}
+
+\subsection{Ripasso: la distribuzione gaussiana e i \texorpdfstring{$3\sigma$}{3 sigma}}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione. Un disturbo casuale si descrive spesso con una
+\textbf{distribuzione gaussiana} (normale): la probabilità dei valori ha la forma a campana di
+Figura~\ref{fig:gauss}, centrata sulla media. La \textbf{deviazione standard} $\sigma$ misura la larghezza della
+campana. Le probabilità che un valore cada entro $\pm n\sigma$ dalla media sono (\texttt{disturbo.py}):
+\[
+  \pm1\sigma:\ 68{,}3\%,\qquad \pm3\sigma:\ 99{,}73\%,\qquad \pm5\sigma:\ 99{,}99994\%,\qquad \pm9\sigma:\ \text{praticamente }100\%.
+\]
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/gaussiana.pdf}
+\caption{Distribuzione gaussiana a media nulla: entro $\pm3\sigma$ cade il $99{,}73\%$ dei valori (pag.~5).}
+\label{fig:gauss}
+\end{figure}
+
+\subsection{Progetto per il caso peggiore}
+
+Il disturbo di solito è sconosciuto, ma se ne possono conoscere alcune statistiche, per esempio che è
+gaussiano a media zero con deviazione standard $\sigma$. Allora si fa un \textbf{progetto per il caso peggiore}
+(worst case design) con un disturbo di $\pm3\sigma$, $\pm5\sigma$ o $\pm9\sigma$.
+
+\begin{oprof}
+In un sistema inerziale i disturbi costanti sono il caso peggiore: spingono sempre nella stessa
+direzione. E il caso peggiore nel tempo è $\varepsilon\to0$: il disturbo arriva subito dopo il campionamento, e il
+sistema resta ad anello aperto per un periodo intero.
+\end{oprof}
+
+Con un disturbo costante di ampiezza $3\sigma$ e $\varepsilon\to0$, la deviazione dopo un periodo è (massa unitaria)
+\[
+  3\sigma\,\frac{\Ts^2}{2}=\Delta_{MAX}\quad\Longrightarrow\quad \Ts\le\sqrt{\frac{2\,\Delta_{MAX}}{3\sigma}} ,
+\]
+dove $\Delta_{MAX}$ è la deviazione massima che si può accettare. ``Of course with many many assumptions.''
+
+\begin{esempio}[Numerico, di supporto]
+Massa di 1~kg, $\sigma=0{,}1$~N, deviazione massima accettabile $\Delta_{MAX}=1~\mu$m. Con $3\sigma$: $\Ts\le\sqrt{2\cdot10^{-6}/0{,}3}\approx2{,}58$~ms;
+con $5\sigma$: $2{,}00$~ms; con $9\sigma$: $1{,}49$~ms (\texttt{disturbo.py}). Con una massa $M$ qualunque la formula diventa
+$\Ts\le\sqrt{2M\Delta_{MAX}/(3\sigma)}$.
+\end{esempio}
+
+\begin{notafonti}
+Negli appunti c'è ``99\% $\pm3\sigma$'' e a voce il prof dice che $9\sigma$ raccoglie ``99,9999\%'' dei casi. I valori
+esatti sono $99{,}73\%$ per $3\sigma$; $99{,}9999\%$ corrisponde già a circa $\pm5\sigma$ ($99{,}99994\%$). Il ragionamento non cambia.
+\end{notafonti}
+
+\begin{esempio}[La stanza a temperatura controllata]
+Una stanza come l'aula ha una dinamica lentissima: cambiarne la temperatura richiede minuti od ore.
+Se basta tenerla circa costante, controllarla ogni tanto va bene. Ma se la temperatura va tenuta con
+grande precisione (per esempio perché dentro c'è materiale che costa migliaia di euro al chilo), bisogna
+reagire in fretta ai disturbi, come qualcuno che apre la porta. In quel caso si deve campionare
+spesso \emph{non per la dinamica del sistema}, che non lo richiederebbe, ma perché i disturbi possono
+portare il sistema lontano dal punto di lavoro.
+\end{esempio}
+
+% =====================================================================
+\section{La lettura del transitorio}
+\label{sec:transitorio}
+
+``Last issue to be considered in choosing $\Ts$: transient reading.'' Il prof la presenta come una regola
+empirica molto utile per una prima scelta della frequenza.
+
+\subsection{Il tempo di salita}
+
+Un sistema sollecitato da un gradino può evolvere in due modi tipici (Figura~\ref{fig:salita}):
+\begin{itemize}
+  \item risposta del \textbf{primo ordine}: un esponenziale che va dal valore iniziale a quello finale;
+  \item risposta del \textbf{secondo ordine}: oltre a passare dal valore iniziale al finale, può avere
+        sovraelongazione (overshoot) e oscillazioni smorzate.
+\end{itemize}
+In entrambi i casi si definisce il \textbf{tempo di salita} (rise time) $T_R$ come l'intervallo fra l'istante in
+cui l'uscita raggiunge il $10\%$ del valore finale e quello in cui raggiunge il $90\%$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/tempo_salita.pdf}
+\caption{Tempo di salita $T_R$ (dal $10\%$ al $90\%$) per una risposta del primo e del secondo ordine (pag.~6).}
+\label{fig:salita}
+\end{figure}
+
+\begin{teorema}[Regola del transitorio]
+\[
+  T_R=(4\div10)\,\Ts :
+\]
+si vogliono raccogliere almeno da 4 a 10 campioni della risposta durante il transitorio.
+\end{teorema}
+
+\subsection{Ripasso: tempo di salita e banda}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione. La \textbf{banda} $B$ (bandwidth) di un sistema è la
+frequenza, in Hz, alla quale il modulo della risposta in frequenza scende di $3$~dB rispetto al valore a
+bassa frequenza; $\omega_B=2\pi B$ è la stessa in rad/s. Un sistema con banda larga risponde in fretta: tempo di
+salita e banda sono inversamente proporzionali. Per un primo ordine $\frac{1}{s\tau+1}$:
+\[
+  T_R=\tau\ln9\approx2{,}2\,\tau,\qquad B=\frac{1}{2\pi\tau}\quad\Longrightarrow\quad B\,T_R=\frac{2{,}2}{2\pi}\approx0{,}35 .
+\]
+Per un secondo ordine con smorzamento fra $0{,}5$ e $0{,}7$ il prodotto vale circa $0{,}33$--$0{,}34$
+(lo calcola lo script \texttt{tempo\_salita.py}). Il prof usa il valore arrotondato $0{,}4$: è una regola di massima. Inoltre, per un
+anello chiuso ben progettato, la frequenza di attraversamento $\omega_c$ dell'anello aperto (dove il guadagno
+vale 1) è vicina alla banda ad anello chiuso: $\omega_c\approx\omega_B$ (corso di Controlli automatici).
+\end{supporto}
+
+\subsection{Dalla regola del transitorio alla banda}
+
+Il prof usa
+\[
+  B\,T_R\approx0{,}4,\qquad B=\frac{\omega_B}{2\pi},\qquad \omega_c\approx\omega_B,
+\]
+dove $\omega_B$ è la frequenza a cui il modulo dell'anello chiuso scende di $3$~dB. Con $\Ts=1/F_s$ e
+$2\pi F_s=\Omega_s=2\pi/\Ts$:
+\[
+  B=\frac{0{,}4}{T_R}=\frac{0{,}4}{(4\div10)\,\Ts}.
+\]
+Moltiplicando per $2\pi$ e usando $\frac{2\pi}{\Ts}=\Omega_s$:
+\[
+  \omega_B=2\pi B=\frac{0{,}4}{(4\div10)}\cdot\frac{2\pi}{\Ts}=\Omega_s\,\frac{0{,}4}{4\div10}.
+\]
+Con 4 campioni: $\omega_B=\Omega_s\cdot0{,}1=\Omega_s/10$. Con 10 campioni: $\omega_B=\Omega_s\cdot0{,}04=\Omega_s/25$. Quindi
+\[
+  \omega_B\in\Bigl[\frac{\Omega_s}{25},\frac{\Omega_s}{10}\Bigr]\qquad\Longrightarrow\qquad \boxed{\omega_B<\frac{\Omega_s}{10}}.
+\]
+
+\begin{oprof}
+Il rapporto fra frequenza di campionamento e banda ad anello chiuso deve essere almeno 10 (25 se si
+vogliono 10 campioni nel transitorio). È molto più rilassato della regola del fattore 100, che nasceva dal
+filtro anti-aliasing. Se la specifica è data in termini di banda, si ricava subito la frequenza di
+campionamento che permette di seguire bene il transitorio.
+\end{oprof}
+
+\begin{esempio}[Confronto numerico, di supporto]
+Banda richiesta $\mathrm{BW}=100$~Hz. Regola del fattore 100: $F_s\ge10$~kHz. Regola del transitorio: $F_s\ge1$--$2{,}5$~kHz
+(\texttt{tempo\_salita.py}).
+\end{esempio}
+
+% =====================================================================
+\section{Riassunto: come scegliere \texorpdfstring{$\Ts$}{T}}
+\label{sec:riassuntoT}
+
+Il periodo $\Ts$ va scelto considerando:
+\begin{enumerate}
+  \item \textbf{la dinamica dei segnali da seguire}: tempo di salita $T_R$ e banda (Sezione~\ref{sec:transitorio});
+  \item \textbf{i limiti dell'hardware}:
+  \begin{itemize}
+    \item quantizzazione (Lezione 9: impulsi della derivata);
+    \item rappresentazione interna (Lezione 9: numero di bit);
+    \item tempi di calcolo e di conversione: il periodo deve contenere tutta la catena,
+          \[
+            \boxed{\Ts>T_{ADC}+T_{CPU}+T_{DAC}}
+          \]
+          (Lezione 7);
+  \end{itemize}
+  \item \textbf{i disturbi} (Sezione~\ref{sec:disturbi}).
+\end{enumerate}
+A questo si aggiungono il filtro anti-aliasing (Sezione~\ref{sec:antialiasing}) e la purezza del segnale
+in uscita dalla tenuta (Sezione~\ref{sec:H0}).
+
+\begin{oprof}
+È un tema complesso, ``not easy'': non basta applicare il teorema di Shannon. Questo chiude la parte sulla
+scelta del periodo in un sistema a dati campionati, in cui un computer controlla un dispositivo
+attraverso campionatore e tenuta.
+\end{oprof}
+
+% =====================================================================
+\section{La risposta in frequenza dei sistemi a tempo discreto}
+\label{sec:rispfreq}
+
+La tenuta è l'interfaccia fra il tempo continuo e il tempo discreto, e se ne è calcolata la risposta in
+frequenza. Per i sistemi continui si sa bene come tracciarla. Ma si può definire una risposta in
+frequenza anche per un sistema discreto?
+
+\subsection{Ripasso: il caso continuo}
+
+Se a un sistema $G(s)$ stabile BIBO (bounded input, bounded output: a ingresso limitato corrisponde uscita
+limitata, cioè tutti i poli nel semipiano sinistro) si applica $u(t)=\sin(\omega t)$, dopo il transitorio
+($t\gg0$) l'uscita è
+\[
+  y(t)\simeq M\sin(\omega t+\varphi),\qquad M=|G(\jj\omega)|,\qquad \varphi=\angle G(\jj\omega):
+\]
+stessa frequenza dell'ingresso, ampiezza moltiplicata per $M$, fase spostata di $\varphi$. $G(\jj\omega)$ è $G(s)$
+calcolata sull'asse immaginario. Il transitorio si spegne perché i modi propri di $G(s)$ tendono a zero.
+
+\subsection{L'ingresso sinusoidale nel tempo discreto}
+
+Nel tempo discreto, se una sequenza $u_d(k)$ entra in $G_d(z)$, l'uscita è $Y_d(z)=G_d(z)\,U_d(z)$, con $U_d(z)=\Zt[u_d(k)]$.
+
+Campionando $\sin(\omega t)$ si ottiene $u_d(k)=\sin(\omega k\Ts)=\sin(\theta k)$, con $\theta=\omega\Ts$ (Lezione 8). Al prof conviene
+usare il coseno: $\cos(\omega t)\to\cos(\omega k\Ts)=\cos(\theta k)$ e, per Eulero,
+\[
+  \cos(\theta k)=\frac{\e^{\jj\theta k}+\e^{-\jj\theta k}}{2}.
+\]
+
+\subsection{La trasformata del coseno}
+
+Si ricorda che, per un esponenziale discreto $u_d(k)=p_1^{\,k}$, la serie geometrica dà
+\[
+  \Zt[p_1^{\,k}]=\sum_{k=0}^{\infty}p_1^{\,k}z^{-k}=\sum_{k=0}^{\infty}(p_1z^{-1})^k=\frac{1}{1-p_1z^{-1}}=\frac{z}{z-p_1}
+\]
+(per $|z|>|p_1|$). Il coseno è la somma di due esponenziali con $p_1=\e^{\jj\theta}$ e $p_1=\e^{-\jj\theta}$, quindi per linearità
+\[
+  \Zt[\cos(\theta k)]=\frac12\Bigl[\sum_{k=0}^{\infty}(\e^{\jj\theta}z^{-1})^k+\sum_{k=0}^{\infty}(\e^{-\jj\theta}z^{-1})^k\Bigr]
+  =\frac12\Bigl[\underbrace{\frac{z}{z-\e^{\jj\theta}}}_{U_1(z)}+\underbrace{\frac{z}{z-\e^{-\jj\theta}}}_{U_2(z)}\Bigr].
+\]
+Quindi $U_d(z)=\frac12\bigl[U_1(z)+U_2(z)\bigr]$ e
+\[
+  Y_d(z)=G_d(z)\,U_d(z)=G_d(z)\cdot\frac12\bigl[U_1(z)+U_2(z)\bigr].
+\]
+
+\begin{notafonti}
+A pag.~7 la prima scrittura è $\sum_k\bigl[\frac{\e^{\jj\theta}+\e^{-\jj\theta}}{2}z^{-1}\bigr]^k$, che non è corretta (la potenza $k$ va applicata a
+ciascun esponenziale separatamente, non alla loro somma). A pag.~8 il prof scrive la forma giusta, con le
+due serie separate; seguo quella.
+\end{notafonti}
+
+\subsection{L'ipotesi di stabilità}
+
+\textbf{Ipotesi}: $G_d(z)$ è stabile BIBO, cioè tutti i suoi poli hanno $|p_i|<1$ (dentro il cerchio unitario,
+Lezione 9). Allora
+\[
+  G_d(z)=k_G\,\frac{\prod_{i=1}^{m}(z-z_i)}{\prod_{i=1}^{n}(z-p_i)},
+\]
+con zeri $z_i$ e poli $p_i$ reali o complessi (``we don't care'').
+
+\subsection{Ripasso: fratti semplici e residui}
+
+\begin{supporto}
+Il prof ricorda il metodo usato nel tempo continuo (Lezione 8). Se $Y(s)=G(s)U(s)$ ha poli distinti $p_i$,
+\[
+  Y(s)=\sum_i\frac{R_i}{s-p_i},\qquad R_i=\lim_{s\to p_i}(s-p_i)\,Y(s)=\lim_{s\to p_i}(s-p_i)\,G(s)\,U(s).
+\]
+Il residuo $R_i$ si trova moltiplicando per il fattore $(s-p_i)$, che cancella quel polo, e calcolando il
+resto in $s=p_i$. Ogni termine $\frac{R_i}{s-p_i}$ si antitrasforma in $R_i\e^{p_it}$.
+\end{supporto}
+
+\subsection{Il trucco: dividere per \texorpdfstring{$z$}{z}}
+
+Nel tempo discreto la trasformata semplice da invertire è $\frac{z}{z-p}\to p^k$, con una $z$ al numeratore. Per
+ottenere termini di questa forma, il prof usa un ``computational trick'': scompone in fratti semplici
+non $Y_d(z)$ ma $Y_d(z)/z$. Dividendo per $z$, i fattori $z$ di $U_1$ e $U_2$ si semplificano:
+\[
+  \frac{Y_d(z)}{z}=G_d(z)\cdot\frac12\Bigl[\frac{1}{z-\e^{\jj\theta}}+\frac{1}{z-\e^{-\jj\theta}}\Bigr].
+\]
+È una funzione razionale di $z$ con tutti i poli di $G_d(z)$ più due poli in $\e^{\jj\theta}$ e $\e^{-\jj\theta}$ (sul cerchio
+unitario). Con poli distinti:
+\[
+  z^{-1}Y_d(z)=\frac{Y_d(z)}{z}=\frac{R_1}{z-p_1}+\frac{R_2}{z-p_2}+\dots+\frac{R_n}{z-p_n}
+  +\frac{R_{n+1}}{z-\e^{\jj\theta}}+\frac{R_{n+2}}{z-\e^{-\jj\theta}} .
+\]
+I termini con $p_1,\dots,p_n$ danno modi che, siccome $|p_1|,\dots,|p_n|<1$, tendono a zero per $k\to\infty$. Restano da
+calcolare $R_{n+1}$ e $R_{n+2}$. (Con poli multipli il discorso è analogo: i modi $k^jp_i^{\,k}$ tendono comunque a zero.)
+
+\subsection{I due residui sul cerchio unitario}
+
+\[
+\begin{aligned}
+  R_{n+1}&=\operatorname{Res}\Bigl[\frac{Y_d(z)}{z}\Bigr]_{z=\e^{\jj\theta}}
+  =\lim_{z\to\e^{\jj\theta}}\frac{Y_d(z)}{z}\,(z-\e^{\jj\theta})\\
+  &=\lim_{z\to\e^{\jj\theta}}\frac12\,G_d(z)\Bigl[\frac{1}{z-\e^{\jj\theta}}+\frac{1}{z-\e^{-\jj\theta}}\Bigr](z-\e^{\jj\theta})\\
+  &=\lim_{z\to\e^{\jj\theta}}\frac12\,G_d(z)\Bigl[1+\frac{z-\e^{\jj\theta}}{z-\e^{-\jj\theta}}\Bigr]=\frac12\,G_d(\e^{\jj\theta}),
+\end{aligned}
+\]
+perché la frazione $\frac{z-\e^{\jj\theta}}{z-\e^{-\jj\theta}}$ tende a 0 (il numeratore si annulla, il denominatore no, se $\theta\neq0,\pi$).
+Allo stesso modo:
+\[
+  R_{n+2}=\lim_{z\to\e^{-\jj\theta}}\frac{Y_d(z)}{z}\,(z-\e^{-\jj\theta})=\frac12\,G_d(\e^{-\jj\theta}).
+\]
+
+\subsection{Il regime}
+
+Rimoltiplicando per $z$:
+\[
+  Y_d(z)=\frac{R_1z}{z-p_1}+\frac{R_2z}{z-p_2}+\dots+\frac{R_nz}{z-p_n}
+  +\frac12\,\frac{G_d(\e^{\jj\theta})\,z}{z-\e^{\jj\theta}}+\frac12\,\frac{G_d(\e^{-\jj\theta})\,z}{z-\e^{-\jj\theta}} .
+\]
+Ogni termine ha la forma $\frac{z}{z-p}$, quindi si antitrasforma subito:
+\[
+  y(k)=\underbrace{R_1p_1^{\,k}+R_2p_2^{\,k}+\dots+R_np_n^{\,k}}_{y_G(k)\to0\text{ per }k\to\infty}\;+\;\text{\ding{172}}\;+\;\text{\ding{173}},
+\]
+dove $y_G(k)$ è la parte dovuta ai modi interni della funzione di trasferimento, e \ding{172}, \ding{173} sono le
+antitrasformate degli ultimi due termini. A regime ($k\gg0$):
+\[
+  y_{ss}(k)\simeq\text{\ding{172}}+\text{\ding{173}}.
+\]
+
+\subsection{La simmetria hermitiana}
+
+$G_d(\e^{\jj\theta})$ è un numero complesso, quindi si scrive in forma polare:
+\[
+  G_d(\e^{\jj\theta})=N\e^{\jj\varphi},\qquad N=|G_d(\e^{\jj\theta})|,\qquad \varphi=\angle G_d(\e^{\jj\theta}).
+\]
+E $G_d(\e^{-\jj\theta})$? $G_d(z)$ è una funzione razionale della variabile complessa $z$ con coefficienti
+\emph{reali}. Allora vale la \textbf{simmetria hermitiana}:
+\[
+  G_d(z^*)=G_d^*(z).
+\]
+
+\begin{supporto}
+Perché: il coniugato di una somma e di un prodotto è la somma e il prodotto dei coniugati, e un
+coefficiente reale è uguale al suo coniugato. Quindi in un polinomio a coefficienti reali
+$\bigl(\sum a_iz^i\bigr)^*=\sum a_i(z^*)^i$, e lo stesso per il rapporto di due polinomi.
+\end{supporto}
+
+Siccome $(\e^{\jj\theta})^*=\e^{-\jj\theta}$:
+\[
+  G_d(\e^{-\jj\theta})=G_d\bigl((\e^{\jj\theta})^*\bigr)=\bigl(G_d(\e^{\jj\theta})\bigr)^*=N\e^{-\jj\varphi}.
+\]
+
+\subsection{Il risultato}
+
+\[
+\begin{aligned}
+  y_{ss}(k)&=\Zt^{-1}\Bigl\{\frac12\Bigl[\frac{N\e^{\jj\varphi}\,z}{z-\e^{\jj\theta}}+\frac{N\e^{-\jj\varphi}\,z}{z-\e^{-\jj\theta}}\Bigr]\Bigr\}
+  =\frac12N\bigl[\e^{\jj\theta k}\e^{\jj\varphi}+\e^{-\jj\theta k}\e^{-\jj\varphi}\bigr]\\
+  &=N\,\frac{\e^{\jj(\theta k+\varphi)}+\e^{-\jj(\theta k+\varphi)}}{2}=N\cos(\theta k+\varphi).
+\end{aligned}
+\]
+
+\begin{notafonti}
+A pag.~10 nei numeratori della trasformata inversa manca il fattore $z$ (si legge $\frac{N\e^{\jj\varphi}}{z-\e^{\jj\theta}}$). Senza la $z$
+l'antitrasformata sarebbe ritardata di un passo; il risultato che il prof scrive subito dopo,
+$\e^{\jj\theta k}$, corrisponde alla forma con la $z$, che è quella giusta.
+\end{notafonti}
+
+\begin{teorema}[Risposta in frequenza di un sistema discreto]
+Se $G_d(z)$ è stabile BIBO e in ingresso c'è $u_d(k)=\cos(\theta k)$, a regime l'uscita è
+\[
+  y_{ss}(k)=N\cos(\theta k+\varphi),\qquad N=|G_d(\e^{\jj\theta})|,\qquad \varphi=\angle G_d(\e^{\jj\theta}).
+\]
+\end{teorema}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/verifica_risposta.pdf}
+\caption{Verifica numerica (\texttt{risposta\_freq\_discreta.py}): $G_d(z)=\frac{1-\e^{-1}}{z-\e^{-1}}$ (equivalente ZOH di $\frac{10}{s+10}$
+con $\Ts=0{,}1$~s), ingresso $\cos(0{,}5k)$. Dopo il transitorio l'uscita simulata coincide con
+$N\cos(\theta k+\varphi)$, $N=0{,}903$, $\varphi=-43{,}25^\circ$.}
+\label{fig:verifica}
+\end{figure}
+
+\subsection{Il cerchio unitario al posto dell'asse immaginario}
+
+Il risultato è molto simile al caso continuo, ma la funzione di trasferimento non si calcola in $\jj\omega$:
+si calcola in un punto \emph{sul cerchio unitario} (Figura~\ref{fig:cerchio}).
+\begin{itemize}
+  \item Nel tempo continuo si calcola $G(s)$ per $s=\jj\omega$: ci si muove lungo l'asse immaginario.
+  \item Nel tempo discreto si calcola $G_d(z)$ per $z=\e^{\jj\theta}$: si fa ruotare il vettore $\e^{\jj\theta}$ con $\theta$ da $0$ a
+        $\pi$, cioè sul semicerchio unitario superiore. $\theta=\pi$ corrisponde a $\omega=\pi/\Ts=\Omega_N$: è la mappa della
+        Lezione 9, con l'asse immaginario da $0$ a $\jj\Omega_N$ che va sul semicerchio superiore.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/asse_cerchio.pdf}
+\caption{La risposta in frequenza si legge sull'asse immaginario nel continuo (sinistra) e sul semicerchio
+unitario superiore, da $\theta=0$ a $\theta=\pi$, nel discreto (destra) (pag.~10).}
+\label{fig:cerchio}
+\end{figure}
+
+\begin{oprof}
+Questo è ``the only tool'' per ottenere a mano una rappresentazione grafica della risposta in frequenza di
+un sistema discreto. Un esercizio la prossima volta. (Il prof ringrazia per la pazienza: ``we went much
+farther than to give you the result''.)
+\end{oprof}
+
+\begin{supporto}
+Un confronto con il continuo, per $G(s)=\frac{10}{s+10}$ e il suo equivalente
+ZOH con $\Ts=0{,}1$~s, a $\omega=\theta/\Ts$ (script \texttt{risposta\_freq\_discreta.py}):
+\begin{center}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+$\theta$ & $|G(\jj\omega)|$ & $|G_d(\e^{\jj\theta})|$ & $\angle G$ & $\angle G_d$ & $\angle G-\omega\Ts/2$ \\
+\midrule
+$0{,}1$ & $0{,}995$ & $0{,}995$ & $-5{,}7^\circ$ & $-9{,}1^\circ$ & $-8{,}6^\circ$ \\
+$0{,}5$ & $0{,}894$ & $0{,}903$ & $-26{,}6^\circ$ & $-43{,}3^\circ$ & $-40{,}9^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+A bassa frequenza il modulo è quasi lo stesso e la fase in più è circa quella della tenuta, $-\omega\Ts/2$
+(Sezione~\ref{sec:H0}). Le differenze crescono avvicinandosi a Nyquist: è il motivo per cui, nell'identificazione,
+bisognerà tener conto della tenuta.
+\end{supporto}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+La tenuta equivale a un campionatore impulsivo seguito da $H_0(s)=(1-\e^{-s\Ts})/s$, la cui risposta in frequenza
+$\Ts\operatorname{sinc}(\omega\Ts/2)\,\e^{-\jj\omega\Ts/2}$ attenua le repliche dello spettro campionato e ritarda di $\Ts/2$, per cui i segnali
+devono restare molto sotto Nyquist e la misura va filtrata con un anti-aliasing, che porta alla regola
+$\Omega_s\ge100\,\omega_{max}$ se il filtro si trascura, mentre la lettura del transitorio chiede $\omega_B<\Omega_s/10$, i disturbi
+chiedono $\Ts\le\sqrt{2\Delta_{MAX}/(3\sigma)}$ e l'hardware chiede $\Ts>T_{ADC}+T_{CPU}+T_{DAC}$. Infine un sistema discreto stabile
+risponde a $\cos(\theta k)$ con $N\cos(\theta k+\varphi)$, dove $N\e^{\jj\varphi}=G_d(\e^{\jj\theta})$: la risposta in frequenza discreta si
+ottiene calcolando $G_d$ sul cerchio unitario invece che sull'asse immaginario.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Derivazione)} Ricava $H_0(s)=(1-\e^{-s\Ts})/s$ dalla risposta impulsiva della tenuta e poi
+        $H_0(\jj\omega)=\Ts\frac{\sin(\omega\Ts/2)}{\omega\Ts/2}\e^{-\jj\omega\Ts/2}$.
+  \item \emph{(Definizione)} Che cos'è il campionatore impulsivo e perché serve per parlare di funzione di
+        trasferimento della tenuta?
+  \item \emph{(Perché succede)} Perché una sinusoide a bassa frequenza esce dalla tenuta ``con alta purezza'',
+        mentre una vicina a Nyquist no?
+  \item \emph{(Applicazione numerica)} Con $F_s=1$~kHz si campiona un segnale a 700~Hz. A che frequenza
+        compare il suo alias? E un segnale a 1~kHz?
+  \item \emph{(Applicazione numerica)} Un anello deve seguire segnali fino a $\mathrm{BW}=50$~Hz. Che frequenza di
+        campionamento dà la regola del fattore 100? E la regola del transitorio?
+  \item \emph{(Perché succede)} Perché il filtro anti-aliasing non può avere la frequenza di taglio vicino a
+        $\Omega_N$, e perché la sua fase è un problema anche se il modulo in banda è quasi 1?
+  \item \emph{(Applicazione numerica)} Massa di $2$~kg, disturbo gaussiano con $\sigma=0{,}05$~N, deviazione
+        massima ammessa $10~\mu$m. Quanto vale al massimo $\Ts$ con un progetto a $3\sigma$?
+  \item \emph{(Errore tipico)} ``Il sistema è lentissimo, quindi posso campionare lentamente.'' Quando è
+        sbagliato?
+  \item \emph{(Derivazione)} Ricava il residuo $R_{n+1}=\frac12G_d(\e^{\jj\theta})$ e spiega perché serve la simmetria
+        hermitiana per arrivare a $N\cos(\theta k+\varphi)$.
+  \item \emph{(Legame con i laboratori)} Nella stima della risposta in frequenza del motore sul banco, che
+        cosa bisogna compensare a causa della tenuta?
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Verifiche in Python}
+\label{app:python}
+
+\begin{supporto}
+\textbf{Tenuta e spettro} (\texttt{zoh\_spettro.py}).
+\lstinputlisting[language=Python]{zoh_spettro.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+H0(j w) in alcuni punti (T = 1):
+  w = 0.00 Ws : |H0|/T = 1.0000, fase =   -0.00 gradi
+  w = 0.10 Ws : |H0|/T = 0.9836, fase =  -18.00 gradi
+  w = 0.25 Ws : |H0|/T = 0.9003, fase =  -45.00 gradi
+  w = 0.50 Ws : |H0|/T = 0.6366, fase =  -90.00 gradi
+  w = 1.00 Ws : |H0|/T = 0.0000, fase = -180.00 gradi
+
+w = 0.1 Ws (bassa frequenza): righe positive fino a 2 Ws
+   0.10 Ws : 0.9836
+   0.90 Ws : 0.1093
+   1.10 Ws : 0.0894
+   1.90 Ws : 0.0518
+  potenza nella fondamentale: 96.8 %
+
+w = 0.4 Ws (vicino a Nyquist): righe positive fino a 2 Ws
+   0.40 Ws : 0.7568
+   0.60 Ws : 0.5046
+   1.40 Ws : 0.2162
+   1.60 Ws : 0.1892
+  potenza nella fondamentale: 57.3 %
+
+FFT della scala (cos a 0.1 Ws): fondamentale 0.9836, fase -17.98 gradi; atteso 0.9836, -18.00
+
+alias: cos(0.7 Ws kT) = [ 1.    -0.309 -0.809  0.809  0.309 -1.   ]
+       cos(0.3 Ws kT) = [ 1.    -0.309 -0.809  0.809  0.309 -1.   ]
+caso peggiore: cos(Ws kT) = [1. 1. 1. 1. 1. 1.] (costante, alias in DC)
+\end{verbatim}
+}
+
+\textbf{Disturbo sul doppio integratore} (\texttt{disturbo.py}).
+\lstinputlisting[language=Python]{disturbo.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+y(2T) simulato = 0.405000,  (T - eps)^2/2 = 0.405000
+y(2T) con integrazione numerica = 0.40500
+T = 1.0: deviazione massima (eps -> 0) = 0.5000
+T = 0.5: deviazione massima (eps -> 0) = 0.1250
+T = 0.1: deviazione massima (eps -> 0) = 0.0050
+Delta_max = 1 um, sigma = 0.1 N, 3 sigma:  T <= 2.582 ms
+Delta_max = 1 um, sigma = 0.1 N, 5 sigma:  T <= 2.000 ms
+Delta_max = 1 um, sigma = 0.1 N, 9 sigma:  T <= 1.491 ms
+P(|d| < 3 sigma) = 99.7300204 %
+P(|d| < 5 sigma) = 99.9999427 %
+P(|d| < 9 sigma) = 100.0000000 %
+\end{verbatim}
+}
+
+\textbf{Tempo di salita e banda} (\texttt{tempo\_salita.py}).
+\lstinputlisting[language=Python]{tempo_salita.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+primo ordine 1/(s+1)      : T_R = 2.197, w_B = 1.000, B*T_R = 0.350
+secondo ordine zeta=0.7   : T_R = 2.126, w_B = 1.010, B*T_R = 0.342
+secondo ordine zeta=0.5   : T_R = 1.638, w_B = 1.272, B*T_R = 0.332
+T_R = 4 T  ->  w_B = 0.4/(4) * Ws = Ws/10
+T_R = 10 T  ->  w_B = 0.4/(10) * Ws = Ws/25
+BW = 100.0 Hz: regola del 100 -> Fs >= 10000 Hz, T <= 0.10 ms
+            regola transitorio -> Fs >= 1000..2500 Hz
+\end{verbatim}
+}
+
+\textbf{Risposta in frequenza discreta} (\texttt{risposta\_freq\_discreta.py}).
+\lstinputlisting[language=Python]{risposta_freq_discreta.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+theta = 0.5: N = 0.9034, phi = -43.25 gradi
+errore |y - N cos(theta k + phi)| per k = 0, 5, 10, 20, 40:
+    [0.65801363, 0.00443366, 2.987e-05, 0.0, 0.0]
+
+confronto con il continuo G(s) = 10/(s+10) (w = theta/T):
+  theta  |G(jw)|  |Gd|   fase G   fase Gd   fase G - wT/2
+   0.1   0.995   0.995    -5.71     -9.05     -8.58
+   0.5   0.894   0.903   -26.57    -43.25    -40.89
+   1.0   0.707   0.736   -45.00    -78.42    -73.65
+   2.0   0.447   0.526   -63.43   -130.77   -120.73
+   3.0   0.316   0.463   -71.57   -174.07   -157.51
+\end{verbatim}
+}
+Le figure si generano con \texttt{python3 figs10.py it en}.
+\end{supporto}
+
+\end{document}

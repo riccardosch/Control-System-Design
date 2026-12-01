@@ -1,0 +1,898 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,decorations.pathreplacing,calc}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\DeclareMathOperator{\rank}{rank}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 8 --- Stima del ritardo, analisi modale,\\
+poli complessi sul piano $z$ e aliasing}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{21 ottobre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts$ & periodo di campionamento; $k$ indice del campione \\
+$\Omega_s=2\pi/\Ts$ & frequenza (angolare) di campionamento, in rad/s \\
+$\Omega_N=\Omega_s/2=\pi/\Ts$ & frequenza di Nyquist \\
+$\omega$ & frequenza di un modo (di un polo $\pm\jj\omega$ o $\sigma\pm\jj\omega$) \\
+$\theta=\omega\Ts$ & angolo di cui ruota un modo discreto a ogni campione \\
+$\rho=\e^{\sigma\Ts}$ & modulo di un polo discreto \\
+$p_i$, $p_{di}=\e^{p_i\Ts}$ & poli continui e corrispondenti poli discreti \\
+$\mu_i$ & molteplicità del polo $p_i$ \\
+$R_{ij}$, $k_{ij}$, $\alpha_{ij}$ & coefficienti (fratti semplici, modi nel tempo, trasformata $\Zt$) \\
+$A,B,C,D$; $\Phi$, $\Gamma$ & modello continuo e discreto (il prof: $F,G,H,J$) \\
+$\Delta$ & ritardo di calcolo (Lezione 7) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Il prof indica le frequenze di campionamento e di Nyquist con
+la omega maiuscola, $\Omega_s$ e $\Omega_N$; nella trascrizione si sente ``omega n''. Uso
+$\Omega_s$, $\Omega_N$ come il prof e $\omega$ minuscola per la frequenza di un singolo modo (nel
+documento di ripasso avevo scritto $\omega_s$ e $\omega_N$: è la stessa cosa). Per le variabili di stato
+resto su $A,B,C,D$ come nelle Lezioni 6 e 7 ($F\leftrightarrow A$, $G\leftrightarrow B$,
+$H\leftrightarrow C$, $J\leftrightarrow D$).
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Capire come si può stimare il ritardo di calcolo dalla fase della risposta in frequenza.
+  \item Rifare con le variabili di stato l'equivalente discreto di $10/(s+10)$ (compito della
+        Lezione 6) e conoscere il nuovo compito con il ritardo.
+  \item Collegare i modi del sistema discreto a quelli del continuo: i poli vanno in $\e^{p_i\Ts}$
+        \emph{con la stessa molteplicità}.
+  \item Vedere un coseno come somma di due vettori che ruotano in versi opposti, e capire che cosa
+        succede quando lo si campiona: i poli immaginari finiscono sul cerchio unitario.
+  \item Capire l'aliasing: due modi continui diversi possono dare la stessa sequenza di campioni.
+  \item Sapere dove finiscono, in generale, i poli $\sigma\pm\jj\omega$ e le regioni del piano $s$.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi. I prerequisiti (numeri complessi,
+formula di Eulero, coseno come somma di esponenziali, fratti semplici con poli multipli e complessi,
+trasformate di $t^\beta\e^{at}$ e di $k\,p^k$, mappa $z=\e^{s\Ts}$, aliasing, raggiungibilità e
+osservabilità) sono spiegati da zero nel documento \emph{Ripasso dei prerequisiti per la Lezione 7},
+Sezioni 1--10.
+
+Finora si è imparato a \emph{calcolare} l'equivalente discreto $P_d(z)$. In questa lezione il prof
+cambia domanda: \emph{che cosa succede ai modi}, cioè ai segnali elementari che compongono le
+risposte, quando si campiona? La risposta ha tre parti.
+\begin{enumerate}
+  \item Ogni modo continuo ha un corrispondente discreto, e il polo si sposta in $\e^{p\Ts}$ con la
+        stessa molteplicità: questo vale sempre.
+  \item Un polo complesso diventa un vettore che ruota a scatti: la parte reale del polo decide la
+        lunghezza, la parte immaginaria l'angolo.
+  \item Siccome l'angolo si misura ``a meno di un giro'', frequenze diverse possono finire nello
+        stesso punto: è l'aliasing, e il sistema discreto ``bara''.
+\end{enumerate}
+Il prof dice che questa visione servirà più avanti in due punti: per tracciare la risposta in
+frequenza dalla posizione di poli e zeri, e nell'identificazione (algoritmi di ottimizzazione).
+\end{supporto}
+
+% =====================================================================
+\section{Conclusione sul ritardo di calcolo}
+\label{sec:ritardo}
+
+\subsection{Il processo virtuale}
+
+Il prof riprende la Lezione 7 (Figura~\ref{fig:pstar}). I ritardi sono distribuiti nei blocchi
+(A/D, CPU, D/A), ma si possono raccogliere in un unico ritardo e assegnarlo a un processo virtuale,
+la serie del ritardo collettivo e del processo originale:
+\[
+  P^*(s)=\e^{-s\Delta}P(s),\qquad \Delta=T_{ADC}+T_{CPU}+T_{DAC}.
+\]
+Il computer, con tempi di conversione e di calcolo nulli, controlla questo processo virtuale.
+``In this form it makes my life easier'': spostare i tempi dentro il calcolo a tempo discreto non è
+facile, spostarli sul processo sì.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (cpu) at (0,0) {CPU\\ \scriptsize $T_{CPU}=0$};
+\node[block] (da) at (2.5,0) {D/A\\ \scriptsize $T_{DAC}=0$};
+\node[block] (del) at (4.9,0) {$\e^{-s\Delta}$};
+\node[block] (P) at (7.0,0) {$P(s)$};
+\node[block] (ad) at (2.5,-1.5) {A/D\\ \scriptsize $T_{ADC}=0$};
+\draw[sig] (cpu) -- (da); \draw[sig] (da) -- (del); \draw[sig] (del) -- (P);
+\draw (P) -- (8.3,0); \draw (8.3,0) -- (8.3,-1.5); \draw[sig] (8.3,-1.5) -- (ad);
+\draw[sig] (ad) -| (cpu);
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}, red, thick] (4.2,-0.55) -- (7.7,-0.55);
+\node[red] at (6.0,-1.0) {$P^*(s)=\e^{-s\Delta}P(s)$};
+\end{tikzpicture}
+\caption{Convertitori e CPU istantanei, con il ritardo collettivo attaccato al processo: il processo
+virtuale $P^*(s)$.}
+\label{fig:pstar}
+\end{figure}
+
+\subsection{Come stimare il ritardo}
+
+\begin{oprof}
+Non smonteremo il sistema per misurare il ritardo. Con il vecchio apparato sperimentale era
+possibile: si misuravano i segnali in uscita dalla scheda, e il ritardo era dell'ordine dei
+microsecondi. Ora tutto passa attraverso la connessione USB, e non si sa quando il segnale esce dal
+computer, arriva al convertitore e torna indietro: ``it's a nightmare''. Si assume che tutto avvenga
+in tempi molto brevi.
+\end{oprof}
+
+Per chi è interessato, il ritardo si può stimare osservando la risposta in frequenza. Il ritardo puro
+$\e^{-s\Delta}$, per $s=\jj\omega$, vale $\e^{-\jj\omega\Delta}$:
+\[
+  \left|\e^{-\jj\omega\Delta}\right|=1,\qquad \angle\e^{-\jj\omega\Delta}=-\omega\Delta.
+\]
+\begin{itemize}
+  \item il \emph{modulo} non cambia: il ritardo ha guadagno unitario a tutte le frequenze;
+  \item la \emph{fase} scende linearmente con la frequenza.
+\end{itemize}
+Se si conosce l'andamento della fase del sistema senza ritardo, a una frequenza scelta si misura la
+rotazione di fase in eccesso $\Delta\varphi$ e si ricava il ritardo (Figura~\ref{fig:bode}):
+\[
+  \Delta=\frac{-\Delta\varphi}{\omega}.
+\]
+Il prof lo annuncia soltanto: ``we will get deeper''.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/bode_ritardo.pdf}
+\caption{Lo stesso sistema senza ritardo (nero) e con ritardo $\Delta=5$~ms (rosso, croci): modulo
+identico, fase con un eccesso $\Delta\varphi=-\omega\Delta$ che cresce con la frequenza. (Esempio
+numerico di supporto; il prof lo disegna in modo qualitativo.)}
+\label{fig:bode}
+\end{figure}
+
+\begin{labesame}
+È il modo in cui in laboratorio si potrà stimare il ritardo di calcolo del kit, che non si misura
+direttamente: si confronta la fase misurata con quella del modello senza ritardo. Una rotazione di
+fase in eccesso che cresce linearmente con $\omega$ è la ``firma'' di un ritardo.
+\end{labesame}
+
+\begin{oprof}
+Il prof ricorda anche che la tenuta di ordine zero, in prima approssimazione, introduce un ritardo
+(negli appunti scrive ``$H_0$'' accanto a $|\e^{-s\Delta}|=1$). Uno studente gli fa notare una possibile
+confusione tra il ritardo della tenuta e quello di calcolo, e il prof precisa che qui si parla del
+ritardo di calcolo $\Delta$.
+\end{oprof}
+
+\begin{supporto}
+La tenuta si comporta come un ritardo di mezzo periodo: $H_0(\jj\omega)=\Ts\,\e^{-\jj\omega\Ts/2}\,\frac{\sin(\omega\Ts/2)}{\omega\Ts/2}$
+(dimostrazione nel ripasso, Sezione 10). Quindi nella fase misurata compaiono entrambi i contributi:
+$\Ts/2$ dalla tenuta e $\Delta$ dal calcolo.
+\end{supporto}
+
+% =====================================================================
+\section{Il compito della Lezione 6, corretto}
+\label{sec:compito}
+
+Il prof chiede se qualcuno vuole andare alla lavagna (``you want to come? No. Better.'') e lo svolge
+lui. Il compito era: ottenere con le variabili di stato l'equivalente discreto di
+\[
+  P(s)=\frac{10}{s+10},
+\]
+già trovato nella Lezione 6 con $P_d(z)=(1-z^{-1})\Zt[P(s)/s]$.
+
+\paragraph{La forma canonica, in generale.} Negli appunti il prof la riscrive per
+\[
+  P(s)=\frac{b_ms^m+\dots+b_0}{s^n+a_{n-1}s^{n-1}+\dots+a_0}:
+\]
+$A$ con $1$ sulla sopradiagonale e
+$-a_0,\dots,-a_{n-1}$ nell'ultima riga, $B=[0\;\cdots\;0\;1]^T$, $C=[b_0\;\cdots\;b_{n-1}]$, $D=[b_m]$.
+Se $m<n$ si ha $b_n=0$ (nessun termine diretto), quindi $D=0$.
+
+\begin{supporto}
+La forma con $D=[b_m]$ e $C=[b_0\;\cdots\;b_{n-1}]$ è esatta solo se $m<n$ (allora $D=0$). Se $m=n$
+bisogna prima dividere: $P(s)=b_n+\frac{\tilde N(s)}{D(s)}$, con $D=b_n$ e $C$ fatta con i
+coefficienti di $\tilde N$ (Lezione 6, Sezione 4.9). Il prof considera solo il caso $m<n$, che è quello
+dell'esercizio.
+\end{supporto}
+
+\paragraph{I passaggi.} Qui $m=0$, $n=1$: $P(s)=\frac{b_0}{s+a_0}$ con $b_0=10$, $a_0=10$. Quindi
+\[
+  A=[-10],\quad B=[1],\quad C=[10],\qquad
+  \Sigma_c:\begin{cases}\dot x(t)=-10\,x(t)+u(t)\\ y(t)=10\,x(t)\end{cases}
+\]
+Campionando ($t=k\Ts$): $x_d(k+1)=\Phi x_d(k)+\Gamma u_d(k)$, $y_d(k)=Cx_d(k)$, con
+\[
+  \Phi=\e^{A\Ts}=\e^{-10\Ts},\qquad
+  \Gamma=\int_0^{\Ts}\e^{-10\sigma}d\sigma\cdot1=\frac{1}{10}\left(1-\e^{-10\Ts}\right).
+\]
+Il polo discreto è $p_d=\e^{p_c\Ts}=\e^{-10\Ts}$. La funzione di trasferimento:
+\[
+  P_d(z)=C(zI-\Phi)^{-1}\Gamma=10\left(z-\e^{-10\Ts}\right)^{-1}\frac{1}{10}\left(1-\e^{-10\Ts}\right)
+  =\frac{1-\e^{-10\Ts}}{z-\e^{-10\Ts}}=\frac{z^{-1}\left(1-\e^{-10\Ts}\right)}{1-z^{-1}\e^{-10\Ts}}.
+\]
+È lo stesso risultato della Lezione 6: due strade diverse, lo stesso $P_d(z)$.
+
+\begin{notafonti}
+Negli appunti (pag.~2) c'è ``$\Phi=\e^{-F\Ts}$'' e, nel calcolo di $\Gamma$, ``$[1-\e^{+F\Ts}]$'': sono
+sviste di segno, perché con $F=-10$ le formule corrette $\Phi=\e^{F\Ts}$ e
+$\Gamma=\frac{1}{-F}(1-\e^{F\Ts})$ danno proprio i valori che il prof scrive subito dopo,
+$\e^{-10\Ts}$ e $\frac{1}{10}(1-\e^{-10\Ts})$.
+\end{notafonti}
+
+\subsection{Il nuovo compito}
+
+\begin{esempio}[Compito per casa]
+Con $\Ts=0{,}1$~s e un ritardo $\Delta$, trovare $P_{dd}(z)$, l'equivalente discreto di
+$\e^{-s\Delta}P(s)$ con $P(s)=\frac{10}{s+10}$. Sarà un sistema $2\times2$ (stato aumentato della
+Lezione 7).
+\end{esempio}
+
+\begin{oprof}
+``It's an exercise that you will do once in your life'': non ci sarà un'altra occasione nel corso per
+usare questo trucco. Il prof non controlla i compiti, ma suggerisce che è meglio farlo.
+\end{oprof}
+
+\begin{notafonti}
+Il valore del ritardo è diverso nelle due fonti: negli appunti del prof è $\Delta=0{,}065$~s, nella
+trascrizione si sente ``0.067''. Seguo gli appunti del prof, che hanno la priorità. La soluzione
+nell'Appendice~\ref{app:compito} è calcolata per entrambi i valori.
+\end{notafonti}
+
+% =====================================================================
+\section{Analisi modale}
+\label{sec:modale}
+
+``Let's start a new topic, which is the modal analysis.''
+
+\subsection{Lo scopo}
+
+Si vogliono trovare i \emph{modi} del sistema discreto equivalente, i segnali elementari di cui sono
+fatte le sue risposte, e collegarli ai modi del sistema continuo originale. Lo schema è quello solito
+(Figura~\ref{fig:catena}): $u_d(k)$, tenuta, $G(s)$, campionatore, $y_d(k)$, con
+\[
+  G_d(z)=\frac{Y_d(z)}{U_d(z)}=\left(1-z^{-1}\right)\Zt\!\left[\frac{G(s)}{s}\right].
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$u_d(k)$};
+\node[block] (H) at (0.9,0) {$H_0$}; \node[block] (G) at (3.2,0) {$G(s)$};
+\draw[sig] (0,0) -- (H); \draw[sig] (H) -- node[above] {$u_H(t)$} (G);
+\draw (G) -- node[above] {$y(t)$} (4.8,0); \campionatore{4.8}{0}{$\Ts$}
+\draw[sig] (5.5,0) -- (6.3,0) node[right] {$y_d(k)$};
+\end{tikzpicture}
+\caption{La catena di cui si studiano i modi.}
+\label{fig:catena}
+\end{figure}
+
+\subsection{Primo caso: poli distinti}
+
+Prima ipotesi (quella della Lezione 6): $G(s)$ ha $n$ poli distinti. Con il polo $p_0=0$ aggiunto dal
+gradino:
+\[
+  \frac{G(s)}{s}=\sum_{i=0}^{n}\frac{R_i}{s-p_i}
+  \;\overset{\Lap^{-1}}{\longrightarrow}\;
+  R_0\,\delta_{-1}(t)+\sum_{i=1}^{n}R_i\,\e^{p_it}.
+\]
+Campionando ($t=k\Ts$) e trasformando:
+\[
+  R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,\e^{p_ik\Ts}
+  \;\overset{\Zt}{\longrightarrow}\;
+  \frac{R_0}{1-z^{-1}}+\sum_{i=1}^{n}\frac{R_i}{1-p_{di}z^{-1}},\qquad p_{di}=\e^{p_i\Ts}.
+\]
+
+\begin{notafonti}
+Negli appunti (pag.~3) il termine del gradino è scritto ``$R_0\,\delta(k)$'' e la sua trasformata
+``$\frac{R_0}{z-1}$''. Il campionamento di $\delta_{-1}(t)$ è il gradino discreto $\delta_{-1}(k)$ (non
+l'impulso $\delta(k)$), e la sua trasformata è $\frac{1}{1-z^{-1}}=\frac{z}{z-1}$: ho corretto entrambe
+le sviste, come nella trascrizione (``Z over Z minus one'').
+\end{notafonti}
+
+\subsection{Poli con molteplicità maggiore di 1}
+
+``What happens if the multiplicity of $p_i$ is higher than 1?'' Si usano ancora i fratti semplici,
+con $\mu_i$ termini per un polo di molteplicità $\mu_i$ (ripasso, Sezione 4):
+\[
+  G(s)=\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\frac{R_{ij}}{(s-p_i)^j},\qquad p_i\in\mathbb{C}.
+\]
+I poli possono essere complessi; se c'è $p_i$ complesso c'è anche il suo coniugato.
+
+Per $G(s)/s$ si aggiunge il polo in $0$. Il prof assume $\mu_0=1$: si aggiunge un solo polo in zero
+(se $G(s)$ avesse già un integratore, il polo in zero sarebbe multiplo; ``we keep things simple''). Si
+divide in due parti, il gradino e il resto:
+\[
+  \frac{G(s)}{s}=\frac{R_{01}}{s}+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\frac{R'_{ij}}{(s-p_i)^j}.
+\]
+(I coefficienti $R'_{ij}$ sono quelli della scomposizione di $G(s)/s$, diversi da quelli di $G(s)$.)
+
+\paragraph{L'antitrasformata.} Serve la trasformata di Laplace di un esponenziale moltiplicato per una
+potenza di $t$ (dimostrazione nel ripasso, Sezione 5):
+\[
+  \Lap\left[t^\beta\e^{at}\right]=\frac{\beta!}{(s-a)^{\beta+1}},\quad\beta\in\mathbb{N},
+  \qquad\text{in particolare}\quad\Lap\left[\e^{at}\right]=\frac{1}{s-a}.
+\]
+Un termine $\frac{R'_{ij}}{(s-p_i)^j}$ dà quindi un modo $k_{ij}\,t^{j-1}\e^{p_it}$, dove
+$k_{ij}=\frac{R'_{ij}}{(j-1)!}$: ``it won't be the same $R$, because of the factorial, but it is a real or
+complex quantity''. Quindi
+\[
+  y_1(t)=R_{01}\,\delta_{-1}(t)+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}k_{ij}\,t^{j-1}\e^{p_it}:
+\]
+un polinomio in $t$ moltiplicato per un esponenziale, il tipico modo di un polo multiplo.
+
+\paragraph{Il campionamento.} Con $t=k\Ts$:
+\[
+  y_{1d}(k)=R_{01}\,\delta_{-1}(k)+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}k_{ij}(k\Ts)^{j-1}\e^{p_ik\Ts}
+  =R_{01}\,\delta_{-1}(k)+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\underbrace{\left(k_{ij}\Ts^{j-1}\right)}_{\text{costante}}k^{j-1}\,p_{di}^{\,k},
+\]
+con $p_{di}=\e^{p_i\Ts}$. ``The magic'': il fattore $\Ts^{j-1}$ è una costante, e resta
+$k^{j-1}p_{di}^{\,k}$, una potenza di $k$ per la potenza $k$-esima del polo discreto.
+
+\paragraph{La trasformata $\Zt$.} Il prof chiede di fidarsi (``I ask you to trust me''):
+\[
+  Y_{1d}(z)=R_{01}\frac{1}{1-z^{-1}}+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\frac{\alpha_{ij}}{\left(1-p_{di}z^{-1}\right)^j}.
+\]
+
+\begin{supporto}
+Il caso $j=2$ si dimostra in due righe (ripasso, Sezione 6): con $x=p_dz^{-1}$,
+$\sum_kk\,x^k=x\frac{d}{dx}\frac{1}{1-x}=\frac{x}{(1-x)^2}$, quindi
+$\Zt[k\,p_d^{\,k}]=\frac{p_dz^{-1}}{(1-p_dz^{-1})^2}$: un polo doppio in $p_d$. Il prof aggiunge che, per chi
+non ha basi sulla trasformata $\Zt$, il comportamento è ``molto simile'' a quello della trasformata di
+Laplace: una potenza di $t$ (o di $k$) davanti al modo corrisponde a un polo multiplo.
+\end{supporto}
+
+\begin{teorema}[Modi dell'equivalente discreto]
+I poli di $G_d(z)$ sono in $p_{di}=\e^{p_i\Ts}$ e hanno \emph{la stessa molteplicità} che nel tempo
+continuo.
+\end{teorema}
+
+\begin{oprof}
+Un modo esponenziale moltiplicato per un polinomio, che cresce come una potenza del tempo, si conosce
+già dal corso di teoria dei sistemi: è legato ad autovalori multipli della matrice di stato. Per i
+segnali ``strani'' ci sono le tavole e MATLAB: nel corso si usano segnali semplici, senza calcoli
+manuali complicati di trasformate e antitrasformate.
+\end{oprof}
+
+\subsection{La tavola delle trasformate}
+
+Il prof incolla negli appunti una tavola (Tabella~\ref{tab:tavola}). Si vede, per esempio, che
+$t\,\e^{-at}$ (riga 10) ha un denominatore al quadrato, $t^2\e^{-at}$ (riga 12) al cubo: ``you go deeper
+and deeper''. Il prof commenta che con molteplicità tre ``you're very lucky'': un sistema con tre poli
+nella stessa posizione è molto insolito, ``theoretical''.
+
+\begin{table}[htbp]
+\centering
+\small
+\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}rcccc@{}}
+\toprule
+ & $X(s)$ & $x(t)$ & $x(k\Ts)$ o $x(k)$ & $X(z)$ \\
+\midrule
+1 & -- & -- & $\delta_0(k)$ (Kronecker) & $1$ \\
+2 & -- & -- & $\delta_0(n-k)$ & $z^{-k}$ \\
+3 & $\frac1s$ & $1(t)$ & $1(k)$ & $\frac{1}{1-z^{-1}}$ \\
+4 & $\frac{1}{s+a}$ & $\e^{-at}$ & $\e^{-ak\Ts}$ & $\frac{1}{1-\e^{-a\Ts}z^{-1}}$ \\
+5 & $\frac{1}{s^2}$ & $t$ & $k\Ts$ & $\frac{\Ts z^{-1}}{(1-z^{-1})^2}$ \\
+6 & $\frac{2}{s^3}$ & $t^2$ & $(k\Ts)^2$ & $\frac{\Ts^2z^{-1}(1+z^{-1})}{(1-z^{-1})^3}$ \\
+7 & $\frac{6}{s^4}$ & $t^3$ & $(k\Ts)^3$ & $\frac{\Ts^3z^{-1}(1+4z^{-1}+z^{-2})}{(1-z^{-1})^4}$ \\
+8 & $\frac{a}{s(s+a)}$ & $1-\e^{-at}$ & $1-\e^{-ak\Ts}$ & $\frac{(1-\e^{-a\Ts})z^{-1}}{(1-z^{-1})(1-\e^{-a\Ts}z^{-1})}$ \\
+9 & $\frac{b-a}{(s+a)(s+b)}$ & $\e^{-at}-\e^{-bt}$ & $\e^{-ak\Ts}-\e^{-bk\Ts}$ & $\frac{(\e^{-a\Ts}-\e^{-b\Ts})z^{-1}}{(1-\e^{-a\Ts}z^{-1})(1-\e^{-b\Ts}z^{-1})}$ \\
+10 & $\frac{1}{(s+a)^2}$ & $t\e^{-at}$ & $k\Ts\,\e^{-ak\Ts}$ & $\frac{\Ts\e^{-a\Ts}z^{-1}}{(1-\e^{-a\Ts}z^{-1})^2}$ \\
+11 & $\frac{s}{(s+a)^2}$ & $(1-at)\e^{-at}$ & $(1-ak\Ts)\e^{-ak\Ts}$ & $\frac{1-(1+a\Ts)\e^{-a\Ts}z^{-1}}{(1-\e^{-a\Ts}z^{-1})^2}$ \\
+12 & $\frac{2}{(s+a)^3}$ & $t^2\e^{-at}$ & $(k\Ts)^2\e^{-ak\Ts}$ & $\frac{\Ts^2\e^{-a\Ts}(1+\e^{-a\Ts}z^{-1})z^{-1}}{(1-\e^{-a\Ts}z^{-1})^3}$ \\
+13 & $\frac{a^2}{s^2(s+a)}$ & $at-1+\e^{-at}$ & $ak\Ts-1+\e^{-ak\Ts}$ & $\frac{[(a\Ts-1+\e^{-a\Ts})+(1-\e^{-a\Ts}-a\Ts\e^{-a\Ts})z^{-1}]z^{-1}}{(1-z^{-1})^2(1-\e^{-a\Ts}z^{-1})}$ \\
+\bottomrule
+\end{tabular}
+\caption{Tavola delle trasformate di Laplace e $\Zt$ incollata dal prof negli appunti (prime 13 righe).}
+\label{tab:tavola}
+\end{table}
+
+\begin{labesame}
+Ricordare l'avvertimento della Lezione 6: la colonna $X(z)$ è la trasformata dei \emph{campioni} di
+$x(t)$, non l'equivalente con tenuta di $X(s)$. Per l'equivalente con tenuta di $G(s)$ si cerca la riga
+di $G(s)/s$ e si moltiplica per $(1-z^{-1})$. Esempio: per $G(s)=\frac{a}{s+a}$, la riga 8
+($\frac{a}{s(s+a)}$) moltiplicata per $(1-z^{-1})$ dà $\frac{(1-\e^{-a\Ts})z^{-1}}{1-\e^{-a\Ts}z^{-1}}$, il
+risultato della Lezione 6.
+\end{labesame}
+
+% =====================================================================
+\section{Poli complessi e cerchio unitario}
+\label{sec:complessi}
+
+\begin{oprof}
+Bisogna saper ``mappare con la mente'' dove finiscono i poli del semipiano sinistro nel piano $z$. Il
+prof anticipa che, con un trucco che insegnerà più avanti, dalla posizione di poli e zeri nel piano
+$z$ si potrà tracciare la risposta in frequenza; e che si capiranno i limiti di questo approccio.
+\end{oprof}
+
+\subsection{Il coseno come somma di due esponenziali complessi}
+
+Un modo tipico di una $G(s)$ è il coseno:
+\[
+  \cos(\omega t)\;\overset{\Lap}{\longrightarrow}\;\frac{s}{s^2+\omega^2},\qquad\text{poli in }\pm\jj\omega.
+\]
+Fratti semplici:
+\[
+  \frac{s}{s^2+\omega^2}=\frac{A}{s-\jj\omega}+\frac{B}{s+\jj\omega}=\frac{A(s+\jj\omega)+B(s-\jj\omega)}{s^2+\omega^2}.
+\]
+Uguagliando i coefficienti delle potenze di $s$:
+\[
+  \begin{cases}A+B=1&(s^1)\\ A-B=0&(s^0)\end{cases}\quad\Rightarrow\quad A=B=\tfrac12.
+\]
+(Per la riga $s^0$ il coefficiente è $\jj\omega(A-B)$, che si annulla se e solo se $A=B$.) Quindi,
+ricordando $\frac{1}{s-a}\overset{\Lap^{-1}}{\to}\e^{at}$:
+\[
+  \frac{s}{s^2+\omega^2}=\frac12\frac{1}{s-\jj\omega}+\frac12\frac{1}{s+\jj\omega}
+  \;\overset{\Lap^{-1}}{\longrightarrow}\;
+  \underbrace{\cos\omega t}_{\in\mathbb{R}}=\underbrace{\tfrac12\e^{\jj\omega t}}_{\in\mathbb{C}}+\underbrace{\tfrac12\e^{-\jj\omega t}}_{\in\mathbb{C}}.
+\]
+Un segnale reale è la somma di due segnali complessi.
+
+\subsection{La rappresentazione polare}
+
+Un numero complesso $s$ si scrive in forma polare con il suo modulo $\rho$ e l'angolo $\theta$ rispetto
+all'asse reale (formula di Eulero, ripasso Sezione 1):
+\[
+  s=\rho\,\e^{\jj\theta}=\rho\left(\cos\theta+\jj\sin\theta\right).
+\]
+$\rho\cos\theta$ è la parte reale, $\rho\sin\theta$ la parte immaginaria.
+
+\subsection{Due vettori che ruotano}
+
+$\frac12\e^{\jj\theta}$ è un vettore di lunghezza $\frac12$ all'angolo $\theta$; $\frac12\e^{-\jj\theta}$ è lo stesso
+vettore all'angolo $-\theta$. Sommandoli, le parti immaginarie si cancellano e resta un numero reale
+(Figura~\ref{fig:fasori}, a sinistra). Con $\theta=\omega t$ l'angolo cresce nel tempo con pendenza $\omega$:
+\[
+  \tfrac12\e^{\jj\omega t}+\tfrac12\e^{-\jj\omega t}:
+\]
+il primo vettore ruota in senso antiorario (counterclockwise, CCW), il secondo in senso orario (CW).
+Il prof fa delle ``istantanee'': per $\theta=0$ i due vettori sono sovrapposti sull'asse reale (somma
+$1$); per $\theta=\pi/4$ la somma vale $\frac{1}{\sqrt2}$; per $\theta=\pi/2$ i vettori puntano in su e in giù
+(somma $0$); poi $-\frac{1}{\sqrt2}$ e $-1$. I punti così ottenuti sono campioni del coseno
+(Figura~\ref{fig:fasori}, a destra).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/vettori_coseno.pdf}
+\caption{A sinistra: $\frac12\e^{\jj\theta}$ (rosso, antiorario) e $\frac12\e^{-\jj\theta}$ (blu, orario); la somma
+(verde) è reale. Al centro: le istantanee per $\theta=0,\frac\pi4,\frac\pi2,\frac{3\pi}4,\pi$ (un colore per istante;
+tratteggiato il vettore che ruota in senso orario). A destra: il valore della somma negli stessi istanti
+(cerchi dello stesso colore) sulla curva del coseno.}
+\label{fig:fasori}
+\end{figure}
+
+\subsection{Campionare un esponenziale complesso}
+
+Il campionamento è un'operazione lineare: si possono campionare separatamente i due esponenziali
+complessi e poi sommarli. Campionando $\e^{\jj\omega t}$ con $t=k\Ts$:
+\[
+  \e^{\jj\omega t}\;\overset{t=k\Ts}{\longrightarrow}\;\e^{\jj\omega k\Ts}=\e^{\jj k\theta}=p_d^{\,k},\qquad
+  p_d=\e^{\jj\omega\Ts},\quad\theta=\omega\Ts,\quad|p_d|=1.
+\]
+$\omega\Ts$ è un angolo fisso $\theta$. La sequenza $p_d^{\,k}$ è un vettore di lunghezza $1$ che avanza
+\emph{a scatti}: per $k=0$ sull'asse reale, per $k=1$ all'angolo $\theta$, per $k=2$ a $2\theta$, per $k=3$ a
+$3\theta$, sempre in senso antiorario (Figura~\ref{fig:poloimm}, a sinistra). Nel continuo il vettore ruota
+con continuità; nel discreto si vedono solo le sue posizioni negli istanti di campionamento.
+
+La trasformata:
+\[
+  \Zt\left[p_d^{\,k}\right]=\frac{1}{1-p_dz^{-1}}\quad\Rightarrow\quad\text{polo in }p_d=\e^{+\jj\omega\Ts}.
+\]
+Un sistema discreto con un polo in $p_d$ genera la stessa sequenza.
+
+\begin{teorema}
+Un polo continuo sull'asse immaginario, $\jj\omega$, si mappa in un polo discreto sul cerchio unitario,
+$\e^{\jj\omega\Ts}$ (Figura~\ref{fig:poloimm}).
+\end{teorema}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/esponenziale_campionato.pdf}
+\caption{A sinistra: la sequenza $p_d^{\,k}=\e^{\jj k\theta}$ per $k=0,1,2,3$, un vettore che avanza a scatti di
+$\theta$. Al centro e a destra: il polo $\jj\omega$ nel piano $s$ finisce in $\e^{\jj\omega\Ts}$, sul cerchio unitario.}
+\label{fig:poloimm}
+\end{figure}
+
+\subsection{L'esempio del prof: \texorpdfstring{$\Omega_N/4$}{OmegaN/4}}
+
+Si eccita con un impulso il sistema
+\[
+  G(s)=\frac{s}{s^2+\left(\frac{\Omega_N}{4}\right)^2},\qquad\text{poli in }\pm\jj\frac{\Omega_N}{4},
+\]
+la cui risposta è $y(t)=\cos\left(\frac{\Omega_N}{4}t\right)$, e la si campiona.
+\begin{itemize}
+  \item $\Omega_s=\frac{2\pi}{\Ts}$ è la frequenza di campionamento; $\Omega_N=\frac{\Omega_s}{2}=\frac{\pi}{\Ts}$ è la
+        frequenza di Nyquist.
+  \item Quindi $\frac{\Omega_N}{4}=\frac{\Omega_s}{8}$: il periodo di campionamento è 8 volte più piccolo del periodo
+        del segnale (``$\Ts$ is 8 times faster than the period of the signal''). In un periodo del coseno si
+        raccolgono 8 campioni; il nono è l'inizio del periodo successivo (Figura~\ref{fig:coseno8}).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_it/coseno_8.pdf}
+\caption{$\cos(\frac{\Omega_N}{4}t)$ (tratteggiato) e i suoi campioni (cerchi rossi), con $\Ts=1$: 8 campioni per periodo.}
+\label{fig:coseno8}
+\end{figure}
+
+\paragraph{La mappa dei poli.} Campionando i due modi complessi:
+\[
+  \e^{\pm\jj\frac{\Omega_N}{4}t}\;\overset{t=k\Ts}{\longrightarrow}\;
+  \e^{\pm\jj\frac{\Omega_N}{4}k\Ts}=\e^{\pm\jj\frac{\Omega_N}{4}k\frac{\pi}{\Omega_N}}=\e^{\pm\jj\frac{\pi}{4}k}=p_{di}^{\,k},
+  \qquad p_{di}=\e^{\pm\jj\pi/4},
+\]
+dove si è usato $\Ts=\pi/\Omega_N$. I poli $A=+\jj\frac{\Omega_N}{4}$ e $A^*$ finiscono sul cerchio unitario a
+$\pm45^\circ$ ($A_d$ e $A_d^*$). E il segnale:
+\[
+  \cos\left(\frac{\Omega_N}{4}t\right)=\frac12\e^{\jj\frac{\Omega_N}{4}t}+\frac12\e^{-\jj\frac{\Omega_N}{4}t}
+  \;\overset{t=k\Ts}{\longrightarrow}\;
+  \cos\left(\frac{\Omega_N}{4}k\Ts\right)=\frac12p_d^{\,k}+\frac12\left(p_d^*\right)^k.
+\]
+Sono due esponenziali, ma discreti. Per vedere l'evoluzione si disegnano i due vettori per
+$k=0,1,2,3,4$: partono entrambi da $1$ e avanzano di $\pm\frac\pi4$ a ogni passo; la somma, cioè il
+campione, vale $1,\frac{1}{\sqrt2},0,-\frac{1}{\sqrt2},-1$ (Figura~\ref{fig:nyq4}). ``You can see that it's clearly the
+sampling of the cosine.''
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/mappa_pi4.pdf}
+\caption{L'esempio con poli in $\pm\jj\Omega_N/4$ (a sinistra, con $\Ts=1$). Al centro: i vettori $\e^{+\jj\pi k/4}$
+(continui) ed $\e^{-\jj\pi k/4}$ (tratteggiati) per $k=0,\dots,4$, con colori diversi per ogni $k$; le croci blu
+sono i poli discreti. A destra: i campioni del coseno con gli stessi colori.}
+\label{fig:nyq4}
+\end{figure}
+
+\begin{oprof}
+``It's important that you visualize this'': questa immagine dei vettori che ruotano a scatti servirà
+quando si parlerà dell'algoritmo di ottimizzazione nella procedura di identificazione.
+\end{oprof}
+
+\subsection{Aumentando la frequenza, i poli ruotano}
+
+Si considerano due modi, con poli $\pm\jj\omega_1$ e $\pm\jj\omega_2$, e $\omega_2>\omega_1$. Gli angoli discreti sono
+$\theta_1=\omega_1\Ts<\theta_2=\omega_2\Ts$: i poli di $\omega_2$ sono più lontani dall'asse orizzontale
+(Figura~\ref{fig:ruotano}). Al crescere della frequenza i poli ruotano: quelli con parte immaginaria
+positiva, nella metà superiore del piano, in senso antiorario; i coniugati in senso orario.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/due_frequenze.pdf}
+\caption{Poli $\pm\jj\omega_1$ (croci rosse) e $\pm\jj\omega_2$ (quadrati blu) con $\omega_2>\omega_1$: nel piano $z$ gli angoli sono
+$\theta_1=\omega_1\Ts<\theta_2=\omega_2\Ts$.}
+\label{fig:ruotano}
+\end{figure}
+
+% =====================================================================
+\section{Aliasing}
+\label{sec:aliasing}
+
+``It's very tricky, but very easy.''
+
+\subsection{Due coppie di poli intorno alla frequenza di Nyquist}
+
+Si considera un sistema con due coppie di poli immaginari, ``intorno'' alla frequenza di Nyquist,
+alla stessa distanza $\Delta\omega=\frac{\Omega_N}{4}$ da $\Omega_N$ ma da parti opposte:
+\[
+  \pm\jj\omega_1=\pm\jj\tfrac34\Omega_N,\qquad\pm\jj\omega_2=\pm\jj\tfrac54\Omega_N.
+\]
+Un sistema così si ottiene, per esempio, con il parallelo di due oscillatori eccitati da un impulso,
+la cui uscita è la somma dei due coseni (Figura~\ref{fig:parallelo}):
+\[
+  G(s)=\frac{s}{s^2+\left(\frac34\Omega_N\right)^2}+\frac{s}{s^2+\left(\frac54\Omega_N\right)^2},\qquad
+  y(t)=\cos\left(\tfrac34\Omega_Nt\right)+\cos\left(\tfrac54\Omega_Nt\right).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$\delta(t)$};
+\coordinate (b) at (0.5,0); \fill (b) circle (1.2pt);
+\node[block] (g1) at (2.6,0.8) {$\dfrac{s}{s^2+\left(\frac34\Omega_N\right)^2}$};
+\node[block] (g2) at (2.6,-0.8) {$\dfrac{s}{s^2+\left(\frac54\Omega_N\right)^2}$};
+\node[sum] (s) at (4.9,0) {};
+\draw (0,0) -- (b); \draw[sig] (b) |- (g1); \draw[sig] (b) |- (g2);
+\draw[sig] (g1) -| (s); \draw[sig] (g2) -| (s);
+\draw (s) -- (5.6,0); \campionatore{5.6}{0}{$\Ts$}
+\draw[sig] (6.3,0) -- (7.1,0) node[right] {$y_d(k)$};
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}] (1.2,-1.5) -- (4.0,-1.5);
+\node at (2.6,-1.9) {$G(s)$};
+\end{tikzpicture}
+\caption{Il parallelo di due oscillatori, eccitato da un impulso.}
+\label{fig:parallelo}
+\end{figure}
+
+\subsection{La mappa}
+
+\begin{itemize}
+  \item $\pm\jj\frac34\Omega_N$: angolo $\theta_1=\frac34\Omega_N\Ts=\frac34\pi$. I poli vanno in $\e^{\pm\jj3\pi/4}$.
+  \item $\pm\jj\frac54\Omega_N$: angolo $\theta_2=\frac54\pi$. Ma $\frac54\pi$ e $-\frac34\pi$ sono lo stesso angolo (differiscono di
+        $2\pi$): il polo $+\jj\frac54\Omega_N$ finisce dove finisce il \emph{coniugato} di $+\jj\frac34\Omega_N$, e viceversa
+        (Figura~\ref{fig:aliasing}).
+\end{itemize}
+I due modi, diversi nel tempo continuo, producono la stessa sequenza di campioni: il modo più veloce
+``genera gli stessi campioni'' di quello più lento.
+
+\begin{definizione}[Aliasing]
+Due modi distinti nel tempo continuo producono la stessa sequenza di campioni.
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/aliasing_mappa.pdf}\\[2mm]
+\includegraphics[width=0.9\textwidth]{fig_it/aliasing_tempo.pdf}
+\caption{Sopra, a sinistra: i poli $\pm\jj\frac34\Omega_N$ (croci blu) e $\pm\jj\frac54\Omega_N$ (quadrati rossi),
+simmetrici rispetto a $\Omega_N$ (linee punteggiate). Sopra, a destra: nel piano $z$ finiscono negli stessi due
+punti (croci e quadrati sovrapposti). Sotto: i due coseni (blu continuo, rosso tratteggiato) hanno gli
+stessi campioni (cerchi neri).}
+\label{fig:aliasing}
+\end{figure}
+
+\subsection{La molteplicità fittizia}
+
+Se si calcola $G_d(z)$ di questo sistema, si trovano due poli coincidenti in ciascuna delle due
+posizioni:
+\[
+  G_d(z)=\frac{(\ast)}{\left(z-p_{d1}\right)^2\left(z-p_{d1}^*\right)^2}:
+\]
+un aumento \emph{fittizio} della molteplicità dovuto all'aliasing. Lo script dell'Appendice~\ref{app:python}
+lo verifica: la matrice $\Phi$ del campionato ha quattro autovalori, uguali a due a due in
+$\e^{\pm\jj3\pi/4}=-0{,}7071\pm\jj0{,}7071$.
+
+\begin{oprof}
+I poli ripetuti dovuti all'aliasing, anche nell'approccio con le variabili di stato, possono far
+perdere le proprietà di osservabilità e raggiungibilità che il sistema aveva nel tempo continuo. Se si
+campiona male un sistema che nel continuo è completamente osservabile e controllabile, e si incappa
+nel problema dell'aliasing, il rango della matrice di raggiungibilità e di quella di osservabilità
+del sistema discreto può diminuire: ``you lose some property''. ``We will see.''
+\end{oprof}
+
+\begin{supporto}
+Un esempio concreto (dal ripasso, Sezione 9): un oscillatore con poli $\pm\jj\omega$, campionato con
+$\Ts=\pi/\omega$ (cioè $\omega=\Omega_N$), ha $\Phi=-I$ e perde sia la raggiungibilità sia l'osservabilità:
+le matrici $[\Gamma\;\;\Phi\Gamma]$ e $[C;\,C\Phi]$ hanno rango $1$.
+\end{supporto}
+
+% =====================================================================
+\section{Poli complessi in generale e regioni del piano}
+\label{sec:generale}
+
+\subsection{Poli \texorpdfstring{$\sigma\pm\jj\omega$}{sigma +- j omega}}
+
+In generale i poli sono complessi coniugati con parte reale non nulla, $p_{1,2}=\sigma\pm\jj\omega$, e i modi
+sono $\e^{\sigma t}\e^{\pm\jj\omega t}$. Campionando:
+\[
+  \e^{\sigma k\Ts}\e^{\pm\jj\omega k\Ts}=\rho^k\e^{\pm\jj\theta k}=p_{d1,2}^{\,k},\qquad\rho=\e^{\sigma\Ts},\quad\theta=\omega\Ts.
+\]
+La funzione di trasferimento discreta ha quindi denominatore $(1-p_{d1}z^{-1})(1-p_{d2}z^{-1})$, con
+\[
+  p_{d1}=\rho\,\e^{\jj\theta},\qquad p_{d2}=\rho\,\e^{-\jj\theta}=p_{d1}^*.
+\]
+$\rho$ è la distanza dei poli discreti dall'origine, e viene dall'esponenziale della parte reale del polo
+continuo; $\theta$ è l'angolo.
+
+\begin{teorema}
+Se $\sigma<0$ allora $\rho=\e^{\sigma\Ts}<1$: i poli continui del semipiano sinistro finiscono \emph{dentro} il
+cerchio unitario, all'angolo $\pm\omega\Ts$ (Figura~\ref{fig:complessi}).
+\end{teorema}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/poli_generali.pdf}
+\caption{Poli $A=\sigma+\jj\omega$ e $A^*$ con $\sigma<0$ (a sinistra) e i corrispondenti poli discreti
+$A_d=\rho\,\e^{\jj\theta}$, $A_d^*$ (a destra), dentro il cerchio unitario.}
+\label{fig:complessi}
+\end{figure}
+
+\subsection{Le regioni (annuncio)}
+
+Il prof chiude annunciando la mappa delle regioni, ``we will finish next time''
+(Figura~\ref{fig:regioni}, ricostruita dal disegno a colori dell'ultima pagina degli appunti).
+\begin{itemize}
+  \item L'asse immaginario va sul cerchio unitario; i poli con parte reale negativa vanno dentro il
+        cerchio, quelli instabili fuori.
+  \item Non si può considerare ciò che sta sopra la frequenza di Nyquist, per il ripiegamento (folding)
+        dovuto all'aliasing: la mappa ha dei limiti, la striscia $-\Omega_N<\omega\le\Omega_N$.
+  \item Il semiasse reale negativo di $s$ va nel segmento $(0,1)$ del semiasse reale positivo di $z$; il
+        semiasse reale positivo di $s$ va oltre $1$.
+  \item Le semirette orizzontali a $\pm\jj\Omega_N$ vanno sul semiasse reale \emph{negativo} di $z$: dentro il
+        cerchio se $\sigma<0$, fuori se $\sigma>0$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/regioni.pdf}
+\caption{La striscia $|\omega|\le\Omega_N$ del piano $s$ e la sua immagine nel piano $z$ (con $\Ts=1$). La parte con
+$\sigma<0$ (azzurra) va dentro il cerchio, quella con $\sigma>0$ (arancione) fuori. Semiasse reale negativo
+(verde) $\to(0,1)$; positivo (rosa) $\to(1,\infty)$; semirette a $\pm\jj\Omega_N$ con $\sigma<0$ (viola) $\to(-1,0)$ e con
+$\sigma>0$ (azzurro intenso) $\to(-\infty,-1)$. Ricostruzione dal disegno del prof, che la completerà nella
+prossima lezione.}
+\label{fig:regioni}
+\end{figure}
+
+\begin{notafonti}
+Il disegno a colori del prof (pag.~9) non ha didascalie e la trascrizione lo commenta solo in parte.
+L'associazione dei colori è dedotta dalla mappa $z=\e^{s\Ts}$: per $\omega=\pm\Omega_N$ l'angolo è $\pm\pi$, quindi
+quelle semirette finiscono sul semiasse reale negativo. La descrizione completa è nel libro consigliato
+(Åström e Wittenmark, §2.8, Figure~2.5 e 2.6).
+\end{notafonti}
+
+\begin{oprof}
+Il messaggio finale: per sapere che cosa aspettarsi da un sistema stabile campionato, e per
+riconoscere quando la funzione di trasferimento che si ottiene ha poli fuori dal cerchio, bisogna avere
+questa mappa in mente. Il campionamento conserva molte proprietà, a patto che le componenti oscillanti
+dei segnali campionati siano sotto la frequenza di Nyquist. Se si campiona un segnale che oscilla a una
+frequenza più alta, il sistema discreto tra ingressi e uscite campionati ``is cheating'': sembra un
+sistema diverso, e si può controllare solo quello.
+\end{oprof}
+
+\begin{notafonti}
+Il prof chiude con un avviso pratico: per la lezione del mercoledì cambierà l'aula e sta valutando di
+anticipare l'orario. Durante la lezione ci sono anche alcune battute non legate ai contenuti (``wake
+up'', una domanda sullo streaming), che ometto.
+\end{notafonti}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Il ritardo di calcolo, raccolto in $P^*(s)=\e^{-s\Delta}P(s)$, non cambia il modulo della risposta in
+frequenza ma aggiunge una fase $-\omega\Delta$, da cui lo si può stimare; l'analisi modale mostra che ogni modo
+continuo $t^{j-1}\e^{p_it}$, campionato, diventa $k^{j-1}p_{di}^{\,k}$, cioè che i poli vanno in $p_{di}=\e^{p_i\Ts}$
+con la stessa molteplicità. Un coseno è la somma di due vettori controrotanti e, campionato, diventa due
+vettori che avanzano a scatti di $\theta=\omega\Ts$ sul cerchio unitario (in generale $\sigma\pm\jj\omega\to\e^{\sigma\Ts}\e^{\pm\jj\omega\Ts}$,
+dentro il cerchio se $\sigma<0$), e poiché l'angolo è definito a meno di $2\pi$ modi a frequenze diverse come
+$\frac34\Omega_N$ e $\frac54\Omega_N$ danno gli stessi campioni (aliasing), con poli ripetuti fittizi e possibile perdita
+di raggiungibilità e osservabilità.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che effetto ha un ritardo puro sul modulo e sulla fase della risposta in
+        frequenza? Come si stima $\Delta$ da una misura di fase?
+  \item \emph{(Applicazione numerica)} A $\omega=200$~rad/s la fase misurata è $3^\circ$ più bassa di quella
+        del modello senza ritardo. Quanto vale $\Delta$?
+  \item \emph{(Derivazione)} Ricava con le variabili di stato l'equivalente discreto di $\frac{5}{s+5}$ e
+        confrontalo con quello ottenuto da $(1-z^{-1})\Zt[P(s)/s]$.
+  \item \emph{(Perché succede)} Perché il campionamento conserva la molteplicità dei poli? Che cosa
+        diventa il modo $t\,\e^{-2t}$ con $\Ts=0{,}1$~s?
+  \item \emph{(Derivazione)} Mostra che $\cos(\omega t)=\frac12\e^{\jj\omega t}+\frac12\e^{-\jj\omega t}$ partendo dai fratti
+        semplici di $\frac{s}{s^2+\omega^2}$.
+  \item \emph{(Applicazione numerica)} Con $\Ts=0{,}01$~s, dove finiscono nel piano $z$ i poli
+        $\pm\jj50\pi$? Quanti campioni per periodo ha il coseno corrispondente?
+  \item \emph{(Errore tipico)} Uno studente campiona a $\Omega_s=100$~rad/s un segnale con una componente a
+        $80$~rad/s. Che frequenza ``vede'' nei campioni? Perché il sistema discreto ``bara''?
+  \item \emph{(Perché succede)} Perché due coppie di poli a $\frac34\Omega_N$ e $\frac54\Omega_N$ danno poli discreti
+        ripetuti? Che conseguenze ha sulla raggiungibilità?
+  \item \emph{(Applicazione numerica)} Dove finiscono i poli $-2\pm\jj3$ con $\Ts=0{,}1$~s? Calcola $\rho$ e $\theta$.
+  \item \emph{(Legame con i laboratori)} Come useresti la risposta in frequenza del kit per stimare il
+        ritardo di calcolo, tenendo conto anche della tenuta?
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Soluzione del compito con il ritardo}
+\label{app:compito}
+
+\begin{supporto}
+Da leggere dopo averci provato. $P(s)=\frac{10}{s+10}$: $A=-10$, $B=1$, $C=10$, $D=0$; $\Ts=0{,}1$~s.
+\begin{enumerate}
+  \item $\Phi=\e^{A\Ts}=\e^{-1}\approx0{,}3679$.
+  \item $\Gamma_0=\int_0^{\Ts-\Delta}\e^{-10\sigma}d\sigma=\frac{1-\e^{-10(\Ts-\Delta)}}{10}$,\quad
+        $\Gamma_1=\e^{-10(\Ts-\Delta)}\int_0^{\Delta}\e^{-10\sigma}d\sigma=\e^{-10(\Ts-\Delta)}\frac{1-\e^{-10\Delta}}{10}$.
+  \item Stato aumentato: $\Phi^*=\begin{bmatrix}\Phi&\Gamma_1\\0&0\end{bmatrix}$, $\Gamma^*=\begin{bmatrix}\Gamma_0\\1\end{bmatrix}$,
+        $C^*=\begin{bmatrix}10&0\end{bmatrix}$.
+  \item $(zI-\Phi^*)^{-1}=\frac{1}{z(z-\Phi)}\begin{bmatrix}z&\Gamma_1\\0&z-\Phi\end{bmatrix}$, quindi
+        $P_{dd}(z)=\frac{10\,(\Gamma_0z+\Gamma_1)}{z\,(z-\Phi)}$.
+\end{enumerate}
+\begin{center}
+\begin{tabular}{@{}ccccc@{}}
+\toprule
+$\Delta$ & $\Gamma_0$ & $\Gamma_1$ & $P_{dd}(z)$ & zero \\
+\midrule
+$0{,}065$~s (appunti) & $0{,}029531$ & $0{,}033681$ & $\dfrac{0{,}2953\,z+0{,}3368}{z\,(z-0{,}3679)}$ & $-1{,}14$ \\[3mm]
+$0{,}067$~s (trascrizione) & $0{,}028108$ & $0{,}035104$ & $\dfrac{0{,}2811\,z+0{,}3510}{z\,(z-0{,}3679)}$ & $-1{,}25$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+In entrambi i casi lo zero è instabile e $P_{dd}(1)=1$: il guadagno statico si conserva. Il file
+\texttt{compito\_ritardo.py} verifica i risultati simulando il processo con l'ingresso ritardato.
+\end{supporto}
+
+\section{Verifiche in Python}
+\label{app:python}
+
+\begin{supporto}
+\textbf{Aliasing} (\texttt{aliasing.py}): campioni di $\cos(\frac34\Omega_Nk\Ts)$ e $\cos(\frac54\Omega_Nk\Ts)$, poli nel
+piano $z$, autovalori di $\Phi$ per il parallelo dei due oscillatori e rango delle matrici di
+raggiungibilità e osservabilità, continue e campionate.
+
+\lstinputlisting[language=Python]{aliasing.py}
+
+Uscita:
+\begin{verbatim}
+cos(3/4 WN kT): [ 1.   -0.71  0.    0.71 -1.    0.71  0.   -0.71  1.  ]
+cos(5/4 WN kT): [ 1.   -0.71  0.    0.71 -1.    0.71  0.   -0.71  1.  ]
+identici: True
+w = 0.75 WN -> p_d = -0.7071 +0.7071j, angolo = +135.0 gradi
+w = 1.25 WN -> p_d = -0.7071 -0.7071j, angolo = -135.0 gradi
+
+autovalori di Phi:
+  -0.7071 +0.7071j
+  -0.7071 -0.7071j
+  -0.7071 +0.7071j
+  -0.7071 -0.7071j
+rango raggiungibilita': continuo 4  campionato 2
+rango osservabilita':   continuo 4  campionato 2
+\end{verbatim}
+I due coseni hanno gli stessi campioni; i quattro autovalori di $\Phi$ coincidono a due a due in
+$\e^{\pm\jj3\pi/4}$ (la molteplicità fittizia); il rango delle matrici di raggiungibilità e osservabilità
+scende da $4$ a $2$ nel campionato: è la perdita di proprietà annunciata dal prof.
+
+\textbf{Compito con il ritardo} (\texttt{compito\_ritardo.py}).
+
+\lstinputlisting[language=Python]{compito_ritardo.py}
+
+Uscita:
+\begin{verbatim}
+Delta = 0.065 s: Phi = 0.36788, Gamma0 = 0.029531, Gamma1 = 0.033681
+  P_dd(z) = (0.2953 z + 0.3368) / (z (z - 0.3679))
+  zero in -1.1405 (|zero| > 1: True),  P_dd(1) = 1.0000
+  scarto massimo simulazione / modello: 8.8e-14
+Delta = 0.067 s: Phi = 0.36788, Gamma0 = 0.028108, Gamma1 = 0.035104
+  P_dd(z) = (0.2811 z + 0.3510) / (z (z - 0.3679))
+  zero in -1.2489 (|zero| > 1: True),  P_dd(1) = 1.0000
+  scarto massimo simulazione / modello: 9.0e-14
+\end{verbatim}
+\end{supporto}
+
+\end{document}

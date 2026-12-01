@@ -1,0 +1,1243 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 9 --- La mappa completa $s\to z$,\\
+la scelta della frequenza di campionamento e la derivata di un segnale quantizzato}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{Ottobre 2026 (lezione successiva alla Lezione 8)}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts$ & periodo di campionamento; $k$ indice del campione ($t=k\Ts$) \\
+$\Omega_s=2\pi/\Ts$, $\Omega_N=\Omega_s/2=\pi/\Ts$ & frequenza di campionamento e di Nyquist (rad/s) \\
+$p_i$, $p_{di}=\e^{p_i\Ts}$ & poli continui e corrispondenti poli discreti \\
+$\sigma$, $\sigma'$, $\sigma''$, $\sigma'''$ & parti reali delle coppie di poli dell'esempio \\
+$\rho=\e^{\sigma\Ts}$, $\theta=\omega\Ts$ & modulo e angolo di un polo discreto \\
+$q$ & passo di quantizzazione (Lezione 5) \\
+$y_m(t)$, $y_d(k)$, $y_q(k)$ & segnale misurato, campionato, quantizzato \\
+$y_{der}(k)$ & stima della derivata (``pseudo-derivata'') \\
+$A,B,C$; $\Phi=\e^{A\Ts}$ & modello di stato continuo e matrice di transizione discreta \\
+$\tilde A$ & matrice dell'operatore delta (il prof: $\tilde F$) \\
+$H_0$ & tenuta di ordine zero (ZOH) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Negli appunti di questa lezione il prof scrive il modello di
+stato come $\dot x=Fx+Gu$, $y=Hx$. Resto su $A,B,C$ come nelle lezioni precedenti:
+$F\leftrightarrow A$, $G\leftrightarrow B$, $H\leftrightarrow C$, e quindi $\tilde F\leftrightarrow\tilde A$. Nella prima parte il prof
+usa le lettere $A,B,\dots$ anche come \emph{nomi} di poli disegnati nel piano $s$ (``il polo $A$''): dal
+contesto non c'è confusione con la matrice $A$, ma lo segnalo. Per i poli reali dell'ultima figura
+della Sezione~\ref{sec:mappa} il prof riusa $A,B,C,D$: per non confonderli con le coppie complesse
+li chiamo $A,B,C,D$ solo dentro la Sottosezione~\ref{sub:reali}.
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Completare la mappa dal piano $s$ al piano $z$: dove finiscono i poli alla frequenza di
+        Nyquist, i poli reali e ogni regione del piano.
+  \item Saper leggere la posizione di un polo discreto: distanza dall'origine $\leftrightarrow$ velocità di
+        decadimento, angolo $\leftrightarrow$ frequenza di oscillazione.
+  \item Conoscere l'organizzazione della prima sessione di laboratorio.
+  \item Capire perché una frequenza di campionamento \emph{troppo alta} è un problema: poli che si
+        ammassano vicino a $1$, numero di bit, forma in cascata, operatore delta.
+  \item Capire perché la derivata ``all'indietro'' di un segnale quantizzato produce impulsi e come
+        si filtrano.
+  \item Capire perché anche un periodo $\Ts$ troppo grande è un problema: la tenuta produce una scala
+        con fondamentale e armoniche.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+Nella Lezione 8 si è visto che ogni polo continuo $p$ diventa, campionando, un polo discreto
+$\e^{p\Ts}$. La prima parte di questa lezione chiude il discorso: il prof costruisce la mappa completa
+delle regioni e dice come ``leggere'' un polo discreto.
+
+La seconda parte apre un tema nuovo: \emph{quanto deve valere $\Ts$}? Viene spontaneo pensare
+``più veloce campiono, meglio è''. Il prof mostra che non è vero, per due motivi legati a come un
+computer rappresenta i numeri (bit finiti, quantizzazione). Poi mostra che anche campionare troppo
+lentamente fa danni. La scelta di $\Ts$ è quindi un \emph{compromesso}, e le prossime lezioni daranno
+gli strumenti per quantificarlo.
+
+I prerequisiti nuovi (diagrammi di Bode, rappresentazione binaria dei numeri, serie di Fourier) sono
+ripassati da zero nelle Sottosezioni~\ref{sub:ripasso-bit}, \ref{sub:ripasso-bode} e
+\ref{sub:ripasso-fourier}, nel punto in cui servono.
+\end{supporto}
+
+% =====================================================================
+\section{La mappa completa dal piano \texorpdfstring{$s$}{s} al piano \texorpdfstring{$z$}{z}}
+\label{sec:mappa}
+
+\subsection{Ripresa: poli complessi in generale}
+
+Il prof riparte dalla fine della Lezione 8. In generale i poli di un sistema continuo sono coppie di
+complessi coniugati
+\[
+  p_{1,2}=\sigma\pm\jj\omega .
+\]
+Se la molteplicità è $\mu=1$, i modi corrispondenti sono $\e^{\sigma t}\e^{\pm\jj\omega t}$. Campionando ($t=k\Ts$):
+\[
+  \e^{\sigma t}\e^{\pm\jj\omega t}\;\xrightarrow{\;t=k\Ts\;}\;\e^{\sigma k\Ts}\e^{\pm\jj\omega k\Ts}
+  =\bigl(\e^{\sigma\Ts}\bigr)^k\bigl(\e^{\pm\jj\omega\Ts}\bigr)^k=\rho^k\e^{\pm\jj\theta k},
+  \qquad \rho=\e^{\sigma\Ts},\ \theta=\omega\Ts .
+\]
+Il modo discreto è quindi la potenza $k$-esima del polo discreto
+\[
+  p_{d1,2}=\rho\,\e^{\pm\jj\theta},\qquad |p_{d1,2}|=\rho,\qquad \angle p_{d1,2}=\pm\theta .
+\]
+$\rho$ è la distanza dei poli discreti dall'origine, $\theta$ è la loro distanza angolare dall'asse
+orizzontale (Figura~\ref{fig:generali}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/poli_generali.pdf}
+\caption{Poli $A=\sigma+\jj\omega$ e $A'=\sigma-\jj\omega$ con $\sigma<0$ (piano $s$) e i poli discreti
+$A_d=\rho\,\e^{\jj\theta}$, $A_d'=\rho\,\e^{-\jj\theta}$, dentro il cerchio unitario (stessa figura della Lezione 8).}
+\label{fig:generali}
+\end{figure}
+
+\begin{oprof}
+Con molteplicità maggiore di 1 si è già visto (Lezione 8) che la mappa porta il polo nello
+\emph{stesso} punto $\e^{p\Ts}$, con la stessa molteplicità. Inoltre, per l'aliasing, i poli con frequenza
+sopra quella di Nyquist si ripiegano su poli con frequenza sotto Nyquist: per questo interessano solo
+i poli con $|\omega|\le\Omega_N$.
+\end{oprof}
+
+\subsection{Quattro coppie di poli alla frequenza di Nyquist}
+
+Per costruire la mappa completa il prof sceglie quattro coppie di poli, tutte con parte immaginaria
+$\pm\Omega_N$ (il bordo della striscia utile) e parti reali diverse (Figura~\ref{fig:quattro}):
+\begin{itemize}
+  \item $A,B=0\pm\jj\Omega_N$: parte reale nulla, $\sigma=0$;
+  \item $C,D=\sigma'\pm\jj\Omega_N$ con $\sigma'<0$;
+  \item $E,F=\sigma''\pm\jj\Omega_N$ con $\sigma''<\sigma'<0$ (più a sinistra);
+  \item $P,Q=\sigma'''\pm\jj\Omega_N$ con $\sigma'''>0$ (semipiano destro, instabile).
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_it/quattro_coppie.pdf}
+\caption{Le quattro coppie di poli a $\pm\jj\Omega_N$ (a sinistra) e la loro immagine nel piano $z$ (a destra):
+tutte finiscono sul semiasse reale \emph{negativo}. Ogni coppia va in un \emph{unico} punto. Valori
+usati per il disegno: $\Ts=1$, $\sigma'=-0{,}35$, $\sigma''=-0{,}9$, $\sigma'''=0{,}25$.}
+\label{fig:quattro}
+\end{figure}
+
+Il fatto chiave, comune a tutte e quattro, è che la frequenza è esattamente quella di Nyquist:
+\[
+  \Omega_N\Ts=\frac{\pi}{\Ts}\,\Ts=\pi
+  \quad\Longrightarrow\quad
+  \e^{\pm\jj\Omega_N k\Ts}=\e^{\pm\jj\pi k}=\bigl(\e^{\pm\jj\pi}\bigr)^k=(-1)^k .
+\]
+Infatti $\e^{\jj\pi}=\cos\pi+\jj\sin\pi=-1$ e anche $\e^{-\jj\pi}=-1$: i due esponenziali, campionati,
+diventano \emph{la stessa} sequenza $1,-1,1,-1,\dots$
+
+\paragraph{Coppia $A,B$ ($\sigma=0$).}
+I modi sono $\e^{\jj\Omega_N t}$ e $\e^{-\jj\Omega_N t}$. Campionando:
+\[
+\begin{aligned}
+  A:&\quad \e^{\jj\Omega_N t}\xrightarrow{t=k\Ts}\e^{\jj\Omega_N k\Ts}=\e^{\jj\pi k}=(-1)^k\ &&\Rightarrow\ A_d=-1,\\
+  B:&\quad \e^{-\jj\Omega_N t}\xrightarrow{t=k\Ts}\e^{-\jj\Omega_N k\Ts}=\e^{-\jj\pi k}=(-1)^k\ &&\Rightarrow\ B_d=-1 .
+\end{aligned}
+\]
+Nel tempo, una combinazione dei due modi (con i coefficienti dati dai residui) è un'oscillazione
+pura alla frequenza $\Omega_N$, per esempio $\cos(\Omega_N t)$. Siccome $\Omega_N=\Omega_s/2$, il periodo della
+sinusoide è
+\[
+  \frac{2\pi}{\Omega_N}=\frac{2\pi}{\pi/\Ts}=2\Ts :
+\]
+si prendono esattamente due campioni per periodo. I campioni valgono $\cos(\pi k)=1,-1,1,-1,\dots$
+(prima riga della Figura~\ref{fig:modi}).
+
+\begin{supporto}
+Due osservazioni che la trascrizione accenna (``provided that the continuous oscillation could be
+shifted, the samples will be different''):
+\begin{itemize}
+  \item i campioni dipendono dalla \emph{fase} della sinusoide. $\cos(\Omega_N t)$ dà $\pm1$, ma
+        $\sin(\Omega_N t)$ dà $\sin(\pi k)=0$ per ogni $k$: campionata a due punti per periodo, la seno
+        sparisce del tutto. Esattamente alla frequenza di Nyquist l'informazione è incompleta;
+  \item $A_d$ e $B_d$ coincidono: due modi continui diversi diventano un solo polo discreto ripetuto.
+        È lo stesso fenomeno della ``molteplicità fittizia'' della Lezione 8 (Sezione Aliasing).
+\end{itemize}
+\end{supporto}
+
+\paragraph{Coppia $C,D$ ($\sigma'<0$).}
+I modi sono $\e^{\sigma' t}\e^{\pm\jj\Omega_N t}$. Combinati danno un'oscillazione alla frequenza $\Omega_N$ chiusa
+dentro un \emph{inviluppo} che decresce, $\pm\e^{\sigma' t}$ (seconda riga della Figura~\ref{fig:modi}).
+Campionando il modo di $C$:
+\[
+  \e^{\sigma' t}\e^{+\jj\Omega_N t}\xrightarrow{t=k\Ts}\e^{\sigma' k\Ts}\e^{\jj\Omega_N k\Ts}
+  =(\rho')^k\,\e^{\jj\pi k}=(\rho')^k(-1)^k=(-\rho')^k,\qquad \rho'=\e^{\sigma'\Ts}<1 .
+\]
+Quindi $C_d=\rho'\e^{\jj\pi}=-\rho'$. Per $D$ il conto è identico con $\e^{-\jj\pi k}=(-1)^k$, quindi
+$D_d=-\rho'$. Il modo discreto è $C_d^{\,k}=(-\rho')^k$ e i campioni valgono
+\[
+  (-\rho')^0=1,\quad (-\rho')^1=-\rho',\quad (-\rho')^2=(\rho')^2,\quad (-\rho')^3=-(\rho')^3,\ \dots
+\]
+cioè un segnale che cambia segno a ogni campione e si smorza. Il prof nota che i campioni stanno
+proprio sulla curva continua: ``everything is consistent''.
+
+\paragraph{Coppia $E,F$ ($\sigma''<\sigma'<0$).}
+Stesso conto:
+\[
+  \e^{\sigma'' t}\e^{\pm\jj\Omega_N t}\xrightarrow{t=k\Ts}(\rho'')^k\e^{\pm\jj\pi k}=(-\rho'')^k,\qquad \rho''=\e^{\sigma''\Ts}.
+\]
+Siccome $\sigma''<\sigma'$ e l'esponenziale è crescente, $\rho''=\e^{\sigma''\Ts}<\e^{\sigma'\Ts}=\rho'$. Quindi
+\[
+  E_d=F_d=-\rho'',\qquad |\rho''|<|\rho'| :
+\]
+i poli discreti sono \emph{più vicini all'origine}. Nel tempo l'inviluppo va da 1 a 0 molto più in
+fretta: oscillazione alla stessa frequenza, ma smorzata più rapidamente (terza riga della
+Figura~\ref{fig:modi}). I campioni sono $1,-\rho'',(\rho'')^2,\dots$
+
+\paragraph{Coppia $P,Q$ ($\sigma'''>0$).}
+Ora l'inviluppo $\e^{\sigma''' t}$ \emph{cresce}: oscillazione sempre alla frequenza $\Omega_N$, ma divergente.
+\[
+  \e^{\sigma''' t}\e^{\pm\jj\Omega_N t}\xrightarrow{t=k\Ts}(\rho''')^k\e^{\pm\jj\pi k}=(-\rho''')^k,
+  \qquad \rho'''=\e^{\sigma'''\Ts}>1 .
+\]
+Quindi $P_d=Q_d=-\rho'''$, \emph{fuori} dal cerchio unitario. I campioni $1,-\rho''',(\rho''')^2,\dots$
+alternano il segno e crescono (quarta riga della Figura~\ref{fig:modi}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.92\textwidth]{fig_it/modi_coppie.pdf}
+\caption{A sinistra: il modo continuo $\e^{\sigma t}\cos(\Omega_N t)$ di ogni coppia (con l'inviluppo
+$\pm\e^{\sigma t}$, tratteggiato) e i suoi campioni. A destra: la sequenza $(-\rho)^k$ del polo discreto
+corrispondente. Stessi valori della Figura~\ref{fig:quattro}.}
+\label{fig:modi}
+\end{figure}
+
+\begin{notafonti}
+Negli appunti (pagg.~1--2) a volte compare $\rho$ dove dovrebbe esserci $\rho'$ o $\rho'''$: per esempio
+``$(-1)^k(\rho')^k=(-\rho)^k$'' e ``$C_d=(-\rho)$'' per la coppia $C,D$, e i campioni ``$1,-\rho,(-\rho)^2$'' per la
+coppia $P,Q$. Dal contesto il significato è chiaro; qui uso sempre l'apice della coppia.
+\end{notafonti}
+
+\paragraph{Sintesi.} Il prof riassume tutto in un disegno (Figura~\ref{fig:quattro}, a destra):
+\begin{itemize}
+  \item $A_d,B_d$ in $-1$: modo puramente oscillante, resta \emph{sul} cerchio unitario;
+  \item $C_d,D_d$ in $-\rho'$ ed $E_d,F_d$ in $-\rho''$: parte reale negativa $\Rightarrow$ \emph{dentro} il cerchio;
+        più è negativa la parte reale, più il polo discreto è vicino all'origine;
+  \item $P_d,Q_d$ in $-\rho'''$: parte reale positiva $\Rightarrow$ \emph{fuori} dal cerchio.
+\end{itemize}
+
+\begin{altreparole}
+Un polo discreto sul semiasse reale negativo, per esempio $p_d=-0{,}5$, genera la sequenza
+$1,-0{,}5,0{,}25,-0{,}125,\dots$: cambia segno a ogni passo. È l'oscillazione più veloce che un sistema
+discreto possa rappresentare, due campioni per periodo, cioè proprio la frequenza di Nyquist.
+\end{altreparole}
+
+\subsection{Poli reali}
+\label{sub:reali}
+
+Il prof considera poi poli \emph{reali}, cioè con $\omega=0$ (Figura~\ref{fig:reali}):
+\begin{itemize}
+  \item sul semiasse reale negativo i poli $D<C<B<A<0$ ($A$ il più vicino all'origine). Il modo
+        $\e^{At}$ è un esponenziale che decade: lentamente per $A$, molto in fretta per $D$;
+  \item sul semiasse reale positivo i poli $0<\alpha<\beta$: esponenziali che divergono, più in fretta
+        per $\beta$.
+\end{itemize}
+A voce il prof ricorda anche il polo nell'origine, il cui modo è un gradino (costante).
+
+Campionando il modo di $A$:
+\[
+  \e^{At}\xrightarrow{t=k\Ts}\e^{Ak\Ts}=\bigl(\e^{A\Ts}\bigr)^k=p_{Ad}^{\,k},
+  \qquad p_{Ad}=\e^{A\Ts}\ \text{reale},\quad A<0\ \Rightarrow\ 0<p_{Ad}<1 .
+\]
+Più è negativo $A$, più $p_{Ad}$ è piccolo: ``the larger the negative part, the smaller the pole''.
+Analogamente per $\beta>0$:
+\[
+  \e^{\beta t}\xrightarrow{t=k\Ts}\e^{\beta k\Ts}=p_{\beta d}^{\,k},\qquad p_{\beta d}=\e^{\beta\Ts}>1 .
+\]
+Quindi (Figura~\ref{fig:reali}, al centro):
+\begin{itemize}
+  \item il semiasse reale negativo di $s$ va nel segmento $(0,1)$: $D_d$ vicino a $0$, $A_d$ vicino a $1$;
+  \item il polo nell'origine va in $\e^{0}=1$;
+  \item il semiasse reale positivo va oltre $1$: $\alpha_d=\e^{\alpha\Ts}$, $\beta_d=\e^{\beta\Ts}$, e più è grande la parte
+        reale, più il polo discreto si allontana.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/poli_reali.pdf}
+\caption{Poli reali (sinistra), loro immagine nel piano $z$ (centro) e modi nel tempo con i campioni
+(destra). Valori del disegno: $\Ts=1$, $D=-2{,}2$, $C=-1{,}4$, $B=-0{,}8$, $A=-0{,}3$, $\alpha=0{,}25$, $\beta=0{,}6$.}
+\label{fig:reali}
+\end{figure}
+
+\subsection{La mappa a colori}
+\label{sub:regioni}
+
+Ora il prof ha tutti i pezzi per il disegno a colori annunciato alla fine della Lezione 8
+(Figura~\ref{fig:regioni}). Si disegna la striscia $-\Omega_N\le\omega\le\Omega_N$ del piano $s$: ciò che sta sopra o
+sotto si ripiega dentro per l'aliasing (``it will be the same as having it here''), come la coppia di
+poli neri della figura, che ha la stessa immagine della coppia grigia.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Nel piano $s$ & Colore & Nel piano $z$ \\
+\midrule
+asse immaginario da $0$ a $+\jj\Omega_N$ & blu & semicerchio unitario superiore \\
+asse immaginario da $0$ a $-\jj\Omega_N$ & rosso & semicerchio unitario inferiore \\
+semiasse reale negativo & verde & segmento $(0,1)$ \\
+semiasse reale positivo & viola & semiretta $(1,+\infty)$ \\
+semirette $\sigma\pm\jj\Omega_N$, $\sigma<0$ & arancione & segmento $(-1,0)$ \\
+semirette $\sigma\pm\jj\Omega_N$, $\sigma>0$ & giallo & semiretta $(-\infty,-1)$ \\
+semipiano sinistro (nella striscia) & magenta & interno del cerchio unitario \\
+semipiano destro (nella striscia) & azzurro & esterno del cerchio unitario \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/regioni_colori.pdf}
+\caption{La mappa delle regioni con i colori del prof (pag.~3 degli appunti). Le righe hanno anche
+tratteggi diversi: blu continua, rossa a trattini, verde continua, viola a puntini, arancione
+continua, gialla a tratto-punto. Le croci nere del piano $s$, sopra e sotto la striscia, si
+ripiegano sulle croci grigie dentro la striscia (freccia) e finiscono nelle due croci del piano $z$.}
+\label{fig:regioni}
+\end{figure}
+
+Il ragionamento per le zone ``in mezzo'' è quello già visto: un polo con $\sigma<0$ e $|\omega|<\Omega_N$ ha
+$\rho<1$ e angolo $\theta=\omega\Ts\in(-\pi,\pi)$, quindi sta dentro il cerchio; con $\sigma>0$ sta fuori. In
+conclusione:
+\begin{teorema}[Mappa $s\to z$]
+L'intero semipiano sinistro (nella striscia di Nyquist) va dentro il cerchio unitario, l'intero
+semipiano destro va fuori, l'asse immaginario va sul cerchio. ``This is the map. Nothing else.''
+\end{teorema}
+
+\begin{notafonti}
+Nella Lezione 8 avevo ricostruito questa mappa dall'ultima pagina degli appunti, con colori diversi.
+Le associazioni dedotte allora coincidono con quelle che il prof spiega in questa lezione; qui la
+figura usa i colori del prof.
+\end{notafonti}
+
+\subsection{Come leggere la posizione di un polo discreto}
+
+\begin{oprof}
+È una cosa da tenere sempre a mente quando si guardano i poli (e gli zeri) che escono dal
+campionamento. Se un sistema discreto ha un polo in un certo punto:
+\begin{itemize}
+  \item la \textbf{velocità di convergenza} dipende dalla distanza dall'origine: ``the closer to the
+        border, the slower the decay; the closer to the origin, the faster the decay'';
+  \item la \textbf{frequenza di oscillazione} dipende dall'angolo: più il polo è vicino a $-1$, più
+        è alta, fino a $\Omega_N$.
+\end{itemize}
+\end{oprof}
+
+\begin{supporto}
+Un modo per rendere quantitativa la prima regola. Un polo discreto reale $0<p_d<1$ dà $p_d^{\,k}$, che
+è il campionamento di $\e^{-t/\tau}$ con $p_d=\e^{-\Ts/\tau}$. Il numero di campioni che servono per
+scendere a $\e^{-1}\approx37\%$ è
+\[
+  \frac{\tau}{\Ts}=-\frac{1}{\ln p_d}.
+\]
+Per $p_d=0{,}5$ servono circa $1{,}4$ campioni, per $p_d=0{,}99$ circa $100$. Un polo molto vicino a 1 è
+quindi un modo molto lento \emph{rispetto a $\Ts$}: è proprio la situazione della Sezione~\ref{sec:T}.
+\end{supporto}
+
+% =====================================================================
+\section{Comunicazioni sul laboratorio}
+\label{sec:lab}
+
+Il prof interrompe la teoria per l'organizzazione dei laboratori (``I'm recording for those who are
+not getting this class'').
+
+\begin{labesame}
+\begin{itemize}
+  \item \textbf{Gruppi.} Non si accettano gruppi di una sola persona: aiutarsi fa parte della
+        formazione (``from any job you will find in future \dots\ you have to work with them and
+        find a way to work''). Chi è da solo deve unirsi a un altro gruppo; il prof cita i gruppi
+        1, 4, 6, 9, 10, 12 e 14 e lascia che gli studenti si accordino tra loro. Lo dice con una
+        battuta sul cinema italiano (``you have to watch movies, you will learn about Italians a
+        lot'').
+  \item \textbf{Prima sessione: la settimana prossima}, nel laboratorio di meccatronica. Si installa
+        il software, si prova il banco sperimentale e si fanno le pratiche per l'assegnazione del
+        motore a ogni gruppo.
+  \item \textbf{Portatile personale}, con Windows: su Mac non funziona in nessun modo. Il prof ha un
+        paio di portatili per chi non ne ha uno (chiede di alzare la mano).
+  \item \textbf{Installazioni, in quest'ordine:}
+  \begin{enumerate}
+    \item MATLAB \textbf{R2025b}. \emph{Non} la versione 2026: non è compatibile con il software
+          real-time attualmente disponibile;
+    \item il compilatore Microsoft (edizione Community), facile da installare anche sul posto;
+    \item l'add-on di una ditta esterna che interfaccia MATLAB con il banco (il codice viene
+          compilato). Richiede un file di licenza fornito dal prof. Si installa o da una ISO di circa
+          10~GB (il prof la mette su Google Drive) o con un installer online che scarica solo ciò che
+          serve.
+  \end{enumerate}
+        L'installazione di MATLAB richiede circa un'ora, a seconda del computer: conviene farla prima.
+        La prova vera si può fare solo con il banco, quindi in laboratorio.
+  \item La trascrizione cita anche delle ``bags'' da portare (``we do not provide bags''), forse per
+        portare via il materiale assegnato: il punto non è chiaro.
+\end{itemize}
+\end{labesame}
+
+% =====================================================================
+\section{La scelta della frequenza di campionamento}
+\label{sec:T}
+
+Il prof introduce l'argomento ``CHOOSING THE SAMPLING FREQUENCY''. Precisa che si limiterà a
+\emph{elencare} i problemi: esistono strumenti che li risolvono in automatico, ma bisogna sapere che
+il problema c'è, ``otherwise you go straight'' e si sbaglia l'implementazione. Il primo problema
+riguarda la rappresentazione dei numeri nel computer; per capirlo serve un ripasso.
+
+\subsection{Ripasso: numeri in binario, ``\texorpdfstring{$n$}{n} bit'', virgola fissa e virgola mobile}
+\label{sub:ripasso-bit}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione.
+
+\textbf{Un bit} è una cifra binaria, 0 o 1. Con $n$ bit si scrivono $2^n$ combinazioni diverse. Un
+numero intero senza segno di $n$ bit va da $0$ a $2^n-1$: con 8 bit, da 0 a 255. Con il segno (complemento
+a due) va da $-2^{n-1}$ a $2^{n-1}-1$. È quello che fa il convertitore A/D della Lezione 5: un numero
+$M$ di $n$ bit, con passo $q=\text{fondo scala}/2^n$.
+
+\textbf{Virgola fissa} (fixed point). Per rappresentare numeri non interi si usa un intero $M$ e si
+decide che il suo valore è $M\cdot2^{-f}$, con $f$ bit ``dopo la virgola'' (bit frazionari). I numeri
+rappresentabili sono allora i multipli di $2^{-f}$: è una griglia a passo costante, esattamente come la
+quantizzazione dell'A/D. Un valore che cade tra due punti della griglia viene arrotondato al più vicino,
+con errore al massimo $2^{-f-1}$.
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+bit frazionari $f$ & passo $2^{-f}$ & cifre decimali circa \\
+\midrule
+8 & $3{,}9\cdot10^{-3}$ & 2--3 \\
+16 & $1{,}5\cdot10^{-5}$ & 4--5 \\
+17 & $7{,}6\cdot10^{-6}$ & 5 \\
+32 & $2{,}3\cdot10^{-10}$ & 9--10 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Regola pratica: ogni bit vale circa $0{,}3$ cifre decimali ($\log_{10}2\approx0{,}301$), quindi ogni 10 bit
+si guadagnano circa 3 cifre.
+
+\textbf{Virgola mobile} (floating point). Il numero si scrive $\pm m\cdot2^{e}$, con una mantissa $m$ di $p$
+bit e un esponente $e$. L'errore è \emph{relativo}, circa $2^{-p}$, indipendente dalla grandezza del numero.
+Nei PC: precisione singola $p=24$ (circa 7 cifre), doppia $p=53$ (circa 16 cifre). In MATLAB i numeri
+sono in doppia precisione: per questo nelle simulazioni il problema di questa sezione non si vede. Si
+vede invece sui microcontrollori, sui DSP e sugli FPGA, che lavorano spesso in virgola fissa con parole
+corte.
+
+\textbf{Il prodotto raddoppia i bit.} Moltiplicando due numeri di $n$ bit il risultato ne richiede fino a
+$2n$: per esempio $255\cdot255=65025$, che non sta in 8 bit ma sta in 16. Con la virgola fissa, il prodotto
+di due numeri con $f$ bit frazionari ha $2f$ bit frazionari; tenerne solo $f$ significa troncare o
+arrotondare, cioè introdurre un errore.
+
+\textbf{Lunghezza di parola} (word length): il numero totale di bit con cui l'hardware rappresenta un
+numero (16, 32, 64, \dots). Parole più lunghe richiedono più memoria, più tempo di calcolo o, su un FPGA,
+più area di silicio.
+\end{supporto}
+
+\subsection{Primo esempio: un polo in \texorpdfstring{$-10$}{-10}}
+
+Si considera un sistema che rappresenta la versione campionata di un sistema continuo con un polo in
+$p_1=-10$. Il modo è
+\[
+  \e^{p_1t}=\e^{-10t}\xrightarrow{\;t=k\Ts\;}p_{d1}^{\,k},\qquad p_{d1}=\e^{p_1\Ts}=\e^{-10\Ts}.
+\]
+Il prof calcola $p_{d1}$ per periodi sempre più piccoli:
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$\Ts$ & $p_{d1}=\e^{-10\Ts}$ (appunti) & valore esatto \\
+\midrule
+$10^{-3}$~s & $0{,}99000\dots$ & $0{,}990050$ \\
+$10^{-5}$~s & $0{,}99990\dots$ & $0{,}999900$ \\
+$10^{-6}$~s & $0{,}999990\dots$ & $0{,}999990$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{osservazione}[Prima osservazione]
+Per $\Ts\to0$ il polo discreto tende a 1: $p_d\to1$. Tutti i poli discreti di un sistema campionato
+molto velocemente si raccolgono intorno a 1.
+\end{osservazione}
+
+\begin{supporto}
+Il motivo è lo sviluppo di Taylor dell'esponenziale: per $p\Ts$ piccolo
+\[
+  \e^{p\Ts}=1+p\Ts+\frac{(p\Ts)^2}{2}+\dots\approx1+p\Ts .
+\]
+Con $p=-10$ e $\Ts=10^{-6}$: $p_{d1}\approx1-10^{-5}=0{,}99999$. Il polo discreto dista da 1 solo $|p|\Ts$:
+più è piccolo $\Ts$, più è vicino a 1. In termini della Sottosezione precedente: il modo è lentissimo
+rispetto al periodo di campionamento, servono $10^5$ campioni per ridurlo a $37\%$.
+\end{supporto}
+
+\subsection{Secondo polo: la differenza si schiaccia}
+
+Si aggiunge un secondo polo in $p_2=-20$:
+\[
+  \e^{p_2t}\xrightarrow{\;t=k\Ts\;}p_{d2}^{\,k},\qquad p_{d2}=\e^{p_2\Ts}=0{,}999980\dots\quad\text{a }\Ts=10^{-6}\text{ s}.
+\]
+
+\begin{osservazione}[Seconda osservazione]
+Tra i poli continui c'è una differenza del 100\% ($-20$ è il doppio di $-10$). A $\Ts=10^{-6}$~s
+tra i poli discreti la differenza è
+\[
+  \Delta p_d=p_{d1}-p_{d2}=0{,}999990-0{,}999980=10^{-5},
+\]
+cioè lo $0{,}001\%$ del loro valore.
+\end{osservazione}
+
+\begin{supporto}
+Con l'approssimazione di prima: $p_{d1}-p_{d2}\approx(1+p_1\Ts)-(1+p_2\Ts)=(p_1-p_2)\Ts=10\cdot10^{-6}=10^{-5}$.
+La differenza tra i poli discreti è la differenza tra i poli continui \emph{moltiplicata per $\Ts$}: si
+riduce proporzionalmente al periodo di campionamento.
+\end{supporto}
+
+\begin{notafonti}
+Gli appunti scrivono $0{,}001\%$; nella trascrizione si sente ``0.1\%''. Seguo gli appunti, che sono
+corretti: $10^{-5}$ rispetto a un valore circa uguale a 1 è $10^{-5}\cdot100\%=0{,}001\%$. Per $\Ts=10^{-5}$~s la
+trascrizione dà inoltre ``0.9992'', mentre gli appunti (e il calcolo) danno $0{,}9999$: è un errore di
+riconoscimento. Infine gli appunti scrivono $0{,}99000\dots$ per $\Ts=10^{-3}$, il valore esatto è $0{,}99005$:
+la differenza non cambia il ragionamento.
+\end{notafonti}
+
+La conseguenza:
+\begin{teorema}[Bit e frequenza di campionamento]
+Per distinguere i due poli nel sistema discreto serve una rappresentazione interna con un numero
+elevato di bit. Il numero di bit richiesto, di solito, \emph{cresce con la frequenza di campionamento}.
+\end{teorema}
+
+\begin{altreparole}
+Con 16 bit frazionari i numeri rappresentabili vicino a 1 sono $1$, $1-2^{-16}\approx1-1{,}5\cdot10^{-5}$,
+$1-2\cdot2^{-16}$, \dots\ Sia $p_{d1}=1-1\cdot10^{-5}$ sia $p_{d2}=1-2\cdot10^{-5}$ cadono vicino allo stesso punto
+della griglia, $1-2^{-16}$, e vengono arrotondati allo stesso valore (Figura~\ref{fig:griglia}): i due poli
+diventano uno solo, doppio.
+\end{altreparole}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/griglia_bit.pdf}
+\caption{I valori rappresentabili con 16 bit frazionari vicino a 1 (tacche) e i due poli discreti a
+$\Ts=10^{-6}$~s: entrambi vengono arrotondati a $1-2^{-16}$. Figura di supporto, non disegnata dal prof.}
+\label{fig:griglia}
+\end{figure}
+
+\subsection{Ripasso: diagrammi di Bode asintotici}
+\label{sub:ripasso-bode}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione.
+
+La \textbf{risposta in frequenza} di un sistema $G(s)$ stabile è $G(\jj\omega)$: se in ingresso entra
+$\sin(\omega t)$, a regime esce $|G(\jj\omega)|\sin(\omega t+\angle G(\jj\omega))$. Il \textbf{diagramma di Bode del modulo}
+riporta $|G(\jj\omega)|$ in decibel, $20\log_{10}|G(\jj\omega)|$, in funzione di $\omega$ su scala logaritmica. Una
+\textbf{decade} è un fattore 10 in frequenza (da 10 a 100 rad/s).
+
+\textbf{Un polo reale.} Prendiamo $G(s)=\frac{a}{s+a}$, polo in $-a$ e guadagno statico $G(0)=1$. Allora
+\[
+  |G(\jj\omega)|=\frac{a}{\sqrt{a^2+\omega^2}} .
+\]
+\begin{itemize}
+  \item per $\omega\ll a$: $|G|\approx1$, cioè $0$~dB: tratto piatto;
+  \item per $\omega\gg a$: $|G|\approx a/\omega$; se $\omega$ cresce di 10 volte, $|G|$ diventa 10 volte più piccolo,
+        cioè scende di $20\log_{10}10=20$~dB. La pendenza è $-20$~dB/decade;
+  \item le due rette (gli \textbf{asintoti}) si incontrano in $\omega=a$, la \textbf{frequenza d'angolo}
+        (corner frequency). Lì il valore vero è $1/\sqrt2$, cioè $-3$~dB.
+\end{itemize}
+
+\textbf{Due poli reali.} Per $G(s)=\frac{ab}{(s+a)(s+b)}$ con $a<b$ i moduli in dB si \emph{sommano}
+(il logaritmo di un prodotto è la somma dei logaritmi). Il diagramma asintotico è piatto fino ad $a$,
+scende a $-20$~dB/decade fra $a$ e $b$, poi a $-40$~dB/decade dopo $b$ (Figura~\ref{fig:bodeRip}). Un polo
+\emph{doppio} in $-a$ dà direttamente $-40$~dB/decade dopo $a$, senza il tratto intermedio.
+
+In sintesi: ogni polo, alla sua frequenza d'angolo, piega il diagramma verso il basso di altri
+20~dB/decade.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/bode_ripasso.pdf}
+\caption{Ripasso: modulo esatto e asintotico di $10/(s+10)$ (un polo, $-20$~dB/decade) e di
+$200/((s+10)(s+20))$ (due poli: piatto, poi $-20$ da 10 a 20, poi $-40$~dB/decade).}
+\label{fig:bodeRip}
+\end{figure}
+
+\subsection{Esempio: un filtro passa-basso con due poli}
+
+Il prof immagina di voler emulare nel computer un filtro passa-basso (low-pass filter) con il
+modulo della Figura~\ref{fig:bodeRip}: piatto, poi giù a partire da 10, poi più ripido da 20 (``I'm not
+arguing why you have to do this''). Il filtro continuo è
+\[
+  G(s)=\frac{\times}{(s-p_1)(s-p_2)},\qquad p_1=-10,\ p_2=-20,
+\]
+dove ``$\times$'' indica un numeratore che qui non interessa (``I don't care about the numerator''). Il
+suo equivalente discreto ha al denominatore i poli discreti:
+\[
+  G_d(z)=\frac{\times\times}{(z-p_{d1})(z-p_{d2})} .
+\]
+Se non ci sono abbastanza bit per rappresentare $p_{d1}$ e $p_{d2}$ come numeri diversi, i due poli si
+fondono e la risposta diventa quella della Figura~\ref{fig:bodeBit}: un solo angolo ``da qualche parte
+fra 10 e 20'' e poi subito $-40$~dB/decade. ``It's not precisely what I wanted to replicate.''
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fig_it/bode_bit.pdf}
+\caption{Il filtro progettato (poli in $-10$ e $-20$) e quello che si ottiene a $\Ts=10^{-6}$~s
+rappresentando i due poli discreti con 16 bit frazionari: entrambi vengono arrotondati allo stesso
+valore, che corrisponde a un polo doppio in $-15{,}26$ (calcolo di \texttt{poli\_e\_bit.py}). È la
+versione quantitativa dello schizzo del prof, pag.~4.}
+\label{fig:bodeBit}
+\end{figure}
+
+\subsection{La forma espansa è ancora peggio}
+
+Il filtro va implementato come equazione alle differenze (Lezione 4). Moltiplicando il denominatore:
+\[
+  G_d(z)=\frac{\times\times}{z^2-(p_{d1}+p_{d2})\,z+p_{d1}\,p_{d2}} .
+\]
+Il prof annota sotto i coefficienti: la somma $p_{d1}+p_{d2}$ richiede circa gli stessi bit dei poli
+(``\#bit''), ma il prodotto $p_{d1}p_{d2}$ ne richiede il doppio (``2\#bit''): se ognuno dei due fattori
+richiede $n$ bit, per rappresentare bene il prodotto ne servono in media $2n$. ``This makes it even
+worse.''
+
+\begin{supporto}
+Perché la forma espansa è così sensibile. Le radici di $z^2+a_1z+a_2$ sono
+$z=\bigl(-a_1\pm\sqrt{a_1^2-4a_2}\bigr)/2$. Con $a_1=-(p_{d1}+p_{d2})$ e $a_2=p_{d1}p_{d2}$:
+\[
+  a_1^2-4a_2=(p_{d1}+p_{d2})^2-4p_{d1}p_{d2}=(p_{d1}-p_{d2})^2=(10^{-5})^2=10^{-10}.
+\]
+La separazione dei due poli è ``nascosta'' in una quantità di $10^{-10}$. Basta un errore di $10^{-10}$
+su $a_2$ per cambiare completamente il discriminante: i poli possono fondersi o diventare complessi.
+Nella forma in cascata, invece, ogni polo si rappresenta da solo e basta un errore piccolo rispetto a
+$10^{-5}$. Il calcolo con \texttt{poli\_e\_bit.py} (arrotondamento dei coefficienti a $n$ bit frazionari,
+poi conversione dei poli ottenuti nei poli continui equivalenti $\ln(p_d)/\Ts$):
+\begin{center}
+\begin{tabular}{@{}rll@{}}
+\toprule
+$n$ & cascata: poli equivalenti & forma espansa: poli equivalenti \\
+\midrule
+16 & $-15{,}26$, $-15{,}26$ (fusi) & $0$ (integratore!), $-30{,}52$ \\
+20 & $-9{,}54$, $-20{,}03$ & $0$, $-29{,}56$ \\
+24 & $-10{,}01$, $-20{,}03$ & $0$, $-29{,}98$ \\
+32 & $-10{,}00$, $-20{,}00$ & $-15{,}00\pm\jj2{,}80$ (oscillanti!) \\
+36 & $-10{,}00$, $-20{,}00$ & $-10{,}39$, $-19{,}61$ \\
+40 & $-10{,}00$, $-20{,}00$ & $-10{,}01$, $-19{,}99$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+La cascata è a posto da circa 20--24 bit, la forma espansa solo da circa 36--40: quasi il doppio,
+come dice il prof. Con pochi bit la forma espansa può addirittura mettere un polo in $z=1$, cioè
+trasformare il filtro in un integratore.
+\end{supporto}
+
+\subsection{La soluzione: blocchi in cascata}
+
+Quando si deve implementare una funzione di trasferimento di ordine alto, per esempio un filtro, la
+si \emph{spezza in blocchi più piccoli} (Figura~\ref{fig:cascata}):
+\[
+  G_d(z)=\frac{\times\times}{z-p_{d1}}\cdot\frac{1}{z-p_{d2}} .
+\]
+Si implementa prima il blocco 1; la sua uscita entra nel blocco 2, la cui uscita è l'uscita del
+filtro. Ogni blocco contiene un solo polo, rappresentato da solo.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=1.6cm]
+  \node (in) {};
+  \node[block, right=1.2cm of in] (b1) {$\dfrac{\times\times}{z-p_{d1}}$};
+  \node[block, right=1.6cm of b1] (b2) {$\dfrac{1}{z-p_{d2}}$};
+  \node[right=1.2cm of b2] (out) {};
+  \draw[sig] (in) -- node[above] {$u(k)$} (b1);
+  \draw[sig] (b1) -- node[above] {$w(k)$} (b2);
+  \draw[sig] (b2) -- node[above] {$y(k)$} (out);
+  \node[below=1mm of b1] {(1)};
+  \node[below=1mm of b2] {(2)};
+\end{tikzpicture}
+\caption{Implementazione in cascata: il filtro di ordine 2 diventa due blocchi del primo ordine.}
+\label{fig:cascata}
+\end{figure}
+
+\begin{oprof}
+``Never do the long way'': mai raccogliere tutto in un'unica funzione di trasferimento di ordine
+alto, perché aumenta molto la precisione richiesta ai coefficienti. Si sceglie la cascata
+\emph{anche se} è meno efficiente dal punto di vista del calcolo.
+\end{oprof}
+
+\begin{supporto}
+Come si implementa la cascata, con le regole della Lezione 4. Se il blocco 1 è
+$\frac{b_0z+b_1}{z-p_{d1}}$, moltiplicando per $z^{-1}$ sopra e sotto si ha
+$w(k)=p_{d1}\,w(k-1)+b_0\,u(k)+b_1\,u(k-1)$. Il blocco 2 è $y(k)=p_{d2}\,y(k-1)+w(k-1)$. Ad ogni passo si
+calcola prima $w(k)$, poi $y(k)$. I coefficienti memorizzati sono $p_{d1}$ e $p_{d2}$ stessi, non la loro
+somma e il loro prodotto.
+\end{supporto}
+
+\subsection{Il messaggio: i bit non sono infiniti}
+
+\begin{oprof}
+Quando si passa al tempo discreto si tende a pensare di avere precisione infinita, ma ogni
+implementazione ha i suoi effetti. Con il computer più veloce del mondo viene la tentazione di
+campionare il più velocemente possibile, per approssimare al meglio il sistema continuo. Ma allora si
+inciampa in questo problema: servono più bit, quindi parole più lunghe (128 bit) e un'architettura
+che diventa enorme e costosa.
+\end{oprof}
+
+\begin{esempio}[Il micro-specchio del LiDAR]
+Il controllore non è sempre implementato su una CPU. Nel gruppo del prof si sviluppa, per l'elettronica,
+il controllo di un micro-specchio per LiDAR: il LiDAR scandisce l'ambiente con un raggio laser che lo
+specchio muove avanti e indietro. Il controllore era implementato su FPGA. Ogni bit in più nella
+lunghezza di parola significava un FPGA più grande e più costoso, per cui la lunghezza di ogni
+parola veniva dimensionata su misura, il minimo necessario per implementare bene l'algoritmo.
+\end{esempio}
+
+\subsection{Lo stesso problema con le variabili di stato}
+
+Il problema si vede anche con il modello di stato. Partendo da
+\[
+  \dot x(t)=Ax(t)+Bu(t),\qquad y(t)=Cx(t),
+\]
+il sistema discreto è $x_d(k+1)=\e^{A\Ts}x_d(k)+\dots$ (Lezione 6). Quando $\Ts\to0$:
+\[
+  \e^{A\Ts}\xrightarrow{\;\Ts\to0\;}I,\qquad\text{tutti gli autovalori}\ \lambda_d\to1 .
+\]
+Per esempio, se la matrice è diagonale, $\Phi=\operatorname{diag}(\e^{\lambda_1\Ts},\e^{\lambda_2\Ts})$: per controllare i
+modi bisogna fissare con precisione ogni elemento della diagonale, e per distinguere due valori
+vicini a 1 servono molti bit. In modo semplice e intuitivo:
+\[
+  \Ts\downarrow\quad\Longrightarrow\quad\#\text{bit}\uparrow .
+\]
+
+\subsection{L'operatore delta}
+
+Come si fa allora con un sistema in cui si è \emph{costretti} a campionare molto velocemente, per
+esempio perché bisogna rappresentare nello stesso sistema discreto modi lenti e modi veloci? Il prof
+cita una soluzione: l'\textbf{operatore delta} (delta operator), proposto dal professore australiano
+Graham Goodwin, che ne ha sviluppato un'intera teoria.
+
+In breve, l'operatore delta non calcola lo stato futuro, ma \emph{l'incremento} dello stato dal
+valore attuale a quello futuro. È una nuova forma del modello discreto:
+\[
+  \Delta x_d(k+1)=\tilde A\,x_d(k)\,\Ts+\dots,\qquad \Ts\to0\ \Rightarrow\ \tilde A\to A,
+\]
+e quindi
+\[
+  \operatorname{eig}(\tilde A)=\{\tilde\lambda\}\ \xrightarrow{\;\Ts\to0\;}\ \operatorname{eig}(A)=\{\lambda\}.
+\]
+Questo risolve il problema: nella forma standard tutti gli autovalori convergono a 1 e distinguerli
+richiede molti bit; con l'operatore delta ciò che è separato nel continuo resta separato nel discreto.
+
+\begin{supporto}
+Il prof non scrive la definizione di $\tilde A$; questa è quella standard. L'incremento dello stato è
+\[
+  \Delta x_d(k+1)=x_d(k+1)-x_d(k)=(\Phi-I)\,x_d(k)+\Gamma u(k)=\Ts\,\tilde A\,x_d(k)+\Ts\,\tilde B\,u(k),
+\]
+con
+\[
+  \tilde A=\frac{\e^{A\Ts}-I}{\Ts},\qquad \tilde B=\frac{\Gamma}{\Ts}.
+\]
+Per un autovalore $\lambda$ di $A$, l'autovalore corrispondente di $\tilde A$ è
+\[
+  \tilde\lambda=\frac{\e^{\lambda\Ts}-1}{\Ts}=\frac{(1+\lambda\Ts+\lambda^2\Ts^2/2+\dots)-1}{\Ts}=\lambda+\frac{\lambda^2\Ts}{2}+\dots
+  \ \xrightarrow{\Ts\to0}\ \lambda .
+\]
+Con i poli dell'esempio (\texttt{poli\_e\_bit.py}):
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+$\Ts$ & $\tilde\lambda_1$ ($\lambda_1=-10$) & $\tilde\lambda_2$ ($\lambda_2=-20$) \\
+\midrule
+$10^{-3}$ & $-9{,}95017$ & $-19{,}80133$ \\
+$10^{-5}$ & $-9{,}99950$ & $-19{,}99800$ \\
+$10^{-6}$ & $-9{,}99995$ & $-19{,}99980$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+I due valori restano lontani fra loro come nel continuo. Con soli 10 bit di mantissa, $p_{d1}$ e
+$p_{d2}$ vengono arrotondati entrambi a $1{,}0$, mentre $\tilde\lambda_1$ e $\tilde\lambda_2$ diventano $-10$ e $-20$: ancora
+perfettamente distinti.
+\end{supporto}
+
+\begin{oprof}
+È un approccio complesso, usato molto raramente, quando c'è davvero il problema di lavorare a
+frequenza molto alta.
+\end{oprof}
+
+\subsection{Conclusione: evitare frequenze di campionamento eccessive}
+
+\begin{teorema}[Messaggio da portare a casa]
+\textbf{Evitare una frequenza di campionamento eccessiva!} Non serve, e richiede più bit sia nei
+calcoli sia nella rappresentazione dei coefficienti.
+\end{teorema}
+
+Come scegliere il numero di bit ottimo, dato un certo $\Ts$, è un problema molto difficile, soprattutto
+per sistemi di ordine alto. In MATLAB c'è un ambiente apposito, il \textbf{Fixed Point Blockset}: simula il
+rumore introdotto dalla quantizzazione dei parametri e della rappresentazione interna. Per esempio si
+parte da 128 cifre, si tronca a 64 e si guarda l'effetto sul comportamento complessivo. Magari resta
+un'oscillazione residua, ma il processo la filtra: si accetta una qualità un po' peggiore in cambio
+di un controllore più economico.
+
+\begin{oprof}
+Non lo approfondiamo: servirebbe un corso intero. Ma da programmatori si può inciampare in
+questo tipo di problemi, e bisogna sapere che esistono.
+\end{oprof}
+
+\begin{supporto}
+Nelle versioni recenti di MATLAB e Simulink le funzioni per la virgola fissa sono raccolte nel
+prodotto \emph{Fixed-Point Designer}; ``Fixed Point Blockset'' è il nome storico usato dal prof.
+\end{supporto}
+
+% =====================================================================
+\section{Quantizzazione dei segnali e derivata}
+\label{sec:derivata}
+
+``Another problem'' per la scelta di $\Ts$ è legato alla quantizzazione dei segnali analogici in
+ingresso (Lezione 5). Si misura un segnale $y_m(t)$, lo si campiona, lo si quantizza, e l'algoritmo
+deve calcolare qualcosa che somigli alla sua derivata nel tempo (Figura~\ref{fig:catena}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (in) at (0,0) {};
+  \draw[sig] (0,0) -- node[above]{$y_m(t)$} (1.6,0);
+  \campionatore{1.6}{0}{$\Ts$}
+  \draw[sig] (2.3,0) -- node[above]{$y_d(k)$} (3.9,0);
+  \node[block, minimum width=14mm] (q) at (4.6,0) {};
+  \draw (4.15,-0.25) -- (4.35,-0.25) -- (4.35,-0.08) -- (4.6,-0.08) -- (4.6,0.08) -- (4.85,0.08) -- (4.85,0.25) -- (5.05,0.25);
+  \node[below] at (4.6,-0.45) {$q$};
+  \draw[sig] (5.3,0) -- node[above]{$y_q(k\Ts)$} (7.0,0);
+  \node[block, right=0pt of {(7.0,0)}, anchor=west] (d) {$\dfrac{1-z^{-1}}{\Ts}$};
+  \draw[sig] (d.east) -- node[above]{$y_{der}(k)$} ++(1.6,0);
+\end{tikzpicture}
+\caption{La catena misura $\to$ campionatore $\to$ quantizzatore (passo $q$) $\to$ derivata all'indietro
+(pag.~5 degli appunti).}
+\label{fig:catena}
+\end{figure}
+
+\subsection{La derivata all'indietro}
+
+La derivata è il limite del rapporto incrementale:
+\[
+  \frac{dy(t)}{dt}=\lim_{dt\to0}\frac{y(t+dt)-y(t)}{dt} .
+\]
+Nel tempo discreto non si può far tendere $dt$ a zero (il passo minimo è $\Ts$) e non si può usare il
+campione futuro (``I cannot go in the future''). La soluzione più semplice è la differenza
+all'indietro di Eulero (backward Euler difference):
+\[
+  y_{der}(k)=\frac{y_q(k)-y_q(k-1)}{\Ts}.
+\]
+Con la proprietà del ritardo della trasformata $\Zt$ ($\Zt[y(k-1)]=z^{-1}Y(z)$):
+\[
+  Y_{der}(z)=\frac{Y_q(z)-z^{-1}Y_q(z)}{\Ts}=Y_q(z)\,\frac{1-z^{-1}}{\Ts}.
+\]
+Il blocco $\frac{1-z^{-1}}{\Ts}$ è quindi la ``derivata nel tempo'' discreta: ingresso meno ingresso ritardato,
+diviso per $\Ts$.
+
+\begin{notafonti}
+Negli appunti la formula è scritta con $y_d(k)-y_d(k-1)$, ma l'ingresso del blocco è il segnale
+quantizzato $y_q$ (lo dice anche la formula con $Y_q(z)$ subito sotto). Uso $y_q$.
+\end{notafonti}
+
+\subsection{Il salto minimo e gli impulsi}
+
+Il segnale quantizzato $y_q(k)$ può cambiare solo a multipli di $q$: la variazione minima visibile,
+in valore assoluto, è $q$. Se la variazione vera è più piccola di $q$, all'uscita del blocco può non
+vedersi nulla, perché il segnale si muove dentro un intervallo di quantizzazione. Quando invece
+il segnale attraversa una soglia:
+\[
+  y_q(k)-y_q(k-1)=q\quad\Longrightarrow\quad y_{der}(k)=\frac{q}{\Ts}.
+\]
+Questo valore \emph{cresce con $q$ e cresce quando $\Ts$ diminuisce}.
+
+\begin{esempio}[Segnale lento che attraversa i livelli]
+Il prof disegna un segnale lento che sale attraversando vari livelli di quantizzazione e poi scende
+un po' (Figura~\ref{fig:pseudo}). Il quantizzatore arrotonda: le soglie sono a $q/2$, $3q/2$, $5q/2$, \dots
+I campioni quantizzati sono
+\[
+  y_q=0,\ 0,\ q,\ q,\ q,\ 3q,\ 4q,\ 4q,\ 3q
+\]
+e la derivata all'indietro, campione per campione, è
+\[
+  y_{der}=0,\ 0,\ \tfrac{q}{\Ts},\ 0,\ 0,\ \tfrac{2q}{\Ts},\ \tfrac{q}{\Ts},\ 0,\ -\tfrac{q}{\Ts}.
+\]
+Il risultato è una sequenza di impulsi isolati, alti multipli di $q/\Ts$, separati da zeri: ``it's
+nothing like the time derivative'' del segnale. Il prof lo chiama \emph{segnale di pseudo-derivata}
+(pseudo-derivative signal).
+\end{esempio}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/pseudo_derivata.pdf}
+\caption{A sinistra: il segnale lento $y(t)$, la sua versione quantizzata $y_q(t)$ (scala verde), le
+soglie di quantizzazione e i campioni. A destra: la pseudo-derivata $y_{der}(k)$, fatta di impulsi
+isolati. Ricostruzione della pag.~6 degli appunti: il segnale è scelto in modo da dare esattamente
+gli impulsi disegnati dal prof (\texttt{pseudo\_derivata.py}).}
+\label{fig:pseudo}
+\end{figure}
+
+\begin{teorema}
+L'altezza degli impulsi della pseudo-derivata vale multipli di $q/\Ts$: \emph{aumenta quando $\Ts$
+diminuisce}.
+\end{teorema}
+
+\begin{altreparole}
+Con un encoder che dà $q=10^{-3}$~rad e $\Ts=1$~ms, un salto di un livello produce una ``velocità'' di
+1~rad/s per un solo campione, poi zero. Con $\Ts=0{,}1$~ms lo stesso salto produce 10~rad/s: campionare
+dieci volte più veloce rende gli impulsi dieci volte più alti, mentre la velocità vera non è cambiata.
+\end{altreparole}
+
+\subsection{Il rimedio: un filtro passa-basso}
+
+Probabilmente implementare la derivata come differenza all'indietro, da sola, non è una buona idea.
+Siccome il risultato è una sequenza di impulsi isolati, lo si fa seguire da un filtro passa-basso,
+che li smussa (Figura~\ref{fig:filtro}): ogni impulso diventa un esponenziale che decade, e la somma
+somiglia di più alla derivata vera. Un'alternativa è un filtro a media mobile (moving average
+filter).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- (0.8,0);
+  \node[block, anchor=west] (d) at (0.8,0) {$\dfrac{1-z^{-1}}{\Ts}$};
+  \draw[sig] (d.east) -- node[above]{impulsi} ++(1.8,0) node[block, anchor=west] (lp) {passa-basso};
+  \draw[sig] (lp.east) -- node[above, pos=0.55]{segnale smussato} ++(3.4,0);
+  \node[block, below=6mm of lp, dashed] (ma) {es.\ media mobile};
+  \draw[-{Stealth[length=2mm]}] (lp.south) -- (ma.north);
+\end{tikzpicture}
+
+\vspace{3mm}
+\includegraphics[width=0.75\textwidth]{fig_it/derivata_filtrata.pdf}
+\caption{In alto: la derivata all'indietro seguita da un passa-basso, per esempio un filtro a media
+mobile (pag.~6). In basso: la pseudo-derivata della Figura~\ref{fig:pseudo} filtrata con un passa-basso
+del primo ordine e con una media mobile su 4 campioni (\texttt{pseudo\_derivata.py}).}
+\label{fig:filtro}
+\end{figure}
+
+\begin{supporto}
+Le due funzioni di trasferimento usate nella figura, con guadagno statico 1:
+\[
+  \text{passa-basso del primo ordine: }\frac{1-a}{1-a\,z^{-1}}\ \ (0<a<1),
+\]
+\[
+  \text{media mobile su }N\text{ campioni: }\frac{1}{N}\sum_{i=0}^{N-1}z^{-i}.
+\]
+Il primo dà $y(k)=a\,y(k-1)+(1-a)\,x(k)$: ogni impulso diventa una sequenza $(1-a)a^k$, un esponenziale
+discreto. La seconda fa la media degli ultimi $N$ valori. Nella figura le due stime oscillano intorno
+a $0{,}39\,q/\Ts$, la pendenza media del segnale vero. Il prezzo è un ritardo: il filtro risponde dopo
+alcuni campioni. Come scegliere il filtro si vedrà in laboratorio.
+\end{supporto}
+
+\begin{labesame}
+In laboratorio si stimerà la velocità del motore derivando la posizione quantizzata letta
+dall'encoder, perché si implementerà una retroazione dello stato con posizione e velocità. La
+differenza di posizione divisa per $\Ts$ sarà molto rumorosa e, siccome la velocità stimata entra
+nel comando del motore, genererà molte vibrazioni. Bisognerà filtrarla.
+\end{labesame}
+
+% =====================================================================
+\section{Allora conviene un \texorpdfstring{$\Ts$}{T} grande?}
+\label{sec:Tgrande}
+
+I due effetti dannosi visti finora (precisione numerica e impulsi della derivata) sono creati da un
+periodo di campionamento \emph{troppo piccolo}. Si potrebbe concludere che $\Ts$ vada aumentato. Il prof:
+non è una buona idea nemmeno quello. La scelta è un \textbf{compromesso} fra i problemi creati da un $\Ts$
+troppo piccolo e quelli creati da un $\Ts$ troppo grande.
+
+\subsection{Esempio: un controllore proporzionale}
+
+Si implementa in digitale un controllore proporzionale con $K_p=1$ (Figura~\ref{fig:prop}). Il segnale
+di errore in ingresso è una sinusoide:
+\[
+  e(t)=y_m(t)=\sin(\Omega t),\qquad \Omega=\frac{\Omega_N}{2}=\frac{\Omega_s}{4}.
+\]
+La sinusoide va al campionatore, è moltiplicata per $K_p=1$ e passa alla tenuta $H_0$, che produce il
+comando $u_H(t)$ per il processo.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (0,0) -- node[above]{$e(t)=y_m(t)$} (2.0,0);
+  \campionatore{2.0}{0}{$\Ts$}
+  \draw[sig] (2.7,0) -- (3.4,0);
+  \node[block, anchor=west] (k) at (3.4,0) {$1$};
+  \node[below=1mm of k] {$K_p=1$};
+  \draw[sig] (k.east) -- ++(0.9,0) node[block, anchor=west] (h) {$H_0$};
+  \draw[sig] (h.east) -- node[above]{$u_H(t)$} ++(1.6,0);
+  % generatore
+  \draw[sig] (0,-1.8) -- node[above]{$\delta(t)$} (1.4,-1.8);
+  \node[block, anchor=west] (g) at (1.4,-1.8) {$\dfrac{\Omega}{s^2+\Omega^2}$};
+  \draw[sig] (g.east) -- node[above]{$\sin(\Omega t)$} ++(1.8,0);
+\end{tikzpicture}
+\caption{In alto: controllore proporzionale digitale con $K_p=1$. In basso: la sinusoide in ingresso
+vista come risposta impulsiva di $\Omega/(s^2+\Omega^2)$ (pag.~6).}
+\label{fig:prop}
+\end{figure}
+
+Il segnale oscillante è associato a una funzione di trasferimento con poli in $\pm\jj\Omega$: la sinusoide è
+la risposta all'impulso di $\frac{\Omega}{s^2+\Omega^2}$. Campionando i modi:
+\[
+  \e^{\pm\jj\Omega t}\xrightarrow{t=k\Ts}\e^{\pm\jj\Omega k\Ts}=\e^{\pm\jj\frac{\pi}{2}k},
+  \qquad\text{perché}\quad \Omega\Ts=\frac{\Omega_s}{4}\Ts=\frac{2\pi}{4\Ts}\Ts=\frac{\pi}{2}.
+\]
+I poli discreti sono $\e^{\pm\jj\pi/2}=\pm\jj$, sul cerchio unitario a $90^\circ$ (Figura~\ref{fig:zoh}, a sinistra).
+Ogni campione il vettore ruota di un quarto di giro, quindi i campioni di $\sin(\Omega t)$ sono
+\[
+  \sin\!\Bigl(\frac{\pi}{2}k\Bigr)=0,\ 1,\ 0,\ -1,\ 0,\ 1,\ \dots
+\]
+(quattro campioni per periodo). Passati alla tenuta, diventano una scala: $0$ per un periodo $\Ts$, poi
+$1$, poi $0$, poi $-1$, e così via (Figura~\ref{fig:zoh}, a destra). È un segnale periodico, con lo stesso
+periodo della sinusoide in ingresso.
+
+\subsection{Ripasso: la serie di Fourier}
+\label{sub:ripasso-fourier}
+
+\begin{supporto}
+Questa sottosezione non è stata svolta a lezione.
+
+Un segnale periodico $x(t)$ con periodo $T_0$ si può scrivere come somma di sinusoidi a frequenze
+multiple di $\omega_0=2\pi/T_0$ (serie di Fourier):
+\[
+  x(t)=a_0+\sum_{n=1}^{\infty}A_n\sin(n\omega_0t+\varphi_n).
+\]
+\begin{itemize}
+  \item $a_0$ è il valore medio;
+  \item il termine con $n=1$ è la \textbf{fondamentale}, alla stessa frequenza $\omega_0$ del segnale;
+  \item i termini con $n\ge2$ sono le \textbf{armoniche}, a frequenze $2\omega_0,3\omega_0,\dots$
+\end{itemize}
+Ampiezze e fasi si ricavano con gli integrali su un periodo
+$a_n=\frac{2}{T_0}\int_0^{T_0}x(t)\cos(n\omega_0t)\,dt$, $b_n=\frac{2}{T_0}\int_0^{T_0}x(t)\sin(n\omega_0t)\,dt$,
+$A_n=\sqrt{a_n^2+b_n^2}$.
+
+\textbf{Esempio: onda quadra} di ampiezza 1: $x(t)=\frac{4}{\pi}\bigl(\sin\omega_0t+\frac13\sin3\omega_0t+\frac15\sin5\omega_0t+\dots\bigr)$.
+Ci sono solo armoniche dispari, con ampiezza che cala come $1/n$. La fondamentale ha ampiezza
+$4/\pi\approx1{,}27$, \emph{diversa} dall'ampiezza 1 dell'onda: ampiezza dell'onda e ampiezza della
+fondamentale non coincidono. Più armoniche si sommano, più la somma assomiglia agli spigoli dell'onda
+(Figura~\ref{fig:fourier}).
+
+\textbf{Perché serve.} Se un segnale periodico entra in un sistema lineare, ogni armonica passa
+attraverso la risposta in frequenza $G(\jj n\omega_0)$ separatamente. Se il sistema è un passa-basso, le
+armoniche alte vengono attenuate molto e in uscita resta soprattutto la fondamentale. La potenza
+media del segnale è la somma delle potenze delle componenti, $a_0^2+\sum_nA_n^2/2$ (teorema di
+Parseval): è il modo per misurare ``quanta energia'' sta nella fondamentale e quanta nelle armoniche.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/fourier_quadra.pdf}
+\caption{Ripasso: onda quadra e somme parziali della sua serie di Fourier (solo fondamentale; armoniche
+1 e 3; armoniche dispari fino alla 9).}
+\label{fig:fourier}
+\end{figure}
+
+\subsection{L'uscita della tenuta non è una sinusoide}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/zoh_sinusoide.pdf}
+\caption{A sinistra: i poli discreti $\pm\jj$ della sinusoide a $\Omega=\Omega_s/4$. Al centro: la sinusoide e i suoi
+campioni $0,1,0,-1,\dots$ A destra: l'uscita a scala della tenuta e la sua fondamentale (verde),
+più bassa e in ritardo rispetto alla sinusoide originale (puntini). Pag.~6--7 degli appunti; ampiezza
+e ritardo della fondamentale calcolati con \texttt{zoh\_sinusoide.py}.}
+\label{fig:zoh}
+\end{figure}
+
+Con questo esempio molto semplice si vede che campionatore e tenuta \emph{non ricostruiscono} il
+segnale originale: l'uscita è sempre un segnale a scala. Per la serie di Fourier, il segnale $u_H(t)$
+contiene:
+\begin{itemize}
+  \item una \textbf{fondamentale} a frequenza $\Omega$, la stessa dell'ingresso;
+  \item più \textbf{diverse armoniche};
+  \item e la fondamentale ha un'\textbf{ampiezza diversa da 1}, quindi non è il segnale originale.
+\end{itemize}
+La differenza fra la sinusoide e la scala può essere filtrata o no dal processo, a seconda della sua
+risposta in frequenza.
+
+\begin{supporto}
+I valori numerici, che il prof ricaverà nella prossima lezione, calcolati con la serie di Fourier della
+scala (\texttt{zoh\_sinusoide.py}): la fondamentale vale $0{,}900\sin\bigl(\Omega(t-\Ts/2)\bigr)$, cioè ampiezza
+$\frac{\sin(\pi/4)}{\pi/4}\approx0{,}90$ e ritardo di mezzo periodo di campionamento (lo stesso $\Ts/2$ della Lezione 8).
+Le armoniche presenti sono solo quelle dispari: $3\Omega$ con ampiezza $0{,}30$, $5\Omega$ con $0{,}18$, $7\Omega$ con
+$0{,}13$. Si noti che $3\Omega=\Omega_s-\Omega$ e $5\Omega=\Omega_s+\Omega$: le armoniche stanno intorno alla frequenza di
+campionamento.
+\end{supporto}
+
+\subsection{Anticipo della prossima lezione}
+
+Il prof annuncia che nella lezione successiva (``tomorrow'') convertirà la tenuta di ordine zero in una
+funzione di trasferimento e ne studierà la risposta in frequenza. Così si potrà vedere:
+\begin{itemize}
+  \item quali armoniche sono generate dalla tenuta e che cosa arriva davvero al processo;
+  \item quanta energia c'è nella fondamentale rispetto al segnale ideale;
+  \item che effetto hanno le frequenze alias;
+  \item che cosa si perde, in purezza del segnale applicato, abbassando la frequenza di
+        campionamento.
+\end{itemize}
+Il prof chiude con ``remember that we are in VM'': probabilmente l'aula della lezione successiva, ma
+la trascrizione non permette di capirlo.
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Campionando, il semipiano sinistro (nella striscia $|\omega|\le\Omega_N$) va dentro il cerchio unitario e il
+destro fuori, i poli reali vanno sul semiasse reale positivo e quelli a $\pm\jj\Omega_N$ sul semiasse reale
+negativo, con la distanza dall'origine che fissa la velocità di decadimento e l'angolo la frequenza.
+La frequenza di campionamento non va scelta troppo alta, perché i poli discreti si ammassano vicino a
+1 (servono più bit, meglio una cascata di blocchi semplici o l'operatore delta) e la derivata di un
+segnale quantizzato diventa un treno di impulsi alti $q/\Ts$; ma nemmeno troppo bassa, perché la tenuta
+trasforma una sinusoide in una scala con fondamentale attenuata e armoniche.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Dove finiscono nel piano $z$ l'asse immaginario, il semiasse reale negativo e
+        le semirette $\sigma\pm\jj\Omega_N$ con $\sigma<0$ del piano $s$?
+  \item \emph{(Derivazione)} Mostra che i poli $\sigma'\pm\jj\Omega_N$ diventano entrambi $-\e^{\sigma'\Ts}$ e scrivi i primi
+        quattro campioni del modo discreto.
+  \item \emph{(Perché succede)} Perché $\sin(\Omega_Nt)$ campionata dà solo zeri, mentre $\cos(\Omega_Nt)$ dà
+        $1,-1,1,\dots$?
+  \item \emph{(Applicazione numerica)} Con $\Ts=10^{-4}$~s, quanto valgono $p_{d1}$ e $p_{d2}$ per i poli $-10$ e
+        $-20$, e quanto vale la loro differenza? Circa quanti bit frazionari servono per distinguerli?
+  \item \emph{(Perché succede)} Perché la forma espansa $z^2-(p_{d1}+p_{d2})z+p_{d1}p_{d2}$ richiede circa il
+        doppio dei bit della forma in cascata?
+  \item \emph{(Derivazione)} Ricava $\tilde\lambda=(\e^{\lambda\Ts}-1)/\Ts$ dall'incremento $x_d(k+1)-x_d(k)$ e mostra che tende
+        a $\lambda$ per $\Ts\to0$.
+  \item \emph{(Applicazione numerica)} Un encoder ha $q=2\pi/4096$~rad e $\Ts=0{,}5$~ms. Quanto vale il
+        più piccolo impulso non nullo della pseudo-derivata? E se $\Ts$ si dimezza?
+  \item \emph{(Errore tipico)} Uno studente dice: ``campiono il più velocemente possibile, così il
+        controllo digitale è uguale a quello continuo''. Che cosa gli rispondi?
+  \item \emph{(Applicazione)} Una sinusoide a $\Omega=\Omega_s/4$ passa per campionatore e tenuta. Disegna
+        l'uscita e spiega perché contiene armoniche e una fondamentale di ampiezza diversa da 1.
+  \item \emph{(Legame con i laboratori)} Perché nel laboratorio la velocità del motore stimata dalla
+        posizione dell'encoder va filtrata, e che cosa succede al motore se non lo si fa?
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Verifiche in Python}
+\label{app:python}
+
+\begin{supporto}
+\textbf{Poli, bit e operatore delta} (\texttt{poli\_e\_bit.py}).
+\lstinputlisting[language=Python]{poli_e_bit.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+1) Poli discreti
+   T = 1e-03 s:  p_d1 = 0.99004983   p_d2 = 0.98019867
+   T = 1e-05 s:  p_d1 = 0.99990000   p_d2 = 0.99980002
+   T = 1e-06 s:  p_d1 = 0.99999000   p_d2 = 0.99998000
+   a T = 1e-6: |p2-p1|/|p1| = 100%,  |p_d1-p_d2| = 1.000e-05 = 0.0010 %
+
+2) Coefficienti in virgola fissa con n bit frazionari (T = 1e-6 s)
+   esatti: a1 = -1.999970000250, a2 = 0.999970000450
+    n | cascata: poli continui equivalenti | forma espansa: poli continui equivalenti
+   12 |      0.00      0.00            |      0.00       0.00
+   16 |    -15.26    -15.26            |      0.00     -30.52
+   18 |    -11.44    -19.07            |      0.00     -30.52
+   20 |     -9.54    -20.03            |      0.00     -29.56
+   24 |    -10.01    -20.03            |      0.00     -29.98
+   32 |    -10.00    -20.00            |    -15.00    +2.80j     -15.00    -2.80j
+   36 |    -10.00    -20.00            |    -10.39     -19.61
+   40 |    -10.00    -20.00            |    -10.01     -19.99
+
+3) Operatore delta: F~ = (e^{FT} - 1)/T per ciascun autovalore
+   T = 1e-03:  lambda~ = -9.95017, -19.80133
+   T = 1e-05:  lambda~ = -9.99950, -19.99800
+   T = 1e-06:  lambda~ = -9.99995, -19.99980
+   con 10 bit di mantissa (T = 1e-6):  p_d -> 1.0, 1.0   lambda~ -> -10.0, -20.0
+\end{verbatim}
+}
+
+\textbf{Pseudo-derivata} (\texttt{pseudo\_derivata.py}).
+\lstinputlisting[language=Python]{pseudo_derivata.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+y_q / q      : [0, 0, 1, 1, 1, 3, 4, 4, 3]
+y_der T / q  : [0, 0, 1, 0, 0, 2, 1, 0, -1]
+passa-basso  : [0.0, 0.0, 0.4, 0.24, 0.144, 0.886, 0.932, 0.559, -0.065]
+media mobile : [0.0, 0.0, 0.25, 0.25, 0.25, 0.75, 0.75, 0.75, 0.5]
+derivata vera (media): 0.394
+un salto di un livello con q = 1e-3 e T = 1e-03 da' un impulso di 1
+un salto di un livello con q = 1e-3 e T = 1e-04 da' un impulso di 10
+\end{verbatim}
+}
+
+\textbf{Sinusoide campionata e tenuta} (\texttt{zoh\_sinusoide.py}).
+\lstinputlisting[language=Python]{zoh_sinusoide.py}
+Uscita:
+{\footnotesize
+\begin{verbatim}
+campioni: [0.0, 1.0, 0.0, -1.0, -0.0, 1.0, 0.0, -1.0]
+polo discreto e^{j Omega T} = 1j
+armonica 1 (frequenza 1*Omega): ampiezza 0.9003, fase  -44.96 gradi
+armonica 3 (frequenza 3*Omega): ampiezza 0.3001, fase   45.14 gradi
+armonica 5 (frequenza 5*Omega): ampiezza 0.1801, fase  -44.77 gradi
+armonica 7 (frequenza 7*Omega): ampiezza 0.1286, fase   45.32 gradi
+previsto per la fondamentale: sin(pi/4)/(pi/4) = 0.9003, ritardo T/2 -> fase -45.0 gradi
+armoniche pari:  [0.0, 0.0, 0.0]
+\end{verbatim}
+}
+Le figure si generano con \texttt{python3 figs9.py it en}.
+\end{supporto}
+
+\end{document}

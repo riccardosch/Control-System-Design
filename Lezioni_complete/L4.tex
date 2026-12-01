@@ -1,0 +1,1340 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,calc,shapes.geometric}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage[siunitx]{circuitikz}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\DeclareMathOperator{\adj}{adj}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em}
+\lstdefinelanguage{pseudo}{morekeywords={read,write,goto,loop}, sensitive=true, morecomment=[l]{\%}}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=12mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  cut/.style={decorate, decoration={snake, amplitude=0.6mm, segment length=3mm}, thick},
+}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 4 --- Segnali, sistemi e dal modello al codice:\\
+equivalente discreto in variabili di stato, equazione alle differenze, algoritmo ricorsivo}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{7 ottobre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts$ & periodo di campionamento; $k$ indice del campione, $t=k\Ts$ \\
+pedice $d$ & grandezza a tempo discreto ($u_d(k)$, $y_d(k)$, $x_d(k)$, $F_d$, \dots) \\
+$x(t)\in\mathbb{R}^n$ & vettore di stato; $n$ è l'ordine del sistema \\
+$F,\,G,\,H,\,J$ & matrici del modello in variabili di stato continuo \\
+$F_d,\,G_d,\,H_d,\,J_d$ & matrici del modello in variabili di stato discreto \\
+$q$ & passo di quantizzazione dell'A/D; $N$ numero di bit \\
+$N(s),D(s)$ & numeratore e denominatore di $G(s)$; ``$\deg$'' indica il grado \\
+$m$, $n$ & grado del numeratore e del denominatore di $P_d(z)$ \\
+$a_i^*$, $b_j^*$ & coefficienti normalizzati (denominatore monico in $z^{-1}$) \\
+$u_{-1}$, $y_{-1}$ & variabili di programma: ingresso e uscita al passo precedente \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Il prof scrive il modello in variabili di stato con
+$F,G,H,J$. Nel corso di Automatica di solito si usano $A,B,C,D$, e i Lecture Notes usano
+$A,B,C,D$ in continuo e $\Phi,\Gamma$ in discreto. La corrispondenza è
+$F\leftrightarrow A$, $G\leftrightarrow B$, $H\leftrightarrow C$, $J\leftrightarrow D$,
+$F_d\leftrightarrow\Phi$, $G_d\leftrightarrow\Gamma$. In questo documento seguo il prof.
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Classificare i segnali in base a dominio e codominio: analogici, campionati, quantizzati,
+        numerici.
+  \item Capire che cosa fa un convertitore A/D: campionamento, quantizzazione e codifica.
+  \item Ricordare le proprietà dei sistemi su cui lavora il corso: orientati, dinamici, lineari,
+        causali, tempo-invarianti. Capire perché $\deg N\le\deg D$ equivale alla causalità.
+  \item Scrivere l'equivalente discreto di un sistema in variabili di stato e ricavarne la
+        funzione di trasferimento $P_d(z)$.
+  \item Trasformare qualunque funzione di trasferimento in $z$ in un'equazione alle differenze
+        (modello ARMA).
+  \item Implementare un controllore come algoritmo ricorsivo, a partire dalla rete correttrice
+        discretizzata con Eulero.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+L'obiettivo del corso è far controllare a un computer una macchina fisica. La macchina vive nel
+tempo continuo e si descrive con equazioni differenziali. Il computer, ogni $\Ts$ secondi,
+legge un numero, calcola e scrive un numero. La prima parte del corso costruisce il ponte tra
+questi due mondi (Figura~\ref{fig:catena}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=8mm and 9mm, every node/.style={font=\small},
+  box/.style={draw, rectangle, minimum height=11mm, text width=21mm, align=center}]
+\node[box] (fis) {fisica del processo};
+\node[box, right=of fis] (Ps) {$P(s)$ o\\ $F,G,H,J$};
+\node[box, right=of Ps, very thick] (Pd) {$P_d(z)$\\ (DTE)};
+\node[box, right=of Pd] (Cd) {progetto di $C_d(z)$};
+\node[box, below=12mm of Cd, very thick] (eq) {equazione alle differenze};
+\node[box, left=of eq, very thick] (code) {ciclo di codice};
+\node[box, above=10mm of Ps] (Cs) {$C(s)$};
+\draw[sig] (fis) -- (Ps); \draw[sig] (Ps) -- node[below, font=\scriptsize] {L3, L4} (Pd);
+\draw[sig] (Pd) -- (Cd); \draw[sig] (Cd) -- node[right, font=\scriptsize] {L4} (eq);
+\draw[sig] (eq) -- node[below, font=\scriptsize] {L4} (code);
+\draw[sig] (Ps) -- (Cs);
+\draw[sig, dashed] (Cs) -| node[pos=0.25, above, font=\scriptsize] {scorciatoia Eulero/Tustin (L3)} (Cd);
+\end{tikzpicture}
+\caption{La catena della prima parte del corso. In grassetto i passaggi trattati in questa
+lezione. La freccia tratteggiata è la scorciatoia della Lezione 3: progettare $C(s)$ in continuo
+e tradurlo in discreto.}
+\label{fig:catena}
+\end{figure}
+
+La Lezione 4 fa due cose.
+\begin{enumerate}
+  \item Prepara il terreno: che segnali esistono (l'A/D trasforma un segnale analogico in
+        numeri) e su quali sistemi lavoriamo. Sono le ipotesi che rendono valide le funzioni di
+        trasferimento.
+  \item Chiude la catena: dal modello in variabili di stato a $P_d(z)$, e da una qualunque
+        funzione di trasferimento in $z$ a un ciclo di codice.
+\end{enumerate}
+
+Per chi viene dall'informatica: una funzione di trasferimento in $z$ è una
+\emph{specifica}; l'equazione alle differenze è una \emph{relazione di ricorrenza} (come
+Fibonacci, $F_k=F_{k-1}+F_{k-2}$); il ciclo di codice ne è l'\emph{implementazione}.
+
+Le parti successive del corso, secondo la mappa della Lezione 2, sono l'identificazione dei
+parametri (con il Laboratorio 1), i modelli in variabili di stato con stima dello stato e dei
+disturbi (con il Laboratorio 2) e il controllo del moto ad alte prestazioni con feedforward
+(con il Laboratorio 3).
+\end{supporto}
+
+% =====================================================================
+\section{Apertura}
+
+Il prof torna sul career day. Uno studente non ha prenotato colloqui perché non è interessato
+alle aziende presenti. Il prof consiglia di riconsiderare: anche senza interesse, è
+un'occasione per allenarsi a presentarsi e a convincere un interlocutore. Lo vede come un
+esercizio di comunicazione.
+
+\begin{notafonti}
+Seguono alcune battute del prof (sulla persona ``bersaglio'' delle sue domande in aula) non
+legate ai contenuti. Le ometto.
+\end{notafonti}
+
+% =====================================================================
+\section{Segnali: dominio e codominio}
+\label{sec:segnali}
+
+Nella lezione precedente un segnale è stato definito come una funzione che porta informazione.
+Le caratteristiche del suo \emph{dominio} (la variabile indipendente, di solito il tempo) e del
+suo \emph{codominio} (i valori che può assumere) definiscono il tipo di segnale.
+
+\subsection{Segnali causali}
+
+\begin{definizione}[Segnale causale]
+Un segnale $f(t)$ è \emph{causale} (causal) se è nullo per $t<0$:
+\[
+  f(t)\;\begin{cases} =0 & t<0\\ \neq 0 & t\ge 0.\end{cases}
+\]
+\end{definizione}
+Nel corso, salvo indicazione contraria, \emph{tutti} i segnali sono causali.
+
+\begin{esempio}[Posizione angolare di un motore]
+L'angolo $\theta(t)$ di un motore, misurato da quando lo accendiamo, è nullo prima di $t=0$
+(Figura~\ref{fig:causale}). Il codominio è $\theta(t)\in\mathbb{R}$, il dominio è
+$t\in\mathbb{R}_0^+$ (reali non negativi).
+\end{esempio}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/causale.pdf}
+\caption{Un segnale causale: $\theta(t)$ è nullo per $t<0$.}
+\label{fig:causale}
+\end{figure}
+
+\begin{notafonti}
+Negli appunti il prof scrive ``$\theta(t)=\mathbb{R}$''. Si intende $\theta(t)\in\mathbb{R}$:
+il valore del segnale appartiene ai reali.
+\end{notafonti}
+
+\begin{definizione}[Segnale analogico]
+Un segnale è \emph{analogico} (analog) se sia il dominio sia il codominio sono reali:
+$t\in\mathbb{R}_0^+$ e $f(t)\in\mathbb{R}$.
+\end{definizione}
+
+\subsection{Non tutti i segnali sono a tempo continuo: la giostra}
+
+\begin{esempio}[La giostra]
+Su una giostra (merry-go-round) che gira a velocità costante $\omega$ c'è una persona che ci
+interessa. Un osservatore fermo a terra la vede solo quando passa davanti a lui, cioè una volta
+per giro (Figura~\ref{fig:giostra}). Se il giro dura $\Ts$, l'osservatore la vede agli istanti
+\[
+  t = k\Ts,\qquad k=0,1,2,\dots
+\]
+$\Ts$ è il \emph{periodo di campionamento} (sampling period) e gli istanti $k\Ts$ sono gli
+\emph{istanti di campionamento} (sampling instants). Il fenomeno vive nel tempo continuo, ma lo
+osserviamo solo in istanti specifici.
+\end{esempio}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/giostra.pdf}
+\caption{Sinistra: la giostra vista dall'alto, con la persona (cerchio verde) e l'osservatore
+(triangolo nero). Destra: l'osservatore raccoglie un'informazione solo a $0,\Ts,2\Ts,3\Ts$.
+Ricostruzione: il prof disegna la giostra in prospettiva.}
+\label{fig:giostra}
+\end{figure}
+
+In questo caso il dominio è in corrispondenza con i numeri naturali: al campione $k$ corrisponde
+il tempo $k\Ts$. Il codominio dipende da che cosa osserviamo:
+\begin{itemize}
+  \item può essere reale, per esempio quanto ci piace la persona su una scala continua
+        ($y\in\mathbb{R}$, anche limitato a un intervallo);
+  \item può essere binario: la persona c'è o non c'è ($y\in\{0,1\}$).
+\end{itemize}
+
+\begin{notafonti}
+Negli appunti il prof scrive ``$y\in[1,0]$''. Dato il contesto (presenza o assenza) e la
+trascrizione (``binary''), lo leggo come l'insieme $\{0,1\}$ e non come l'intervallo reale.
+\end{notafonti}
+
+\subsection{Un segnale ``strano'': il PWM}
+
+Il prof mostra un segnale tipico dell'elettronica di potenza: il segnale PWM (pulse width
+modulation, modulazione di larghezza d'impulso), in Figura~\ref{fig:pwm}.
+\begin{itemize}
+  \item Il tempo è diviso in periodi di durata $\Ts$.
+  \item In ogni periodo il segnale vale 1 per un tempo $t_{on}$ e 0 per il resto.
+  \item Il \emph{duty cycle} (ciclo di lavoro) del periodo $x$ è
+        \[ dc_x = \frac{t_{on,x}}{\Ts}. \]
+        Con $t_{on}=\Ts$ si ha il 100\%, con $t_{on}=0$ lo 0\%.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/pwm.pdf}
+\caption{Segnale PWM: in ogni periodo $\Ts$ il segnale vale 1 per un tempo $t_{on,x}$.}
+\label{fig:pwm}
+\end{figure}
+
+Il segnale assume solo due valori, $y\in\{0,1\}$, un sottoinsieme dei naturali. Ma l'informazione
+utile sta in $t_{on}\in[0,\Ts[$, che è un numero reale. Anche se il segnale sembra semplice, ciò
+che conta, il duty cycle, è in teoria un numero reale.
+
+\begin{notafonti}
+Negli appunti il prof scrive ``$y\in[0,1]\subset\mathbb{N}$''. Anche qui si intende l'insieme
+dei due valori $\{0,1\}$.
+\end{notafonti}
+
+% =====================================================================
+\section{Classificazione dei segnali}
+\label{sec:classi}
+
+Ci interessano segnali che descrivono un fenomeno nel tempo. Il prof li classifica con due
+domande, a cui associa quattro colori negli appunti.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& \textbf{Possibilità} & \textbf{Colore negli appunti} \\
+\midrule
+Dominio (tempo) & continuo: $t\in\mathbb{R}$ & rosso \\
+                & discreto: $t=k\Ts$, $k\in\mathbb{N}$ & blu \\
+Codominio (ampiezza) & continua: valori reali, es. la temperatura & verde \\
+                     & discreta: un insieme finito di valori & viola \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Combinando le due domande si ottengono quattro classi.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+& \textbf{Ampiezza continua} & \textbf{Ampiezza discreta} \\
+\midrule
+\textbf{Tempo continuo} & analogico & quantizzato \\
+\textbf{Tempo discreto} & campionato & numerico \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Segnale analogico e segnale campionato}
+
+Il segnale analogico ha tempo e ampiezza reali (Figura~\ref{fig:anacamp}, sinistra).
+
+Se leggiamo lo stesso segnale solo agli istanti di campionamento otteniamo una sequenza di punti
+isolati (Figura~\ref{fig:anacamp}, destra). I punti non sono collegati: esistono solo negli
+istanti di campionamento. Il tempo è un multiplo intero del periodo, quindi possiamo numerare
+ogni campione con un indice. L'ampiezza resta reale, $y_d(k\Ts)\in\mathbb{R}$, perché leggiamo il
+valore esatto senza approssimazioni.
+
+\begin{definizione}[Segnale campionato]
+Un segnale \emph{campionato} (sampled) ha tempo discreto e ampiezza continua.
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/analog_campionato.pdf}
+\caption{Sinistra: segnale analogico (linea continua). Destra: lo stesso segnale campionato,
+punti isolati a $t=k\Ts$.}
+\label{fig:anacamp}
+\end{figure}
+
+\subsection{Quantizzazione dell'ampiezza}
+
+Nella realtà leggiamo il valore con un'accuratezza limitata. Dividiamo l'insieme dei valori
+possibili in intervalli (bande) e assegniamo un unico valore a ogni banda. Il segnale continuo
+viene così mappato su un insieme \emph{finito} di valori. È la \emph{quantizzazione}
+(quantization).
+
+Nell'esempio del prof (Figura~\ref{fig:quant}) ci sono cinque livelli, e a ogni banda si assegna
+il valore inferiore. Gli istanti $t_1,t_2,\dots$ sono quelli in cui il segnale passa da una banda
+all'altra. Il segnale quantizzato resta costante finché il segnale originale rimane nella stessa
+banda e salta di livello a ogni attraversamento. Il prof precisa che il valore assegnato può
+essere anche la media della banda o uno dei due estremi.
+
+\begin{definizione}[Segnale quantizzato]
+Un segnale \emph{quantizzato} (quantized) ha tempo continuo e ampiezza discreta.
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/quantizzato.pdf}
+\caption{Sinistra: il segnale (curva rossa) e le soglie tra le bande (linee orizzontali). Le linee
+verticali tratteggiate sono gli istanti di attraversamento $t_1,t_2,\dots$ Destra: il segnale
+quantizzato, che prende il valore inferiore della banda. Ricostruzione: i livelli e il segnale
+del prof sono qualitativi; qui gli attraversamenti sono sette invece degli otto del disegno.}
+\label{fig:quant}
+\end{figure}
+
+\subsection{Segnale numerico}
+
+Se leggiamo il segnale quantizzato agli istanti di campionamento otteniamo un segnale discreto
+sia nel tempo sia nell'ampiezza (Figura~\ref{fig:numerico}).
+
+\begin{definizione}[Segnale numerico]
+Un segnale \emph{numerico} (numerical) ha tempo discreto e ampiezza discreta. È il tipo di
+segnale che una CPU è in grado di elaborare.
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/numerico.pdf}
+\caption{Sinistra: il segnale quantizzato letto agli istanti $k\Ts$ (quadrati neri). Destra: il
+segnale numerico che ne risulta (quadrati viola).}
+\label{fig:numerico}
+\end{figure}
+
+\paragraph{Digressione: i computer analogici.} Esistono solo computer digitali? No. Un tempo
+esistevano computer analogici, fatti di amplificatori operazionali. Emulavano le leggi della
+fisica (per esempio le leggi di Newton) con circuiti progettati apposta. Erano complicati da
+costruire, ma davano risultati in tempo reale.
+
+% =====================================================================
+\section{Il convertitore analogico-digitale (A/D)}
+\label{sec:ad}
+
+Il prof anticipa uno dei componenti del sistema di controllo su computer, che verrà analizzato
+più a fondo in seguito: il convertitore analogico-digitale (analog-to-digital converter, A/D o
+ADC). È l'interfaccia tra il segnale analogico e i numeri che il computer elabora.
+
+\begin{oprof}
+Il prof approfondisce ogni componente perché ognuno introduce una \emph{non idealità} nella
+catena di controllo: un problema di cui essere consapevoli e da risolvere in qualche modo.
+\end{oprof}
+
+\subsection{Ripasso: come funziona un A/D}
+
+\begin{supporto}
+Un A/D a $N$ bit lavora su un intervallo di tensione di ampiezza $V_{FS}$ (fondo scala, full
+scale), per esempio da 0 a 5~V. Con $N$ bit si possono scrivere $2^N$ numeri diversi, da $0$ a
+$2^N-1$. L'intervallo $V_{FS}$ viene quindi diviso in $2^N$ bande di ampiezza
+\[
+  q = \frac{V_{FS}}{2^N},
+\]
+il \emph{passo di quantizzazione} (quantization step): la più piccola variazione di tensione che
+l'A/D riesce a distinguere.
+
+Data una tensione $v$, l'A/D restituisce l'intero $M$ della banda in cui cade $v$:
+\begin{itemize}
+  \item con il \emph{troncamento} (truncation), $M=\lfloor v/q\rfloor$: si prende il valore
+        inferiore della banda, come nell'esempio del prof. L'errore $v-Mq$ è tra $0$ e $q$;
+  \item con l'\emph{arrotondamento} (rounding), $M$ è l'intero più vicino a $v/q$. L'errore è
+        tra $-q/2$ e $q/2$.
+\end{itemize}
+
+\emph{Esempio numerico.} $N=12$ bit e $V_{FS}=10$~V danno $q=10/4096\approx 2{,}44$~mV. La
+tensione $3{,}000$~V dà $v/q=1228{,}8$, quindi $M=1228$ con il troncamento e $M=1229$ con
+l'arrotondamento.
+\end{supporto}
+
+\subsection{La catena di conversione}
+
+La conversione avviene in tre passi (Figura~\ref{fig:adc}).
+\begin{enumerate}
+  \item \textbf{Campionamento.} Si legge $u(t)$ agli istanti $k\Ts$ e si ottiene il segnale a
+        tempo discreto $u_d(k\Ts)$, fatto di letture reali.
+  \item \textbf{Quantizzazione.} Il quantizzatore, con passo $q$, assegna ogni campione a una
+        banda. Il risultato $u_{dq}(k\Ts)$ è un segnale \emph{campionato e quantizzato}.
+  \item \textbf{Codifica.} Moltiplicando per $1/q$ si ottiene un numero intero, compreso tra
+        $0$ e $2^N-1$ dove $N$ è il numero di bit dell'A/D. Di solito è in formato binario.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node (u) at (0,0) {$u(t)$};
+\coordinate (s1) at (1.3,0); \coordinate (s2) at (1.9,0);
+\draw (u) -- (s1); \draw[thick] (s1) -- ++(0.5,0.3);
+\node[below] at (1.6,-0.05) {$\Ts$};
+\node[block, minimum width=16mm] (Q) at (4.4,0) {quantizzatore\\ passo $q$};
+\node[block] (q) at (8.2,0) {$\dfrac{1}{q}$};
+\node[right] (out) at (10.2,0) {intero in $[0,\,2^N-1]$};
+\draw[sig] (s2) -- node[above] {$u_d(k\Ts)$} (Q);
+\draw[sig] (Q) -- node[above] {$u_{dq}(k\Ts)$} node[below, font=\scriptsize, align=center] {campionato\\ e quantizzato} (q);
+\draw[sig] (q) -- node[below, font=\scriptsize] {binario} (out);
+\draw (9.25,-0.2) -- (9.45,0.2);
+\end{tikzpicture}
+\caption{La catena di conversione dell'A/D: campionatore di periodo $\Ts$, quantizzatore di
+passo $q$, divisione per $q$. Il risultato è un intero a $N$ bit.}
+\label{fig:adc}
+\end{figure}
+
+In sintesi, il segnale continuo diventa una sequenza di numeri, ognuno dei quali rappresenta in
+modo approssimato l'ingresso in un certo istante. Prima lo si rende discreto nel tempo, poi si
+assegna ogni valore a un intervallo, e a ogni intervallo si associa un codice intero. Il prof lo
+riassume così: si ``affetta'' il segnale orizzontalmente nel tempo e verticalmente
+nell'ampiezza.
+
+\begin{notafonti}
+I Lecture Notes (§2.2.2) definiscono lo stesso passo $q=V_{FS}/2^N$ e usano l'arrotondamento.
+Nel loro esempio ($N=8$, $V_{FS}=5$~V, $y=1{,}72$~V) riportano però $q=0{,}0196078431$, che è
+$5/255$ e non $5/2^8$. Con la loro stessa formula si ottiene $q=5/256=0{,}01953125$ e
+$1{,}72/q\approx 88{,}06$, quindi $M=88$. Il risultato finale coincide, ma il valore di $q$ è
+probabilmente un errore dei Lecture Notes. Il prof, negli appunti, usa il valore inferiore della
+banda, cioè il troncamento.
+\end{notafonti}
+
+% =====================================================================
+\section{Classificazione dei sistemi}
+\label{sec:sistemi}
+
+Finora abbiamo parlato di segnali. I segnali sono ingressi e uscite di un \emph{sistema}: gli
+ingressi rappresentano le sorgenti di energia applicate, le uscite gli effetti di queste
+variazioni.
+
+\subsection{Sistemi orientati}
+
+Rappresentiamo un sistema $\Sigma$ come un blocco, con una freccia entrante (le cause) e una
+uscente (gli effetti), come in Figura~\ref{fig:orientato}. La direzione va dall'ingresso
+all'uscita.
+
+\begin{definizione}[Sistema orientato]
+Un sistema è \emph{orientato} (oriented) se si possono separare le cause dagli effetti, cioè gli
+ingressi dalle uscite. Le cause possono essere comandi applicati dagli attuatori oppure disturbi.
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[block, minimum width=18mm, minimum height=11mm] (S) {$\Sigma$};
+\draw[sig] ($(S.west)+(-30mm,0)$) -- node[above] {cause} node[below, font=\scriptsize] {comandi, disturbi} (S);
+\draw[sig] (S) -- node[above] {effetti} ++(22mm,0);
+\end{tikzpicture}
+\caption{Sistema orientato: le cause entrano, gli effetti escono.}
+\label{fig:orientato}
+\end{figure}
+
+\subsection{Sistemi statici e dinamici}
+
+Il prof usa i tre componenti elettrici di base (Figura~\ref{fig:circuiti}).
+\begin{itemize}
+  \item Resistore: $v_R(t)=R\,i(t)$.
+  \item Induttore: $v_L(t)=L\,\dfrac{di(t)}{dt}$.
+  \item Condensatore: $i(t)=C\,\dfrac{dv_C(t)}{dt}$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{circuitikz}[every node/.style={font=\small}]
+\draw (0,0) node[ocirc]{} to[short, i=$i$] (0.9,0) to[R, l=$R$, v_<=$v_R$] (2.6,0) node[ocirc]{};
+\node at (1.3,-1.4) {statico};
+\draw (4.2,0) node[ocirc]{} to[short, i=$i$] (5.1,0) to[L, l=$L$, v_<=$v_L$] (6.8,0) node[ocirc]{};
+\node at (5.5,-1.4) {dinamico};
+\draw (8.4,0) node[ocirc]{} to[short, i=$i$] (9.3,0) to[C, l=$C$, v_<=$v_C$] (11.0,0) node[ocirc]{};
+\node at (9.7,-1.4) {dinamico};
+\end{circuitikz}
+\caption{Resistore (statico), induttore e condensatore (dinamici).}
+\label{fig:circuiti}
+\end{figure}
+
+\begin{definizione}[Sistema statico e dinamico]
+Un sistema è \emph{statico} (static) se l'uscita dipende in modo algebrico dall'ingresso nello
+stesso istante. È \emph{dinamico} (dynamic) se il legame passa attraverso derivate o integrali
+nel tempo, di qualunque ordine.
+\end{definizione}
+
+Il resistore è statico: la tensione dipende solo dalla corrente in quell'istante. Induttore e
+condensatore sono dinamici: corrente e tensione sono legate da una derivata, quindi dalla storia
+del segnale.
+
+\subsection{Sistemi lineari}
+
+\begin{definizione}[Sistema lineare]
+Un sistema è \emph{lineare} (linear) se vale la \emph{sovrapposizione degli effetti}
+(superposition): se $u_1$ produce $y_1$ e $u_2$ produce $y_2$, allora per ogni coppia di reali
+$\alpha,\beta$
+\[
+  \alpha u_1 + \beta u_2 \;\longrightarrow\; \alpha y_1 + \beta y_2.
+\]
+\end{definizione}
+
+\begin{oprof}
+La sovrapposizione vale \emph{se e solo se} $\Sigma$ parte da fermo (from rest), cioè con
+condizioni iniziali nulle. Con condizioni iniziali non nulle non vale più.
+\end{oprof}
+
+\begin{altreparole}
+Spiegazione di supporto. Prendiamo $y'=-y+u$ con $y(0)=1$. Con $u=0$ l'uscita è $y=\e^{-t}$, la
+sola evoluzione libera. Se la sovrapposizione valesse, raddoppiando l'ingresso ($2u=0$)
+dovremmo ottenere $2\e^{-t}$. Invece otteniamo ancora $\e^{-t}$. Il contributo della condizione
+iniziale non scala con l'ingresso.
+\end{altreparole}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[block] (A) at (0,0) {$\Sigma$}; \draw[sig] (-1.3,0) node[left] {$u_1$} -- (A); \draw[sig] (A) -- (1.3,0) node[right] {$y_1$};
+\node[block] (B) at (4.5,0) {$\Sigma$}; \draw[sig] (3.2,0) node[left] {$u_2$} -- (B); \draw[sig] (B) -- (5.8,0) node[right] {$y_2$};
+\node[block] (C) at (2.25,-1.6) {$\Sigma$}; \draw[sig] (0.4,-1.6) node[left] {$\alpha u_1+\beta u_2$} -- (C); \draw[sig] (C) -- (4.1,-1.6) node[right] {$\alpha y_1+\beta y_2$};
+\end{tikzpicture}
+\caption{Sovrapposizione degli effetti in un sistema lineare che parte da fermo.}
+\label{fig:sovrapp}
+\end{figure}
+
+La Figura~\ref{fig:sovrapp} riproduce lo schema del prof.
+
+\subsection{Sistemi causali}
+
+\begin{definizione}[Sistema causale]
+Un sistema è \emph{causale} (causal) se la sua uscita dipende solo dagli ingressi attuali e
+passati, non da quelli futuri.
+\end{definizione}
+
+Per un sistema descritto da $G(s)=N(s)/D(s)$, con $N$ e $D$ polinomi in $s$, si dice di solito
+che è causale (fisicamente realizzabile) se
+\[
+  \deg N \le \deg D.
+\]
+Il prof chiede, con ironia, perché ci crediamo: ``did the guy who told you so have a golden
+aura?''. Vuole una spiegazione intuitiva.
+
+\paragraph{Ripasso: divisione tra polinomi.}
+\begin{supporto}
+Come tra interi ($17=3\cdot 5+2$), tra polinomi si può scrivere
+$N(s)=Q(s)\,D(s)+R(s)$, con il resto $R$ di grado minore di $D$. Il quoziente $Q$ si ottiene un
+termine alla volta: si divide il termine di grado massimo di $N$ per quello di $D$, si moltiplica
+il risultato per $D$, lo si sottrae da $N$ e si ripete finché il resto ha grado minore di $D$.
+Allora
+\[
+  \frac{N(s)}{D(s)} = Q(s) + \frac{R(s)}{D(s)}.
+\]
+Se $\deg N>\deg D$, il quoziente $Q(s)$ contiene almeno il termine $s$.
+\end{supporto}
+
+\begin{esempio}[Il sistema non causale del prof]
+Sia
+\[
+  G(s)=\frac{s^3+2s^2+3s+1}{s^2+s+1}, \qquad \deg N=3>\deg D=2.
+\]
+Il prof spezza il numeratore in due parti, la prima multipla del denominatore:
+\begin{align*}
+  G(s) &= \frac{(s^3+s^2+s)+(s^2+2s+1)}{s^2+s+1}
+        = \frac{s\,(s^2+s+1)}{s^2+s+1} + \frac{s^2+2s+1}{s^2+s+1} \\
+       &= s + \frac{s^2+2s+1}{s^2+s+1}.
+\end{align*}
+La somma delle due parti ridà il numeratore: $s^3+s^2+s+s^2+2s+1=s^3+2s^2+3s+1$. Il secondo
+termine ha numeratore e denominatore dello stesso grado: il prof lo chiama \emph{biproprio}
+(biproper).
+\end{esempio}
+
+\paragraph{Perché il termine $s$ è un problema.} Nel dominio di Laplace $s$ corrisponde alla
+derivata nel tempo, $s\leftrightarrow d/dt$. Quindi l'uscita di $G$ contiene, tra gli altri
+termini, la derivata dell'ingresso:
+\[
+  y(t) = \frac{du(t)}{dt} + \dots,\qquad
+  \frac{du(t)}{dt} = \lim_{dt\to 0}\frac{u(t+dt)-u(t)}{dt}.
+\]
+Per calcolare la derivata secondo la definizione serve $u(t+dt)$, cioè il valore
+\emph{futuro} dell'ingresso. Un sistema reale non lo conosce, quindi $G(s)$ non è causale.
+
+\begin{notafonti}
+Negli appunti il prof scrive il limite con $y$: $\lim \frac{y(t+dt)-y(t)}{dt}$. Poiché si sta
+derivando l'ingresso, la variabile corretta è $u$. Uso $u$.
+\end{notafonti}
+
+\begin{altreparole}
+Le analogie del prof. Se una funzione è scritta sulla carta, ne conosciamo tutto, anche il
+``futuro'', e calcolarne la derivata non è un problema. Con un segnale reale è diverso. È come
+guidare: non si sa che la strada cambierà pendenza finché non ci si arriva. Ci si accorge della
+pendenza solo dopo averla raggiunta, guardando all'indietro. (Il prof aggiunge che l'unica
+persona che conosce il futuro è la mamma.)
+\end{altreparole}
+
+\begin{osservazione}[Spiegazione di supporto]
+Se $\deg N\le\deg D$, la divisione dà un quoziente costante (o nullo) e non compaiono derivate
+pure dell'ingresso. Vedremo in Sezione~\ref{sec:diffeq} che la stessa condizione, in tempo
+discreto, garantisce che l'uscita al passo $k$ non usi ingressi futuri.
+\end{osservazione}
+
+\subsection{Sistemi tempo-invarianti}
+
+\begin{definizione}[Sistema tempo-invariante]
+Un sistema è \emph{tempo-invariante} (time-invariant) se, quando $u(t)$ produce $y(t)$,
+l'ingresso ritardato $u(t-\tau)$ produce l'uscita ritardata della stessa quantità, $y(t-\tau)$.
+\end{definizione}
+
+Graficamente (Figura~\ref{fig:ti}): traslando l'ingresso di $\tau$, l'uscita trasla di $\tau$ senza
+cambiare forma.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{fig_it/tempoinvariante.pdf}
+\caption{Sistema tempo-invariante. Sinistra: ingresso $u(t)$ (linea continua) e ingresso traslato
+$u(t-\tau)$ (tratteggio rosso). Destra: le uscite corrispondenti hanno la stessa forma, traslate
+dello stesso $\tau$. Le curve sono qualitative.}
+\label{fig:ti}
+\end{figure}
+
+\paragraph{Digressione: nella realtà tutto cambia.} Il prof scherza sui politici italiani, che
+sembrano sempre gli stessi, ma poi riconosce che anche loro invecchiano. Lo stesso vale per gli
+impianti industriali: invecchiano, cambiano. Questi cambiamenti però sono di solito molto lenti,
+quindi per lunghi periodi possiamo considerare il processo costante e trattarlo come
+tempo-invariante.
+
+Quando le variazioni non sono trascurabili si usa l'\emph{identificazione}: procedure che
+aggiornano in modo ricorsivo i parametri del modello mentre l'impianto cambia. È la chiave del
+\emph{controllo adattativo} (adaptive control): seguendo le variazioni lente dell'impianto, si
+riprogetta il controllore in linea per mantenere le stesse prestazioni.
+
+\begin{esempio}[L'aereo]
+Al decollo un aereo ha i serbatoi pieni; all'atterraggio sono quasi vuoti, perché non si vuole
+trasportare peso in eccesso. La massa, e quindi la dinamica, cambia molto durante il volo. Il
+controllore va adattato a questi cambiamenti.
+\end{esempio}
+
+\begin{labesame}
+L'identificazione è la seconda parte del corso (con il Laboratorio 1, secondo la mappa della
+Lezione 2). Il prof la cita qui come motivazione: è ciò che permette di trattare come
+tempo-invarianti impianti che cambiano lentamente.
+\end{labesame}
+
+% =====================================================================
+\section{Rappresentazioni di un sistema LTI}
+\label{sec:rappr}
+
+I sistemi lineari, tempo-invarianti e dinamici tipici sono descritti da equazioni differenziali
+che vengono dai principi della fisica, con parametri costanti legati in modo anche complesso ai
+parametri fisici. Lavoreremo soprattutto con sistemi a un ingresso e un'uscita (single input,
+single output, SISO).
+
+\subsection{Equazione differenziale e funzione di trasferimento}
+
+Un sistema SISO di questo tipo si scrive
+\begin{equation}
+  \sum_{i=0}^{n} a_i\,\frac{d^i y(t)}{dt^i} = \sum_{j=0}^{m} b_j\,\frac{d^j u(t)}{dt^j}.
+\end{equation}
+Con la trasformata di Laplace (ogni derivata diventa una moltiplicazione per $s$, con condizioni
+iniziali nulle) si ottiene la \emph{funzione di trasferimento}:
+\begin{equation}
+  G(s)=\frac{N(s)}{D(s)}=\frac{Y(s)}{U(s)}.
+\end{equation}
+È il rapporto tra la trasformata dell'uscita e quella dell'ingresso. Contiene tutte le
+informazioni sulla \emph{risposta forzata} (forced response) del sistema, non sulla risposta
+dovuta allo stato iniziale (\emph{evoluzione libera}, free evolution). A noi interessa
+soprattutto la prima.
+
+\subsection{Il modello in variabili di stato}
+
+La funzione di trasferimento non è l'unico modo di rappresentare un sistema dinamico. C'è il
+\emph{modello in variabili di stato} (state-space model), che permette tra l'altro di impostare
+lo stato iniziale in modo naturale:
+\begin{equation}
+  \Sigma_c:\quad
+  \begin{cases}
+    \dot x(t) = F\,x(t) + G\,u(t) & \text{equazione di stato: parte dinamica}\\
+    y(t) = H\,x(t) + J\,u(t) & \text{equazione d'uscita: parte statica}
+  \end{cases}
+  \label{eq:ss}
+\end{equation}
+
+\begin{supporto}
+Piccola legenda.
+\begin{itemize}
+  \item $x(t)\in\mathbb{R}^n$ è lo \emph{stato}: l'insieme minimo di grandezze che riassume la
+        storia passata del sistema. Noti $x(t_0)$ e l'ingresso da $t_0$ in poi, si conosce tutta
+        l'evoluzione futura. Per una massa: posizione e velocità.
+  \item $F\in\mathbb{R}^{n\times n}$ (matrice di stato) dice come lo stato evolve da solo.
+  \item $G\in\mathbb{R}^{n\times 1}$ (matrice d'ingresso) dice come l'ingresso agisce sullo
+        stato.
+  \item $H\in\mathbb{R}^{1\times n}$ (matrice d'uscita) dice quale combinazione dello stato si
+        misura.
+  \item $J\in\mathbb{R}$ (legame diretto) è la parte dell'ingresso che passa subito
+        all'uscita; spesso è nulla.
+\end{itemize}
+La prima equazione è dinamica perché contiene $\dot x$. La seconda è statica: lega $y$, $x$ e $u$
+nello stesso istante, senza derivate.
+\end{supporto}
+
+% =====================================================================
+\section{L'equivalente discreto in variabili di stato}
+\label{sec:dtess}
+
+Trovare l'equivalente discreto (DTE) di un sistema continuo significa trovare la relazione tra
+il segnale discreto generato dal computer e l'uscita campionata del processo. Nella Lezione 3 lo
+abbiamo visto per le funzioni di trasferimento. Vale anche per i modelli in variabili di stato.
+
+\subsection{Lo schema}
+
+Consideriamo il sistema continuo $\Sigma$ in \eqref{eq:ss}, inserito nella catena di
+Figura~\ref{fig:dtess}.
+\begin{itemize}
+  \item Il calcolatore produce $u_d(k)$, che il D/A trasforma nell'ingresso continuo $u(t)$.
+  \item $\Sigma$ produce l'uscita $y(t)$, che un campionatore di periodo $\Ts$ trasforma in
+        $y_d(k\Ts)$.
+  \item Mettiamo anche un campionatore ``virtuale'' sullo stato $x(t)$, che dà $x_d(k\Ts)$:
+        una ``fotografia'' dello stato presa a ogni istante di campionamento.
+\end{itemize}
+Vogliamo sapere che cosa succede tra i tagli (linee ondulate): mettiamo $u_d$ e otteniamo $x_d$ e
+$y_d$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[block] (calc) at (0,0) {CALC};
+\node[block] (DA) at (3.2,0) {D/A};
+\node[block, minimum width=16mm] (S) at (6.2,0) {$\Sigma$};
+\coordinate (sy1) at (8.0,0); \coordinate (sy2) at (8.6,0);
+\draw[sig] (calc) -- node[above, pos=0.7] {$u_d(k)$} (DA);
+\draw[sig] (DA) -- node[above] {$u(t)$} (S);
+\draw (S) -- node[above] {$y(t)$} (sy1); \draw[thick] (sy1) -- ++(0.5,0.3); \node[below] at (8.3,-0.05) {$\Ts$};
+\draw[sig] (sy2) -- ++(1.2,0) node[right] {$y_d(k\Ts)$};
+\draw (S.south) -- node[right] {$x(t)$} ++(0,-1.0) coordinate (sx1);
+\draw[thick] (sx1) -- ++(0.3,-0.5); \node[left] at ($(sx1)+(0,-0.3)$) {$\Ts$};
+\draw[sig] ($(sx1)+(0,-0.6)$) -- ++(0,-0.7) node[below] {$x_d(k\Ts)$};
+\draw[cut, blue] (1.3,0.9) -- (1.3,-0.9);
+\draw[cut, blue] (9.2,0.9) -- (9.2,-0.9);
+\draw[cut, blue] (5.2,-1.75) -- (7.2,-1.75);
+\node[draw, circle, red, inner sep=1pt, font=\scriptsize] at (3.2,-0.9) {$\bigstar$};
+\end{tikzpicture}
+\caption{Lo schema del prof per l'equivalente discreto in variabili di stato. Le linee ondulate
+blu delimitano ciò che vede il computer: entra $u_d(k)$, escono $y_d(k\Ts)$ e $x_d(k\Ts)$. La
+stella rossa marca il sistema a cui si applicano le formule \eqref{eq:FdGd}.}
+\label{fig:dtess}
+\end{figure}
+
+\subsection{Il modello discreto}
+
+L'equivalente discreto di $\Sigma$ ha la stessa struttura del modello continuo, con una
+\emph{equazione alle differenze} al posto dell'equazione differenziale:
+\begin{equation}
+  \Sigma_d:\quad
+  \begin{cases}
+    x_d(k+1) = F_d\,x_d(k) + G_d\,u_d(k)\\
+    y_d(k) = H_d\,x_d(k) + J_d\,u_d(k)
+  \end{cases}
+  \label{eq:ssd}
+\end{equation}
+La prima equazione dice come si passa dallo stato al campione $k$ a quello al campione $k+1$.
+
+\begin{osservazione}
+$H_d=H$ e $J_d=J$. L'equazione d'uscita è statica: legge l'uscita in un istante specifico e
+dipende istantaneamente dallo stato e dall'ingresso. Leggerla solo agli istanti $k\Ts$ non cambia
+le matrici.
+\end{osservazione}
+
+Il prof annuncia, senza dimostrarlo (``we will see''), che per il sistema di
+Figura~\ref{fig:dtess}:
+\begin{equation}
+  F_d = \e^{F\Ts}, \qquad G_d = \int_0^{\Ts} \e^{F\sigma}\,G\,d\sigma.
+  \label{eq:FdGd}
+\end{equation}
+Chiede se avete già visto l'esponenziale di matrice con il prof di Automatica; la classe
+risponde di sì.
+
+\subsection{Ripasso: l'esponenziale di matrice}
+
+\begin{supporto}
+\emph{Caso scalare.} L'equazione $\dot x=ax$ con $x(0)=x_0$ ha soluzione $x(t)=\e^{at}x_0$.
+L'esponenziale si può scrivere come serie:
+\[
+  \e^{at}=1+at+\frac{(at)^2}{2!}+\frac{(at)^3}{3!}+\cdots
+\]
+
+\emph{Caso matriciale.} Per una matrice quadrata $F$ si definisce, con la stessa serie,
+\[
+  \e^{Ft}=I+Ft+\frac{(Ft)^2}{2!}+\frac{(Ft)^3}{3!}+\cdots
+\]
+dove $I$ è la matrice identità. Derivando termine a termine si ottiene
+$\frac{d}{dt}\e^{Ft}=F\,\e^{Ft}$, quindi $x(t)=\e^{Ft}x_0$ risolve $\dot x=Fx$, esattamente come
+nel caso scalare. $\e^{Ft}$ ``fa evolvere'' lo stato per un tempo $t$ quando l'ingresso è nullo.
+
+\emph{Due casi facili.}
+\begin{itemize}
+  \item Se $F$ è diagonale, $F=\mathrm{diag}(\lambda_1,\dots,\lambda_n)$, allora
+        $\e^{Ft}=\mathrm{diag}(\e^{\lambda_1 t},\dots,\e^{\lambda_n t})$.
+  \item Se una potenza di $F$ è nulla, la serie si ferma. Per
+        $F=\begin{bmatrix}0&1\\0&0\end{bmatrix}$ si ha $F^2=0$, quindi
+        $\e^{F\Ts}=I+F\Ts=\begin{bmatrix}1&\Ts\\0&1\end{bmatrix}$.
+\end{itemize}
+In MATLAB l'esponenziale di matrice si calcola con \matlab{expm}.
+\end{supporto}
+
+\begin{supporto}
+\emph{Da dove viene \eqref{eq:FdGd}: l'idea.} La dimostrazione verrà fatta più avanti nel corso.
+Qui solo l'idea, per dare un senso alle formule.
+\begin{itemize}
+  \item $F_d=\e^{F\Ts}$: se l'ingresso è nullo, in un periodo lo stato evolve da solo per un
+        tempo $\Ts$, quindi $x((k+1)\Ts)=\e^{F\Ts}x(k\Ts)$.
+  \item $G_d$: il D/A tiene l'ingresso costante, $u(t)=u_d(k)$, per tutto il periodo. L'effetto
+        di questo ingresso costante, accumulato su un periodo, è l'integrale
+        $\int_0^{\Ts}\e^{F\sigma}G\,d\sigma$ moltiplicato per $u_d(k)$.
+\end{itemize}
+\emph{Esempio: la massa unitaria} (doppio integratore, $x_1$ posizione, $x_2$ velocità, $u$
+forza). $F=\begin{bmatrix}0&1\\0&0\end{bmatrix}$, $G=\begin{bmatrix}0\\1\end{bmatrix}$,
+$H=\begin{bmatrix}1&0\end{bmatrix}$, $J=0$. Con il risultato precedente:
+\[
+  F_d=\begin{bmatrix}1&\Ts\\0&1\end{bmatrix},\qquad
+  G_d=\int_0^{\Ts}\begin{bmatrix}1&\sigma\\0&1\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}d\sigma
+     =\int_0^{\Ts}\begin{bmatrix}\sigma\\1\end{bmatrix}d\sigma
+     =\begin{bmatrix}\Ts^2/2\\ \Ts\end{bmatrix}.
+\]
+Si legge bene: con forza costante $u$ per un tempo $\Ts$, la velocità aumenta di $\Ts u$ e la
+posizione di $\Ts\,x_2+\frac{\Ts^2}{2}u$, come nel moto uniformemente accelerato.
+\end{supporto}
+
+% =====================================================================
+\section{Dal modello in variabili di stato a \texorpdfstring{$P_d(z)$}{Pd(z)}}
+\label{sec:Pd}
+
+Avuta una rappresentazione del sistema discreto, si ottengono anche le altre. Dal modello
+\eqref{eq:ssd} ricaviamo la funzione di trasferimento discreta.
+
+\subsection{La proprietà di anticipo}
+
+Definiamo le trasformate Z delle sequenze:
+\[
+  X_d(z)=\Zt[x_d(k)],\qquad Y_d(z)=\Zt[y_d(k)],\qquad U_d(z)=\Zt[u_d(k)].
+\]
+Serve una proprietà: la trasformata della sequenza \emph{anticipata} di un passo è
+\begin{equation}
+  \Zt[x_d(k+1)] = z\,X_d(z).
+\end{equation}
+
+\begin{supporto}
+Perché vale. Per definizione,
+\[
+  \Zt[x(k+1)]=\sum_{k=0}^{\infty}x(k+1)z^{-k}
+  \overset{m=k+1}{=} z\sum_{m=1}^{\infty}x(m)z^{-m}
+  = z\left(X(z)-x(0)\right).
+\]
+Con stato iniziale nullo, $x(0)=0$, resta $zX(z)$. Come per Laplace, la funzione di
+trasferimento si ricava con condizioni iniziali nulle. È il duale della proprietà di ritardo vista
+nella Lezione 3, $\Zt[x(k-1)]=z^{-1}X(z)$.
+\end{supporto}
+
+\begin{notafonti}
+Negli appunti il prof scrive ``$\Zt[x_d(k+1)]=z\,\Zt[x_d(z)]$''. Si intende
+$z\,\Zt[x_d(k)]=zX_d(z)$.
+\end{notafonti}
+
+\subsection{I passaggi}
+
+Applichiamo la trasformata Z a \eqref{eq:ssd}:
+\begin{align}
+  z\,X_d(z) &= F_d\,X_d(z) + G_d\,U_d(z), \label{eq:z1}\\
+  Y_d(z) &= H\,X_d(z) + J\,U_d(z). \label{eq:z2}
+\end{align}
+Il prof toglie il pedice $d$ da $H$ e $J$, perché $H_d=H$ e $J_d=J$.
+
+Dalla \eqref{eq:z1} portiamo $F_dX_d$ a sinistra. Attenzione: $z$ è uno scalare e $F_d$ una
+matrice, quindi per raccogliere $X_d$ scriviamo $z\,X_d = zI\,X_d$:
+\begin{align}
+  (zI - F_d)\,X_d(z) &= G_d\,U_d(z), \\
+  X_d(z) &= (zI-F_d)^{-1}G_d\,U_d(z).
+\end{align}
+Sostituiamo in \eqref{eq:z2}:
+\begin{equation}
+  Y_d(z) = \underbrace{\left[H\,(zI-F_d)^{-1}G_d + J\right]}_{P_d(z)}\,U_d(z).
+\end{equation}
+
+\begin{teorema}[Funzione di trasferimento del DTE]
+\begin{equation}
+  P_d(z) = H\,(zI-F_d)^{-1}G_d + J.
+  \label{eq:Pd}
+\end{equation}
+\end{teorema}
+
+\subsection{Ripasso: inversa tramite aggiunta e determinante}
+
+\begin{supporto}
+Per una matrice quadrata invertibile $M$ vale
+\[
+  M^{-1}=\frac{\adj(M)}{\det(M)},
+\]
+dove $\adj(M)$ è la matrice aggiunta (la trasposta della matrice dei cofattori). Per una matrice
+$2\times 2$ è semplice:
+\[
+  \begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1}=\frac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}.
+\]
+Si scambiano gli elementi sulla diagonale, si cambia segno agli altri due e si divide per il
+determinante. Il punto importante: se $M=zI-F_d$, gli elementi dell'aggiunta e il determinante
+sono \emph{polinomi in $z$}.
+\end{supporto}
+
+Applicando l'aggiunta a \eqref{eq:Pd}:
+\begin{equation}
+  P_d(z) = H\,\frac{\adj(zI-F_d)}{\det(zI-F_d)}\,G_d + J.
+\end{equation}
+Se $F_d\in\mathbb{R}^{n\times n}$, il determinante $\det(zI-F_d)$ è un polinomio di grado $n$,
+l'ordine del sistema. Quindi $P_d(z)$ è una \emph{funzione razionale} in $z$: un rapporto tra un
+polinomio al numeratore e uno al denominatore.
+
+\begin{esempio}[Spiegazione di supporto: la massa unitaria]
+Riprendiamo $F_d=\begin{bmatrix}1&\Ts\\0&1\end{bmatrix}$ e
+$G_d=\begin{bmatrix}\Ts^2/2\\ \Ts\end{bmatrix}$.
+\[
+  zI-F_d=\begin{bmatrix}z-1&-\Ts\\0&z-1\end{bmatrix},\qquad
+  \det=(z-1)^2,\qquad
+  \adj=\begin{bmatrix}z-1&\Ts\\0&z-1\end{bmatrix}.
+\]
+Poi $H\adj(zI-F_d)=\begin{bmatrix}z-1&\Ts\end{bmatrix}$ e
+$H\adj(zI-F_d)G_d=(z-1)\frac{\Ts^2}{2}+\Ts^2=\frac{\Ts^2}{2}(z+1)$. Quindi
+\[
+  P_d(z)=\frac{\Ts^2}{2}\,\frac{z+1}{(z-1)^2}.
+\]
+Il denominatore ha grado $n=2$ come previsto, il numeratore grado $m=1$. Il campionamento ha
+fatto comparire uno zero in $z=-1$, che il sistema continuo $1/s^2$ non aveva: è un primo esempio
+degli zeri ``spuri'' annunciati nella Lezione 3. Il prof li tratterà più avanti.
+\end{esempio}
+
+\subsection{La forma in potenze di \texorpdfstring{$z^{-1}$}{z\^{}-1}}
+
+In generale
+\begin{equation}
+  P_d(z)=\frac{b_0z^m+b_1z^{m-1}+\dots+b_m}{a_0z^n+a_1z^{n-1}+\dots+a_n},\qquad m\le n.
+\end{equation}
+Ora il prof fa la ``magia'': divide numeratore e denominatore per $z^n$, e poi entrambi per $a_0$.
+La funzione non cambia, perché si moltiplica per $\frac{z^{-n}}{z^{-n}}\cdot\frac{1/a_0}{1/a_0}=1$.
+Si ottiene
+\begin{equation}
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}=
+  \frac{b_0^*z^{m-n}+b_1^*z^{m-n-1}+\dots+b_m^*z^{-n}}{1+a_1^*z^{-1}+a_2^*z^{-2}+\dots+a_n^*z^{-n}},
+  \qquad a_i^*=\frac{a_i}{a_0},\;\; b_j^*=\frac{b_j}{a_0}.
+  \label{eq:star}
+\end{equation}
+Il prof marca questa forma con una stella ($\bigstar$). Il vantaggio: il denominatore è un
+polinomio \emph{monico} (inizia con 1) in potenze decrescenti di $z$, cioè crescenti di $z^{-1}$.
+Il primo coefficiente del numeratore non è nullo, salvo il caso $b_0=0$.
+
+\begin{notafonti}
+Negli appunti il prof indica la moltiplicazione per ``$z^m/z^m$'' e scrive il denominatore con
+grado ``$M$''. Per ottenere il denominatore monico in $z^{-1}$ bisogna dividere per la potenza
+massima del \emph{denominatore}. Uso quindi $n$ per il grado del denominatore e $m$ per quello
+del numeratore (con $m\le n$), e divido per $z^n$. È coerente con il risultato finale scritto dal
+prof, che contiene $z^{m-n}$ e $z^{-n}$.
+\end{notafonti}
+
+% =====================================================================
+\section{Dalla funzione di trasferimento all'equazione alle differenze}
+\label{sec:diffeq}
+
+\subsection{Il problema}
+
+La forma \eqref{eq:star} vale per qualunque sistema discreto: il DTE di un processo, un filtro,
+un controllore. Ogni funzione di trasferimento discreta, comunque ottenuta (anche con la
+discretizzazione della Lezione 3), è un rapporto tra polinomi in $z$.
+
+Il problema generale è: vogliamo realizzare un sistema con una funzione di trasferimento
+discreta $G_d(z)=N(z)/D(z)$ tramite un programma per computer. Per farlo bisogna trasformare
+$G_d(z)$ nell'\emph{equazione alle differenze} (difference equation) corrispondente.
+
+\begin{oprof}
+Scrivere ``$u_d(k)\to G_d(z)\to y_d(k)$'' è un abuso di notazione. $G_d(z)$ non lega le sequenze,
+lega le loro trasformate: $G_d(z)=Y_d(z)/U_d(z)$. Per collegare le sequenze serve
+un'equazione alle differenze: come le equazioni differenziali collegano i segnali a tempo
+continuo, le equazioni alle differenze collegano i segnali a tempo discreto.
+\end{oprof}
+
+\subsection{L'antitrasformazione}
+
+Ricordiamo la proprietà di ritardo (Lezione 3):
+\begin{equation}
+  z^{-1}U_d(z)=\Zt[u_d(k-1)],\qquad z^{-n}U_d(z)=\Zt[u_d(k-n)].
+\end{equation}
+Moltiplicare per $z^{-n}$ significa ritardare di $n$ passi.
+
+Partiamo da \eqref{eq:star} e moltiplichiamo in croce:
+\begin{equation}
+  Y_d(z)\left[1+a_1^*z^{-1}+\dots+a_n^*z^{-n}\right]
+  = U_d(z)\left[b_0^*z^{m-n}+\dots+b_m^*z^{-n}\right].
+\end{equation}
+Antitrasformiamo termine per termine: $z^{-i}Y_d(z)\to y_d(k-i)$ e
+$z^{m-n-j}U_d(z)\to u_d(k+m-n-j)$:
+\begin{equation}
+  y_d(k)+a_1^*y_d(k-1)+\dots+a_n^*y_d(k-n) = b_0^*u_d(k+m-n)+\dots+b_m^*u_d(k-n).
+\end{equation}
+In forma compatta, con $a_0^*=1$:
+\begin{equation}
+  \sum_{i=0}^{n}a_i^*\,y_d(k-i)=\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j).
+\end{equation}
+Questa è l'equazione alle differenze associata a $P_d(z)$.
+
+\begin{notafonti}
+Nell'indice dell'ingresso il prof scrive ``$u(k+m-m+j)$'' negli appunti e ``$k+n-j$'' nella
+trascrizione. Ricavandolo dalla \eqref{eq:star}, il termine $b_j^*z^{m-n-j}$ dà
+$u_d(k+m-n-j)$: per $j=0$ si ha $u_d(k+m-n)$ e per $j=m$ si ha $u_d(k-n)$, i due estremi scritti
+dal prof. Uso questa forma.
+\end{notafonti}
+
+\subsection{La forma ricorsiva: il modello ARMA}
+
+Se il sistema è un controllore, ci interessa calcolare l'uscita all'istante $k$ a partire dagli
+ingressi ricevuti. Mettiamo in evidenza $y_d(k)$:
+\begin{equation}
+  \boxed{\;y_d(k) = -\sum_{i=1}^{n}a_i^*\,y_d(k-i) + \sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j)\;}
+  \label{eq:arma}
+\end{equation}
+L'uscita attuale è una combinazione delle \emph{uscite passate} e degli \emph{ingressi} attuali e
+passati.
+
+\begin{osservazione}[Spiegazione di supporto: il legame con la causalità]
+L'ingresso più recente che compare è $u_d(k+m-n)$. Se $m\le n$, l'indice è al massimo $k$: si
+usano solo ingressi attuali e passati, e l'algoritmo si può eseguire in tempo reale. Se fosse
+$m>n$, servirebbe $u_d(k+1)$, un ingresso futuro: è la stessa non causalità vista in
+Sezione~\ref{sec:sistemi} per $\deg N>\deg D$.
+\end{osservazione}
+
+\begin{definizione}[Modello ARMA]
+L'equazione \eqref{eq:arma} realizza un modello ARMA (AutoRegressive Moving Average):
+\begin{itemize}
+  \item \emph{autoregressivo} (AR) perché le uscite passate vengono riportate indietro e
+        rientrano nel calcolo dell'uscita attuale;
+  \item \emph{a media mobile} (MA) perché la parte che dipende dall'ingresso è una media pesata
+        di una finestra di campioni. I pesi $b_j^*$ restano sempre gli stessi e la finestra, a
+        ogni campione, scorre di una posizione.
+\end{itemize}
+\end{definizione}
+
+\begin{esempio}[Spiegazione di supporto: la massa unitaria]
+Per $P_d(z)=\frac{\Ts^2}{2}\frac{z+1}{(z-1)^2}$ si ha $n=2$, $m=1$. Dividendo per $z^2$:
+\[
+  P_d(z)=\frac{\frac{\Ts^2}{2}z^{-1}+\frac{\Ts^2}{2}z^{-2}}{1-2z^{-1}+z^{-2}}
+  \;\Longrightarrow\;
+  y(k)=2y(k-1)-y(k-2)+\frac{\Ts^2}{2}\left[u(k-1)+u(k-2)\right].
+\]
+Qui $m-n=-1$: l'ingresso più recente è $u(k-1)$. L'uscita al passo $k$ non dipende dall'ingresso
+al passo $k$, perché una forza applicata ora non sposta subito la massa.
+\end{esempio}
+
+\subsection{Multiply and Accumulate}
+
+Una somma di campioni moltiplicati per coefficienti fissi, come in \eqref{eq:arma}, si
+implementa in modo efficiente su molti microcontrollori e processori di segnale. Hanno
+un'istruzione dedicata, \emph{Multiply and Accumulate} (MAC), o un'organizzazione dei dati che
+moltiplica un vettore di campioni per un vettore di coefficienti e accumula i prodotti in una
+somma.
+
+\begin{supporto}
+In pseudocodice un'istruzione MAC esegue in un colpo solo \texttt{acc = acc + c[i]*x[i]}.
+L'intera somma in \eqref{eq:arma} è quindi un ciclo di MAC, uno per ogni coefficiente.
+\end{supporto}
+
+% =====================================================================
+\section{Problema giocattolo: implementare una rete correttrice}
+\label{sec:toy}
+
+\subsection{Il problema}
+
+Il prof propone un ``toy problem'': un programma che emuli un controllore a tempo continuo
+\begin{equation}
+  C(s)=k\,\frac{s+z_c}{s+p_c}.
+\end{equation}
+È una rete correttrice: \emph{anticipatrice} (lead) o \emph{ritardatrice} (lag) a seconda della
+posizione relativa di zero e polo. Se, partendo dall'origine, si incontra prima lo zero e poi il
+polo, la rete è anticipatrice; nel caso opposto è ritardatrice.
+
+\begin{notafonti}
+In questa lezione il prof scrive $C(s)=k(s+z_c)/(s+p_c)$; nella Lezione 3 aveva scritto
+$k(s-z_c)/(s-p_c)$. Con la convenzione di oggi lo zero è in $s=-z_c$ e il polo in $s=-p_c$; con
+$z_c,p_c>0$ entrambi sono stabili. La rete è anticipatrice se $z_c<p_c$.
+\end{notafonti}
+
+\subsection{Discretizzazione con Eulero all'indietro}
+
+La soluzione semplice è l'approssimazione di Eulero all'indietro (Lezione 3):
+\begin{equation}
+  \frac{dy}{dt}\approx\frac{y_d(t)-y_d(t-\Ts)}{\Ts},
+  \qquad\text{cioè}\qquad
+  s\,Y(s)\;\leftrightarrow\;\frac{1-z^{-1}}{\Ts}\,Y_d(z).
+\end{equation}
+Quindi
+\begin{equation}
+  C_d(z)=C(s)\Big|_{s=\frac{1-z^{-1}}{\Ts}}
+  =k\,\frac{\dfrac{1-z^{-1}}{\Ts}+z_c}{\dfrac{1-z^{-1}}{\Ts}+p_c}.
+\end{equation}
+Moltiplichiamo numeratore e denominatore per $\Ts$:
+\begin{equation}
+  C_d(z)=k\,\frac{1-z^{-1}+z_c\Ts}{1-z^{-1}+p_c\Ts}
+  =\frac{k(1-z^{-1})+kz_c\Ts}{(1-z^{-1})+p_c\Ts}.
+\end{equation}
+Raccogliamo i coefficienti in potenze di $z^{-1}$:
+\begin{equation}
+  C_d(z)=\frac{k(1+z_c\Ts)-k\,z^{-1}}{1+p_c\Ts-z^{-1}}.
+\end{equation}
+Per avere il denominatore monico dividiamo tutto per $(1+p_c\Ts)$:
+\begin{equation}
+  C_d(z)=\frac{\dfrac{k(1+z_c\Ts)}{1+p_c\Ts}-\dfrac{k}{1+p_c\Ts}\,z^{-1}}
+              {1-\dfrac{1}{1+p_c\Ts}\,z^{-1}}.
+\end{equation}
+Per farla breve, il prof dà un nome ai coefficienti:
+\begin{equation}
+  b_0=\frac{k(1+z_c\Ts)}{1+p_c\Ts},\qquad
+  b_1=-\frac{k}{1+p_c\Ts},\qquad
+  a_1=-\frac{1}{1+p_c\Ts},
+\end{equation}
+e ottiene la forma attesa:
+\begin{equation}
+  C_d(z)=\frac{b_0+b_1z^{-1}}{1+a_1z^{-1}}=\frac{Y_d(z)}{U_d(z)}.
+\end{equation}
+
+\begin{notafonti}
+Negli appunti il prof cerchia $\frac{k}{1+p_c\Ts}$ come $b_1$ e $\frac{z^{-1}}{1+p_c\Ts}$ come
+$a_1$, con il segno meno davanti. Dato che la forma è $b_0+b_1z^{-1}$ e $1+a_1z^{-1}$, il segno
+meno appartiene ai coefficienti: $b_1=-k/(1+p_c\Ts)$ e $a_1=-1/(1+p_c\Ts)$.
+\end{notafonti}
+
+\begin{notafonti}
+Nel problema giocattolo il prof chiama $u$ l'ingresso del controllore e $y$ la sua uscita
+(Figura~\ref{fig:Cd}). Attenzione: nell'anello di controllo $u$ è il comando e $y$ la misura. Qui
+invece l'ingresso del controllore è tipicamente l'errore tra riferimento e uscita misurata, e la
+sua uscita è il comando.
+\end{notafonti}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[every node/.style={font=\small}]
+\node[block] (C) {$C_d(z)$};
+\draw[sig] ($(C.west)+(-18mm,0)$) -- node[above] {$U_d(z)$} (C);
+\draw[sig] (C) -- node[above] {$Y_d(z)$} ++(18mm,0);
+\end{tikzpicture}
+\caption{Il controllore discreto del problema giocattolo, con ingresso $U_d$ e uscita $Y_d$.}
+\label{fig:Cd}
+\end{figure}
+
+\subsection{L'equazione alle differenze del controllore}
+
+Moltiplichiamo in croce:
+\begin{equation}
+  Y_d(z)\left[1+a_1z^{-1}\right]=U_d(z)\left[b_0+b_1z^{-1}\right].
+\end{equation}
+Mettiamo in evidenza $Y_d(z)$:
+\begin{equation}
+  Y_d(z)=-a_1z^{-1}Y_d(z)+b_0U_d(z)+b_1z^{-1}U_d(z).
+\end{equation}
+Antitrasformiamo:
+\begin{equation}
+  \boxed{\;y_d(k)=-a_1\,y_d(k-1)+b_0\,u_d(k)+b_1\,u_d(k-1)\;}
+  \label{eq:toy}
+\end{equation}
+È il caso $n=m=1$ di \eqref{eq:arma}. Il controllore calcola la sua uscita in modo ricorsivo a
+partire dall'ingresso attuale, dall'ingresso precedente e dall'uscita precedente.
+
+\subsection{L'algoritmo ricorsivo}
+
+Questa equazione alle differenze, e tutte le altre, si implementano facilmente come algoritmo
+ricorsivo. L'algoritmo ha più parti:
+\begin{itemize}
+  \item \textbf{inizializzazione};
+  \item \textbf{area di memoria} per i coefficienti e per i dati passati;
+  \item \textbf{calcolo dell'uscita} e \textbf{aggiornamento dei dati memorizzati}.
+\end{itemize}
+Serve una variabile per ogni dato passato. Qui: $u_{-1}$ (ingresso precedente) e $y_{-1}$ (uscita
+precedente).
+
+Il prof scrive lo pseudocodice (``not Python, not C++''):
+
+\begin{lstlisting}[language=pseudo]
+% INIT
+a1 = *;  b0 = **;  b1 = ***;   % coefficienti della rete
+k = 0;                         % contatore del tempo ("useless")
+u_1 = 0;                       % ingresso precedente
+y_1 = 0;                       % uscita precedente
+loop:
+  read u;                          % acquisizione dell'ingresso
+  y = -a1*y_1 + b0*u + b1*u_1;     % calcolo dell'uscita
+  write y;                         % scrittura dell'uscita sul DAC
+  u_1 = u;                         % update: il presente
+  y_1 = y;                         %   diventa il passato
+  k = k + 1;
+  goto loop
+\end{lstlisting}
+
+Ogni fase ha un motivo.
+\begin{itemize}
+  \item \textbf{Inizializzazione.} I coefficienti dipendono dalla rete che si vuole progettare.
+        Il contatore $k$ conta il tempo che passa, ma il prof lo definisce inutile per il
+        calcolo. Poiché tutti i segnali sono causali, prima di $k=0$ ingressi e uscite sono
+        nulli: $u_{-1}=y_{-1}=0$.
+  \item \textbf{Calcolo.} Si legge l'ingresso attuale e si applica \eqref{eq:toy}.
+  \item \textbf{Scrittura.} L'uscita viene subito scritta sul D/A.
+  \item \textbf{Aggiornamento.} Ciò che al passo attuale è $u$ e $y$, al passo successivo sarà
+        l'ingresso e l'uscita precedenti. Per questo si copiano in $u_{-1}$ e $y_{-1}$ dopo il
+        calcolo.
+\end{itemize}
+
+\begin{oprof}
+L'idea si estende a qualunque modello ARMA, cioè a qualunque funzione di trasferimento discreta
+da implementare: servono tante variabili di memoria quanti sono i campioni passati che compaiono
+nell'equazione.
+\end{oprof}
+
+\subsection{La stessa cosa in Python}
+
+\begin{supporto}
+Traduzione dello pseudocodice in Python eseguibile, consegnata anche come file
+\texttt{rete\_correttrice.py}. Le tre fasi del prof sono evidenziate nei commenti.
+
+\lstinputlisting[language=Python, firstline=7]{rete_correttrice.py}
+
+Con $k=1$, $z_c=1$, $p_c=10$ (zero in $-1$, polo in $-10$: rete anticipatrice) e $\Ts=0{,}01$~s
+si ottiene $b_0=0{,}91818$, $b_1=-0{,}90909$, $a_1=-0{,}90909$. I primi passi con un ingresso a
+gradino unitario:
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$k$ & $u(k)$ & $y(k)=-a_1y(k-1)+b_0u(k)+b_1u(k-1)$ & $y(k)$ \\
+\midrule
+0 & 1 & $0+0{,}91818\cdot1+0$ & $0{,}91818$ \\
+1 & 1 & $0{,}90909\cdot0{,}91818+0{,}91818-0{,}90909$ & $0{,}84380$ \\
+2 & 1 & $0{,}90909\cdot0{,}84380+0{,}91818-0{,}90909$ & $0{,}77618$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+La Figura~\ref{fig:sim} confronta la risposta al gradino del controllore continuo,
+$y(t)=0{,}1+0{,}9\,\e^{-10t}$, con quella dell'algoritmo per due periodi di campionamento. Con
+$\Ts$ piccolo i campioni seguono bene la curva continua. Con $\Ts$ più grande l'approssimazione
+di Eulero peggiora, come visto nella Lezione 3.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{fig_it/simulazione.pdf}
+\caption{Spiegazione di supporto (figura non disegnata dal prof). Risposta al gradino di
+$C(s)=(s+1)/(s+10)$: continua (linea nera) e algoritmo ricorsivo con $\Ts=0{,}01$~s (cerchi blu)
+e $\Ts=0{,}05$~s (quadrati rossi). Le linee a gradini sono l'uscita del D/A.}
+\label{fig:sim}
+\end{figure}
+
+\begin{labesame}
+Questo schema (inizializzazione, lettura, calcolo, scrittura, aggiornamento) è la struttura di
+qualunque controllore digitale in un laboratorio. All'esame conviene saper passare da $C(s)$ a
+$C_d(z)$, poi all'equazione alle differenze e infine allo pseudocodice, come nel problema
+giocattolo.
+\end{labesame}
+
+\paragraph{Prossime lezioni.} Domani si parlerà di alcuni aspetti dei componenti del sistema di
+controllo. La prossima settimana la lezione del martedì inizia alle 14; il prof avvisa che
+potrebbe arrivare in ritardo.
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+I segnali si classificano per dominio e codominio in analogici, campionati, quantizzati e
+numerici, e l'A/D trasforma i primi negli ultimi campionando, quantizzando con passo
+$q=V_{FS}/2^N$ e codificando; i sistemi trattati sono orientati, dinamici, lineari (da fermo),
+causali ($\deg N\le\deg D$, perché il contrario richiederebbe derivate dell'ingresso, cioè il
+futuro) e tempo-invarianti. Dal modello in variabili di stato si ricava il DTE
+$x_d(k+1)=F_dx_d(k)+G_du_d(k)$ con $F_d=\e^{F\Ts}$ e la funzione di trasferimento
+$P_d(z)=H(zI-F_d)^{-1}G_d+J$, e qualunque funzione di trasferimento in $z^{-1}$ si trasforma in
+un'equazione alle differenze ARMA che si implementa come algoritmo ricorsivo (inizializzazione,
+calcolo, scrittura, aggiornamento della memoria).
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che differenza c'è tra un segnale campionato e un segnale
+        quantizzato? A quale classe appartiene il segnale che esce da un A/D?
+  \item \emph{(Applicazione numerica)} Un A/D a 10 bit ha fondo scala 0--5~V. Quanto vale il
+        passo di quantizzazione? Che codice restituisce per $2{,}000$~V con il troncamento?
+  \item \emph{(Perché succede)} Perché un sistema con $\deg N>\deg D$ non è causale? Rispondi
+        usando l'esempio $G(s)=(s^3+2s^2+3s+1)/(s^2+s+1)$.
+  \item \emph{(Errore tipico)} Un sistema lineare con condizioni iniziali non nulle soddisfa la
+        sovrapposizione degli effetti? Perché?
+  \item \emph{(Derivazione)} Partendo da $x_d(k+1)=F_dx_d(k)+G_du_d(k)$, $y_d(k)=Hx_d(k)+Ju_d(k)$,
+        ricava $P_d(z)$. Perché è una funzione razionale e di che grado è il denominatore?
+  \item \emph{(Derivazione)} Data $G_d(z)=\dfrac{2+z^{-1}}{1-0{,}5z^{-1}}$, scrivi l'equazione
+        alle differenze e lo pseudocodice che la implementa.
+  \item \emph{(Perché succede)} Nella forma ricorsiva \eqref{eq:arma}, perché la condizione $m\le n$
+        garantisce che l'algoritmo sia eseguibile in tempo reale?
+  \item \emph{(Applicazione numerica)} Discretizza $C(s)=2\,\frac{s+1}{s+5}$ con Eulero
+        all'indietro e $\Ts=0{,}1$~s. Calcola $b_0$, $b_1$, $a_1$ e i primi tre campioni della
+        risposta al gradino unitario.
+  \item \emph{(Errore tipico)} Nello pseudocodice, che cosa succede se si aggiornano $u_{-1}$ e
+        $y_{-1}$ \emph{prima} di calcolare $y$?
+  \item \emph{(Legame con i laboratori)} Quali componenti della catena di controllo su computer
+        introducono non idealità, e quali ne abbiamo già visto in questa lezione?
+\end{enumerate}
+
+\end{document}

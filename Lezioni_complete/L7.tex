@@ -1,0 +1,1094 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathmorphing,calc,shapes.geometric,patterns,decorations.pathreplacing}
+\usepackage{listings}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\DeclareMathOperator{\adj}{adj}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\lstset{basicstyle=\ttfamily\small, columns=fullflexible, frame=single, keepspaces=true,
+        showstringspaces=false, upquote=true, numbers=left, numberstyle=\tiny, xleftmargin=2em,
+        breaklines=true, literate={à}{{\`a}}1 {è}{{\`e}}1 {ù}{{\`u}}1}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  cut/.style={decorate, decoration={snake, amplitude=0.6mm, segment length=3mm}, thick},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 7 --- Il ritardo di calcolo, lo stato aumentato,\\
+gli zeri instabili e il progetto diretto}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{20 ottobre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$\Ts$ & periodo di campionamento; $k$ indice del campione \\
+$T_{ADC}$, $T_{CPU}$, $T_{DAC}$ & tempi di conversione A/D, di calcolo, di conversione D/A \\
+$\Delta$ & ritardo totale $T_{ADC}+T_{CPU}+T_{DAC}$, con $0\le\Delta<\Ts$ \\
+$A,B,C,D$ & modello continuo in variabili di stato (il prof: $F,G,H,J$) \\
+$\Phi$, $\Gamma$ & modello discreto senza ritardo: $\Phi=\e^{A\Ts}$, $\Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B$ \\
+$\Gamma_0$, $\Gamma_1$ & matrici d'ingresso con ritardo (comando attuale e precedente) \\
+$z(k)$ & stato aumentato $[x(k);\,u_d(k-1)]$ (da non confondere con la variabile $z$) \\
+$\Phi^*,\Gamma^*,C^*$ & matrici del modello aumentato (il prof: $\Phi^*,\Gamma^*,H^*$) \\
+$P_{dd}(z)$ & equivalente discreto del processo \emph{con} ritardo \\
+$B^+$, $B^-$ & fattori del numeratore con zeri di modulo $>1$ e $\le1$ \\
+$W(z)$ & funzione di trasferimento ad anello chiuso desiderata; $W=B^+B_W/A_W$ \\
+$d=n-m$, $r=d-1$ & grado relativo e numero di zeri ``spuri'' \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Negli appunti di questa lezione il prof torna alle lettere
+della Lezione 4: $F,G,H,J$ per il modello continuo, ma con $\Phi$ e $\Gamma$ per quello discreto.
+Per coerenza con la Lezione 6 uso $A,B,C,D$:
+$F\leftrightarrow A$, $G\leftrightarrow B$, $H\leftrightarrow C$, $J\leftrightarrow D$, e quindi
+$H^*\leftrightarrow C^*$. Il prof chiama $z(k)$ lo stato aumentato: la lettera è la stessa della
+variabile della trasformata $\Zt$, ma dal contesto non c'è ambiguità.
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Capire da dove viene il ritardo di calcolo $\Delta$ e perché si può spostare tutto
+        ``sul processo'', come un blocco $\e^{-s\Delta}$.
+  \item Ricavare l'equivalente discreto di un processo con ritardo: l'ingresso cambia a metà
+        periodo, l'integrale si spezza in due ($\Gamma_0$, $\Gamma_1$), e lo stato aumentato riporta
+        il modello alla forma standard.
+  \item Capire perché un ritardo continuo rende il problema di dimensione infinita, mentre nel
+        campionato aggiunge solo uno stato.
+  \item Svolgere l'esempio $1/s$ con $\Delta=0{,}6\,\Ts$ e vedere comparire uno zero instabile.
+  \item Capire perché uno zero instabile è un problema nel progetto diretto (saturazione) e come lo
+        si aggira ($W$ contiene $B^+$).
+  \item Conoscere il risultato di Åström sugli zeri di campionamento: con grado relativo alto
+        compaiono zeri instabili, come nel motore comandato in corrente.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi. I prerequisiti (numeri
+complessi, ritardo puro, progetto diretto, zeri di campionamento, motore) sono spiegati da zero nel
+documento separato \emph{Ripasso dei prerequisiti per la Lezione 7}.
+
+Nelle Lezioni 5 e 6 si è calcolato $P_d(z)$ supponendo che conversioni e calcolo durassero zero.
+In questa lezione il prof toglie l'ipotesi: il comando calcolato con la lettura dell'istante $k\Ts$
+arriva al processo con un ritardo $\Delta$. Il filo del discorso è:
+\begin{enumerate}
+  \item il ritardo si modella come un blocco $\e^{-s\Delta}$ davanti al processo;
+  \item con le variabili di stato si ottiene di nuovo un modello discreto esatto, con uno stato in
+        più;
+  \item quello stato in più porta uno zero, e lo zero può essere instabile;
+  \item uno zero instabile rende pericoloso il progetto diretto della Lezione 3; si vede un trucco
+        per aggirarlo;
+  \item gli zeri instabili compaiono anche senza ritardo, quando il processo ha grado relativo alto,
+        come il motore dei laboratori.
+\end{enumerate}
+È il motivo per cui il prof insiste sull'equivalente discreto \emph{esatto}: è lì che si vedono
+questi zeri, che con Eulero o Tustin resterebbero nascosti.
+\end{supporto}
+
+% =====================================================================
+\section{Il tempo che serve al computer}
+\label{sec:tempo}
+
+Il prof riparte dal sistema di controllo su computer: CPU, A/D e D/A introducono diversi problemi.
+\begin{itemize}
+  \item il campionamento (Lezioni 4--6);
+  \item la quantizzazione, in ingresso (I), in uscita (O) e nel calcolo (COMP) (Lezione 5).
+\end{itemize}
+Quello che finora è stato trascurato è il \emph{tempo} che serve per acquisire il segnale,
+elaborarlo e convertire il risultato.
+
+\subsection{Il controllore proporzionale, con i tempi}
+
+Si torna al controllore proporzionale $K_p=2$ della Lezione 5, scomposto in sotto-compiti con tre
+colori (Figura~\ref{fig:catena}): l'A/D in rosso (campionatore e quantizzatore, con uscita
+$y_q(k\Ts)$, un numero), la CPU in verde (moltiplicazione per 2, uscita $u_d(k\Ts)$), il D/A in blu
+(tenuta, uscita $u_H(t)$).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node (y) at (0,0) {$y(t)$};
+\campionatore{0.4}{0}{$\Ts$}
+\node[block, draw=red, minimum width=14mm] (Q) at (2.6,0) {quant.};
+\node[block, draw=green!50!black] (C) at (5.6,0) {$\times2$};
+\node[block, draw=blue] (D) at (8.4,0) {D/A};
+\draw[sig] (1.1,0) -- (Q);
+\draw[sig, double] (Q) -- node[above, font=\scriptsize] {$y_q(k\Ts)$} (C);
+\draw[sig, double] (C) -- node[above, font=\scriptsize] {$u_d(k\Ts)$} (D);
+\draw[sig] (D) -- (9.8,0) node[right] {$u_H(t)$};
+\draw[red, dashed] (0.2,-0.75) rectangle (3.5,0.65); \node[red, font=\scriptsize] at (1.85,0.85) {A/D};
+\draw[green!50!black, dashed] (4.9,-0.6) rectangle (6.3,0.65); \node[green!50!black, font=\scriptsize] at (5.6,0.85) {CPU};
+\end{tikzpicture}
+\caption{Il controllore proporzionale su computer, diviso nei tre sotto-compiti: A/D (rosso), CPU
+(verde), D/A (blu).}
+\label{fig:catena}
+\end{figure}
+
+Le acquisizioni sono sincronizzate con il clock in tempo reale: il campione si prende esattamente in
+$k\Ts$. Ma poi (Figura~\ref{fig:ritardi}):
+\begin{itemize}
+  \item l'A/D impiega un tempo $T_{ADC}$ per convertire il valore in numero: il numero ``rosso'' è
+        disponibile solo dopo $T_{ADC}$;
+  \item la CPU moltiplica per 2. È l'operazione più semplice possibile (basta spostare i bit di una
+        posizione), ma anche questa richiede alcuni cicli di clock: il risultato ``verde'' arriva
+        dopo un altro $T_{CPU}$;
+  \item il D/A impiega $T_{DAC}$: l'uscita cambia valore solo dopo.
+\end{itemize}
+Da quell'istante in poi l'uscita resta costante fino al campione successivo, e poi si ripete.
+
+\begin{definizione}[Ritardo di calcolo]
+Il ritardo totale tra l'istante di campionamento e la transizione dell'uscita è
+\[
+  \Delta=T_{ADC}+T_{CPU}+T_{DAC}.
+\]
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{fig_it/ritardi_tempo.pdf}
+\caption{Un periodo di campionamento con i tempi: il campione è preso in $k\Ts$ (cerchio nero), il
+numero è pronto dopo $T_{ADC}$ (linea rossa), il risultato dopo $T_{CPU}$ (linea verde), l'uscita del
+D/A cambia dopo $T_{DAC}$ (linea blu): in tutto $\Delta$.}
+\label{fig:ritardi}
+\end{figure}
+
+\subsection{Un gradino attraverso i blocchi}
+
+Si manda un gradino. Il campionatore produce una sequenza di campioni tutti uguali, ma l'A/D li
+rende disponibili spostati di $T_{ADC}$. La CPU produce una sequenza di valori doppi, ulteriormente
+spostati di $T_{CPU}$. Il D/A produce un gradino (di ampiezza 2) ancora più spostato. In totale, il
+primo cambiamento dell'uscita arriva $\Delta$ dopo l'istante di campionamento
+(Figura~\ref{fig:gradino}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/gradino_blocchi.pdf}
+\caption{Un gradino attraverso la catena: i campioni dell'A/D sono spostati di $T_{ADC}$ (cerchi
+rossi), quelli della CPU, raddoppiati, di $T_{ADC}+T_{CPU}$ (triangoli verdi), e il gradino del D/A
+(blu) di $\Delta$.}
+\label{fig:gradino}
+\end{figure}
+
+\subsection{Spostare il ritardo sul processo}
+
+Il comportamento è identico a quello di un sistema in cui A/D, CPU e D/A sono istantanei
+($T_{ADC}=T_{CPU}=T_{DAC}=0$) e c'è un blocco di \emph{ritardo puro} di $\Delta$ prima del processo
+(Figura~\ref{fig:equiv}): un gradino in ingresso al blocco esce ritardato di $\Delta$ e va al
+processo. Il ritardo, che fisicamente sta ``dentro il computer'', viene attaccato al processo.
+
+\begin{supporto}
+Un ritardo puro di $\Delta$ secondi restituisce l'ingresso spostato, $y(t)=u(t-\Delta)$. Per la
+proprietà del ritardo della trasformata di Laplace (Lezione 5) la sua funzione di trasferimento è
+$\e^{-s\Delta}$. Non è una funzione razionale: non ha un numero finito di poli e zeri (si veda anche
+la Sezione~\ref{sec:infinito}). In frequenza ha modulo $1$ e fase $-\omega\Delta$.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (cpu) at (0,0) {CPU\\ \scriptsize $T_{CPU}=0$};
+\draw[cut, red] (1.3,0.9) -- (1.3,-2.2);
+\node[block] (da) at (3.0,0) {D/A\\ \scriptsize $T_{DAC}=0$};
+\node[block] (del) at (5.2,0) {$\e^{-s\Delta}$};
+\node[block] (P) at (7.3,0) {$P(s)$};
+\node[block] (ad) at (5.2,-1.6) {A/D\\ \scriptsize $T_{ADC}=0$};
+\draw[sig] (cpu) -- node[above, font=\scriptsize, pos=0.72] {$u_d(k)$} (da);
+\draw[sig] (da) -- (del); \draw[sig] (del) -- (P);
+\draw (P) -- (8.6,0); \draw[sig] (8.6,0) |- (ad);
+\draw[sig] (ad) -| node[pos=0.25, below, font=\scriptsize] {$y_d(k)$} (cpu);
+\draw[red, thick, decorate, decoration={brace, amplitude=4pt, mirror}] (4.5,-0.55) -- (8.0,-0.55);
+\node[red, font=\scriptsize] at (6.25,-0.95) {processo equivalente};
+\end{tikzpicture}
+\caption{Lo schema equivalente: convertitori e CPU istantanei, e un ritardo $\e^{-s\Delta}$ attaccato
+al processo. Dal computer (a sinistra del taglio rosso) si vede $P(s)\e^{-s\Delta}$.}
+\label{fig:equiv}
+\end{figure}
+
+\begin{definizione}
+\[
+  P_{dd}(z)=\text{DES di }\left[P(s)\,\e^{-\Delta s}\right],
+\]
+cioè l'equivalente discreto (con tenuta di ordine zero e campionatore) del processo ritardato.
+\end{definizione}
+
+\begin{oprof}
+Quando conta il ritardo? Se il periodo di campionamento è molto più grande dei ritardi di calcolo,
+considerarli è un raffinamento quasi eccessivo. Ma se si controllano sistemi di altissima
+precisione, anche un ritardo piccolo crea una differenza tra il processo che si vorrebbe controllare
+e il sistema che si controlla davvero. Il motivo, che si vedrà, è che il ritardo di calcolo
+\emph{può introdurre uno zero instabile} nell'equivalente discreto. Il prof aggiunge che il
+problema è ``better handled in the state variable setting'', in un modo ``non così facile, ma facile
+da capire''.
+\end{oprof}
+
+% =====================================================================
+\section{Il ritardo nel modello in variabili di stato}
+\label{sec:stato}
+
+\subsection{L'equazione di stato con ingresso ritardato}
+
+Senza ritardo il processo si scrive $\dot x(t)=Ax(t)+Bu_H(t)$, $y(t)=Cx(t)+Du_H(t)$. Con il ritardo
+il segnale $u_H(t)$ non arriva direttamente al processo: ci arriva $u_H(t-\Delta)$
+(Figura~\ref{fig:sigdel}). Bisogna quindi cambiare solo la parte dell'equazione che riguarda
+l'ingresso:
+\[
+  \Sigma_{del}:\quad\dot x(t)=Ax(t)+B\,u_H(t-\Delta).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$u_H(t)$};
+\node[block] (del) at (1.0,0) {$\e^{-s\Delta}$}; \node[block] (P) at (4.0,0) {$P(s)$};
+\draw[sig] (0,0) -- (del); \draw[sig] (del) -- node[above] {$u_H(t-\Delta)$} (P);
+\draw[sig] (P) -- (5.4,0) node[right] {$y(t)$};
+\end{tikzpicture}
+\caption{Il processo con il ritardo davanti: all'ingresso di $P(s)$ arriva $u_H(t-\Delta)$.}
+\label{fig:sigdel}
+\end{figure}
+
+\paragraph{L'ipotesi sul ritardo.} Per fare la storia breve, il prof assume
+\[
+  \Delta\in[0,\Ts[:
+\]
+il ritardo totale è minore di un periodo. È la condizione che si vuole comunque: tutta la sequenza
+di operazioni deve finire prima del campione successivo.
+
+\subsection{L'ingresso cambia a metà periodo}
+
+Con il ritardo, la scala $u_H(t)$ è spostata di $\Delta$ (Figura~\ref{fig:ingrit}). Leggendo
+tratto per tratto:
+\begin{center}
+\begin{tabular}{@{}cc@{}}
+\toprule
+intervallo di $t$ & $u_H(t-\Delta)$ \\
+\midrule
+$[0,\Delta[$ & $0$ \\
+$[\Delta,\Ts[$ & $u_d(0)$ \\
+$[\Ts,\Ts+\Delta[$ & $u_d(0)$ \\
+$[\Ts+\Delta,2\Ts[$ & $u_d(1)$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+In ogni periodo, per la prima parte (lunga $\Delta$) vale ancora il comando \emph{precedente}, e per il
+resto (lungo $\Ts-\Delta$) vale il comando \emph{attuale}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/ingresso_ritardato.pdf}
+\caption{L'uscita della tenuta $u_H(t)$ (nera) e la stessa ritardata di $\Delta$ (verde tratteggiata).}
+\label{fig:ingrit}
+\end{figure}
+
+La domanda del prof: si può sfruttare il fatto che nel periodo ci sono due valori per trovare in
+modo semplice il legame tra $u_d$ generato dal computer e l'uscita $y$?
+
+\subsection{Spezzare l'integrale}
+
+Si parte dalla soluzione su un periodo (Lezione 6):
+\[
+  x_d(k+1)=\e^{A\Ts}x_d(k)+\int_{k\Ts}^{(k+1)\Ts}\e^{A[(k+1)\Ts-\sigma]}B\,u_H(\sigma-\Delta)\,d\sigma.
+\]
+\begin{oprof}
+``Do not take out immediately the input from the integral'': questa volta l'ingresso non è
+costante su tutto il periodo.
+\end{oprof}
+L'integrale si spezza nei due tratti in cui l'ingresso è costante:
+\[
+  \underbrace{\int_{k\Ts}^{k\Ts+\Delta}\e^{A[(k+1)\Ts-\sigma]}B\,d\sigma}_{\Gamma_1}\;u_d(k-1)
+  \;+\;\underbrace{\int_{k\Ts+\Delta}^{(k+1)\Ts}\e^{A[(k+1)\Ts-\sigma]}B\,d\sigma}_{\Gamma_0}\;u_d(k).
+\]
+Quindi, con $\Phi=\e^{A\Ts}$:
+\[
+  \boxed{x_d(k+1)=\Phi\,x_d(k)+\Gamma_0\,u_d(k)+\Gamma_1\,u_d(k-1).}
+\]
+
+\begin{oprof}
+Sembra un sistema con due ingressi, ma l'ingresso è uno solo: se ne considerano due campioni, quello
+attuale e quello precedente.
+\end{oprof}
+
+\subsection{Le formule di \texorpdfstring{$\Gamma_0$}{Gamma0} e \texorpdfstring{$\Gamma_1$}{Gamma1}}
+
+Il prof scrive ``it can be proven that'' (``it's not impossible''):
+\[
+  \Gamma_0=\int_0^{\Ts-\Delta}\e^{A\sigma}d\sigma\,B,\qquad
+  \Gamma_1=\e^{A(\Ts-\Delta)}\int_0^{\Delta}\e^{A\sigma}d\sigma\,B.
+\]
+
+\begin{supporto}
+\textbf{Dimostrazione.} Si usa lo stesso cambio di variabile della Lezione 6,
+$\eta=(k+1)\Ts-\sigma$, con $d\sigma=-d\eta$.
+\begin{itemize}
+  \item $\Gamma_0$: per $\sigma=k\Ts+\Delta$ si ha $\eta=\Ts-\Delta$; per $\sigma=(k+1)\Ts$ si ha
+        $\eta=0$. Quindi $\Gamma_0=\int_{\Ts-\Delta}^{0}\e^{A\eta}B(-d\eta)=\int_0^{\Ts-\Delta}\e^{A\eta}d\eta\,B$.
+  \item $\Gamma_1$: per $\sigma=k\Ts$ si ha $\eta=\Ts$; per $\sigma=k\Ts+\Delta$ si ha $\eta=\Ts-\Delta$.
+        Quindi $\Gamma_1=\int_{\Ts-\Delta}^{\Ts}\e^{A\eta}d\eta\,B$. Ponendo $\eta=\Ts-\Delta+\eta'$
+        (con $\eta'$ da $0$ a $\Delta$) e usando $\e^{A(\Ts-\Delta+\eta')}=\e^{A(\Ts-\Delta)}\e^{A\eta'}$:
+        $\Gamma_1=\e^{A(\Ts-\Delta)}\int_0^{\Delta}\e^{A\eta'}d\eta'\,B$.
+\end{itemize}
+\textbf{Controlli.} Con $\Delta=0$: $\Gamma_1=0$ e $\Gamma_0=\Gamma$, la Lezione 6. Inoltre
+$\Gamma_0+\Gamma_1=\int_0^{\Ts-\Delta}+\int_{\Ts-\Delta}^{\Ts}=\int_0^{\Ts}\e^{A\eta}d\eta\,B=\Gamma$: in
+totale l'ingresso agisce per un periodo intero, diviso tra i due comandi.
+\end{supporto}
+
+\subsection{Lo stato aumentato}
+
+L'equazione contiene $u_d(k-1)$, quindi non ha la forma standard $x(k+1)=\Phi x+\Gamma u$. Il prof
+introduce il concetto di \emph{stato aumentato} (augmented state): si usa il comando precedente come
+stato aggiuntivo.
+
+\begin{definizione}[Stato aumentato]
+\[
+  z(k)=\begin{bmatrix}x_d(k)\\u_d(k-1)\end{bmatrix}.
+\]
+Per un sistema con ingresso scalare la dimensione dello stato cresce di uno.
+\end{definizione}
+Si scrivono le due righe dell'equazione per $z(k+1)$:
+\[
+  z(k+1)=\begin{bmatrix}x_d(k+1)\\u_d(k)\end{bmatrix}
+  =\underbrace{\begin{bmatrix}\Phi&\Gamma_1\\0&0\end{bmatrix}}_{\Phi^*}
+  \begin{bmatrix}x_d(k)\\u_d(k-1)\end{bmatrix}
+  +\underbrace{\begin{bmatrix}\Gamma_0\\I\end{bmatrix}}_{\Gamma^*}u_d(k).
+\]
+La prima riga è l'equazione di prima; la seconda dice solo $u_d(k)=u_d(k)$, cioè ``copia'' il
+comando attuale nella componente di memoria. Quindi
+\[
+  z(k+1)=\Phi^*z(k)+\Gamma^*u_d(k).
+\]
+
+\begin{altreparole}
+Per chi viene dall'informatica: è la variabile \texttt{u\_1} dell'algoritmo ricorsivo della
+Lezione 4. Il computer deve ricordarsi l'ultimo comando inviato, perché agirà ancora per un pezzo del
+periodo successivo; mettere quella memoria dentro lo stato rende il modello di nuovo ``senza
+passato'' esplicito.
+\end{altreparole}
+
+\subsection{L'equazione d'uscita}
+
+``Are we done? Not yet'': resta l'equazione d'uscita. È un'equazione statica.
+\begin{itemize}
+  \item Senza ritardo: $y(t)=Cx(t)+Du(t)$, e in discreto $y_d(k)=Cx_d(k)+Du_d(k)$: c'è un
+        collegamento diretto, attraverso $D$, dall'ingresso attuale all'uscita.
+  \item Con il ritardo: $y(t)=Cx(t)+Du_H(t-\Delta)$. Poiché $\Delta$ è una frazione di periodo, nell'istante
+        $k\Ts$ il segnale $u_H(t-\Delta)$ vale ancora il comando \emph{precedente}, $u_d(k-1)$
+        (Figura~\ref{fig:lettura}).
+\end{itemize}
+Quindi
+\[
+  y_d(k)=Cx_d(k)+Du_d(k-1)=\underbrace{\begin{bmatrix}C&D\end{bmatrix}}_{C^*}z(k).
+\]
+Con il ritardo non c'è più un collegamento diretto dall'ingresso attuale all'uscita: tutto passa per
+lo stato aumentato.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/lettura_kT.pdf}
+\caption{All'istante $k\Ts$ (cerchi rossi) l'ingresso ritardato $u_H(t-\Delta)$ vale ancora il comando
+precedente.}
+\label{fig:lettura}
+\end{figure}
+
+\subsection{Il modello completo e la funzione di trasferimento}
+
+\begin{teorema}[Equivalente discreto con ritardo di calcolo]
+\[
+  \Sigma_{dd}:\quad\begin{cases}z(k+1)=\Phi^*z(k)+\Gamma^*u_d(k)\\ y_d(k)=C^*z(k)\end{cases}
+  \qquad\Longrightarrow\qquad
+  P_{dd}(z)=C^*\left(zI-\Phi^*\right)^{-1}\Gamma^*.
+\]
+\end{teorema}
+Poiché $\Phi\in\mathbb{R}^{n\times n}$, si ha $\Phi^*\in\mathbb{R}^{(n+1)\times(n+1)}$. Il denominatore di
+$P_{dd}(z)$ è $\det(zI-\Phi^*)$, un polinomio di grado $n+1$: \emph{il grado del denominatore
+aumenta di uno}.
+
+\begin{supporto}
+Il polo in più si trova facilmente: $\Phi^*$ è triangolare a blocchi, quindi
+$\det(zI-\Phi^*)=\det(zI-\Phi)\cdot z$. I poli sono quelli di prima più un polo in $z=0$, cioè un
+ritardo di un passo ($z^{-1}$). Il numeratore, invece, cambia in modo non banale: è lì che compare
+lo zero.
+\end{supporto}
+
+\begin{oprof}
+$P_{dd}$ è il sistema che si vede dalla CPU (Figura~\ref{fig:des}): il computer manda $u_d(k)$ alla
+tenuta, il segnale passa per un ritardo fittizio che raccoglie tutti i ritardi, assegnato al
+processo, e poi per $P(s)$. Il computer ``non è consapevole del proprio ritardo'': calcola come se
+producesse i risultati in tempo zero, a partire da una lettura fatta esattamente in $k\Ts$. Il
+ritardo sta ``dentro le sue viscere'', ma assegnarlo al processo semplifica la vita.
+\end{oprof}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[block] (cpu) at (0,0) {CPU};
+\node[block] (H) at (2.6,0) {$H_0$};
+\node[block] (del) at (4.6,0) {$\e^{-\Delta s}$};
+\node[block] (P) at (6.6,0) {$P(s)$};
+\draw[sig] (cpu) -- node[above, font=\scriptsize, pos=0.4] {$u_d(k)$} (H);
+\draw[sig] (H) -- (del); \draw[sig] (del) -- (P);
+\draw (P) -- (7.9,0) node[above] {$y(t)$}; \draw (7.9,0) -- (7.9,-1.2) -- (0,-1.2); \draw[sig] (0,-1.2) -- (cpu);
+\node[below, font=\scriptsize] at (1.0,-1.2) {$y_d(k)$};
+\draw[cut, red] (1.4,0.8) -- (1.4,-1.7);
+\node[red, font=\scriptsize] at (3.6,0.8) {$P_{dd}(z)$ visto dalla CPU $\rightarrow$};
+\end{tikzpicture}
+\caption{$P_{dd}(z)$ è il sistema visto dalla CPU: tenuta, ritardo fittizio e processo.}
+\label{fig:des}
+\end{figure}
+
+% =====================================================================
+\section{Perché il ritardo continuo è un problema di dimensione infinita}
+\label{sec:infinito}
+
+Il prof sottolinea un punto. Un sistema descritto da una funzione di trasferimento razionale ha un
+ordine finito, dato dal grado del denominatore, e ammette un modello in variabili di stato con $n$
+numeri. Lo stato in un istante, insieme all'ingresso futuro, permette di calcolare tutto il futuro.
+Con un ritardo continuo il problema diventa \emph{di dimensione infinita}.
+
+\begin{esempio}[Il nastro trasportatore]
+Su un nastro trasportatore lungo $\ell$ si carica materiale grezzo in testa (Figura~\ref{fig:nastro}).
+Il nastro si muove: quello che si mette all'inizio in un certo istante arriva in fondo dopo un tempo
+che dipende dalla lunghezza (e dalla velocità). Qual è lo stato di questo sistema?
+\begin{itemize}
+  \item Guardando di lato, è il \emph{profilo} del materiale sulla superficie del nastro: l'uscita
+        futura dipende da quello che c'è sopra.
+  \item Se si smette di caricare (ingresso a zero), bisogna aspettare che tutto il materiale avanzi:
+        alla fine l'uscita sarà zero, ma prima dipende dallo stato.
+  \item Lo stato è quindi una \emph{funzione} della posizione su un intervallo $[0,\ell]$: reale,
+        non negativa, a supporto finito. Le funzioni possibili sono infinite: lo stato è la storia
+        dell'ingresso in un intervallo di tempo.
+\end{itemize}
+Per questo un sistema con ritardo passa da dimensione finita a dimensione infinita.
+\end{esempio}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.9]
+\draw (0,0) circle (0.35); \draw (6,0) circle (0.35);
+\draw (0,0.35) -- (6,0.35); \draw (0,-0.35) -- (6,-0.35);
+\draw[sig] (2.6,-0.05) -- (3.6,-0.05) node[right, font=\scriptsize] {$v$};
+\draw (-0.5,2.2) -- (0.5,2.2) -- (0.15,1.5) -- (-0.15,1.5) -- cycle;
+\draw[sig] (0,1.45) -- node[right, font=\scriptsize] {$u(t)$} (0,0.6);
+\draw[fill=gray!40] (0.4,0.35) .. controls (1.2,0.9) and (2.0,0.5) .. (2.8,0.8) .. controls (3.6,1.0) and (4.4,0.5) .. (5.6,0.7) -- (5.6,0.35) -- cycle;
+\draw[<->] (0,-0.75) -- node[below] {$\ell$} (6,-0.75);
+\node[font=\scriptsize] at (6.9,0.7) {$y(t)$};
+\end{tikzpicture}
+
+\vspace{2mm}
+\includegraphics[width=0.85\textwidth]{fig_it/nastro_profilo.pdf}
+\caption{Sopra: il nastro trasportatore, con il materiale caricato in testa (ricostruzione dal
+disegno del prof). Sotto: il materiale caricato nel tempo (rosso) e il profilo sul nastro in un
+istante (nero, area grigia), che è lo stato del sistema: una funzione su $[0,\ell]$.}
+\label{fig:nastro}
+\end{figure}
+
+\begin{osservazione}
+Nel sistema campionato, invece, il ritardo minore di un periodo aggiunge solo \emph{uno} stato (il
+comando precedente). Se il ritardo fosse tra $\Ts$ e $2\Ts$ lo stato crescerebbe di due, e così via;
+il prof non tratta questi casi. È uno dei vantaggi del tempo discreto: i ritardi sono facili da
+gestire.
+\end{osservazione}
+
+\begin{notafonti}
+Lo stesso concetto è nel libro consigliato (Åström e Wittenmark, §2.3, ``Sampling a System with Time
+Delay''): il sistema continuo con ritardo è a dimensione infinita, quello campionato no, e il libro
+ricava le stesse matrici $\Gamma_0$, $\Gamma_1$ e lo stesso modello aumentato.
+\end{notafonti}
+
+% =====================================================================
+\section{Esempio: l'integratore \texorpdfstring{$1/s$}{1/s}}
+\label{sec:esempio}
+
+``Let's study an example of the consequences of having a delay.''
+
+\subsection{Senza ritardo}
+
+Il processo è $P(s)=1/s$: un polo in $0$, nessuno zero. Si cerca il DES: il legame tra $u_d(k)$ e
+$y_d(k)$ nello schema $H_0\to1/s\to$ campionatore.
+
+$1/s$ è l'operazione di integrazione: $Y(s)=\frac1sU(s)$, cioè
+\[
+  y(t)=\int_0^tu_H(\tau)\,d\tau.
+\]
+Chiamando $x$ l'uscita dell'integratore, $\dot x=u_H$: il modello in variabili di stato è
+\[
+  \Sigma:\begin{cases}\dot x(t)=u_H(t)\\ y(t)=x(t)\end{cases}\qquad\Rightarrow\qquad A=0,\;B=1,\;C=1,\;D=0.
+\]
+Il modello discreto $x_d(k+1)=\Phi x_d(k)+\Gamma u_d(k)$ ha
+\[
+  \Phi=\e^{A\Ts}=\e^{0}=1,\qquad\Gamma=\int_0^{\Ts}\e^{0\cdot\sigma}\cdot1\,d\sigma=\Ts,
+\]
+quindi $x_d(k+1)=x_d(k)+\Ts\,u_d(k)$.
+
+\begin{altreparole}
+Si applica un segnale costante $1$ per un periodo: il suo integrale è una rampa, che in $\Ts$ vale
+$\Ts$ (Figura~\ref{fig:integratore}). Poi riparte dal valore raggiunto, con il comando successivo.
+\end{altreparole}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.55\textwidth]{fig_it/integratore.pdf}
+\caption{L'integratore con ingresso costante $1$ (nero): l'uscita (blu tratteggiata) è una rampa che
+in $\Ts$ vale $\Ts$.}
+\label{fig:integratore}
+\end{figure}
+
+La funzione di trasferimento:
+\[
+  P_d(z)=C(zI-\Phi)^{-1}\Gamma=1\cdot(z-1)^{-1}\cdot\Ts=\frac{\Ts}{z-1}.
+\]
+Il numeratore ha grado $0$ (nessuno zero), il denominatore grado $1$: un polo in $\e^{p_c\Ts}=\e^{0}=1$
+(Figura~\ref{fig:mappapolo}). Corrisponde a quanto visto con la strada dei segnali.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.7\textwidth]{fig_it/mappa_polo.pdf}
+\caption{Il polo dell'integratore, $p_c=0$ nel piano $s$ (croce rossa), va in $p_d=\e^{0}=1$ nel piano
+$z$ (croce blu).}
+\label{fig:mappapolo}
+\end{figure}
+
+\subsection{Con il ritardo}
+
+``What happens in case of delay?'' Lo schema diventa $H_0\to\e^{-\Delta s}\to1/s\to$ campionatore,
+con
+\[
+  \Sigma_{cd}:\begin{cases}\dot x(t)=u_H(t-\Delta)\\ y(t)=x(t)\end{cases}\qquad
+  \Ts=1\text{ s},\quad\Delta=0{,}6\text{ s}.
+\]
+È una porzione grande del periodo, scelta apposta per vedere bene l'effetto. Il modello discreto è
+\[
+  \Sigma_{dd}:\begin{cases}x_d(k+1)=\Phi x_d(k)+\Gamma_0u_d(k)+\Gamma_1u_d(k-1)\\ y_d(k)=x_d(k)\end{cases}
+\]
+con
+\[
+  \Phi=\e^{A\Ts}=1,\qquad
+  \Gamma_0=\int_0^{\Ts-\Delta}\e^{0}\cdot1\,d\sigma=\Ts-\Delta=0{,}4,\qquad
+  \Gamma_1=\underbrace{\e^{0\cdot(\Ts-\Delta)}}_{1}\int_0^{\Delta}1\,d\sigma=\Delta=0{,}6.
+\]
+Quindi
+\[
+  x_d(k+1)=x_d(k)+0{,}4\,u_d(k)+0{,}6\,u_d(k-1).
+\]
+
+\begin{oprof}
+Si applica al sistema sia il comando attuale sia quello passato, con due pesi diversi, e i pesi
+dipendono da quanto a lungo ciascuno viene applicato: il comando attuale agisce per $\Ts-\Delta=0{,}4$~s,
+quello passato per $\Delta=0{,}6$~s. Per l'integratore il peso è proprio la durata.
+\end{oprof}
+
+Il prof disegna l'equazione come schema a blocchi (Figura~\ref{fig:schemadiff}): $u_d(k)$ passa per
+$\Gamma_0$; una copia passa per un ritardo $z^{-1}$, diventa $u_d(k-1)$ e passa per $\Gamma_1$; le due si
+sommano a $x_d(k)$ e formano $x_d(k+1)$, che un altro $z^{-1}$ riporta a $x_d(k)$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$u_d(k)$};
+\coordinate (b) at (0.6,0); \fill (b) circle (1.2pt);
+\node[block] (d1) at (2.0,1.1) {$z^{-1}$};
+\node[block] (g1) at (4.6,1.1) {$\Gamma_1$};
+\node[block] (g0) at (3.3,0) {$\Gamma_0$};
+\node[sum] (s) at (6.2,0) {};
+\node[block] (d2) at (8.6,0) {$z^{-1}$};
+\draw (0,0) -- (b); \draw[sig] (b) -- (g0); \draw[sig] (b) |- (d1);
+\draw[sig] (d1) -- node[above, font=\scriptsize] {$u_d(k-1)$} (g1);
+\draw[sig] (g1) -| node[pos=0.85, right, font=\scriptsize] {$+$} (s);
+\draw[sig] (g0) -- node[pos=0.85, above, font=\scriptsize] {$+$} (s);
+\draw[sig] (s) -- node[above, font=\scriptsize, pos=0.55] {$x_d(k+1)$} (d2);
+\draw (d2) -- (10.0,0); \draw[sig] (10.0,0) -- (10.6,0) node[right] {$x_d(k)$};
+\draw[sig] (10.0,0) -- (10.0,-1.0) -| node[pos=0.9, right, font=\scriptsize] {$+$} (s);
+\end{tikzpicture}
+\caption{Schema a blocchi di $x_d(k+1)=x_d(k)+\Gamma_0u_d(k)+\Gamma_1u_d(k-1)$.}
+\label{fig:schemadiff}
+\end{figure}
+
+\subsection{Con lo stato aumentato}
+
+Con $z(k)=[x_d(k);\,u_d(k-1)]$ e uscita $y_d(k)=x_d(k)=\begin{bmatrix}C&D\end{bmatrix}z(k)$, con $D=0$
+(il prof cancella la $J$):
+\[
+  \Phi^*=\begin{bmatrix}1&0{,}6\\0&0\end{bmatrix},\qquad
+  \Gamma^*=\begin{bmatrix}0{,}4\\1\end{bmatrix},\qquad
+  C^*=\begin{bmatrix}1&0\end{bmatrix}.
+\]
+\begin{enumerate}
+  \item $zI-\Phi^*=\begin{bmatrix}z-1&-0{,}6\\0&z\end{bmatrix}$.
+  \item Inversa con aggiunta e determinante (Lezione 4): $\det=z(z-1)$ e
+        \[
+          (zI-\Phi^*)^{-1}=\frac{1}{z(z-1)}\begin{bmatrix}z&0{,}6\\0&z-1\end{bmatrix}.
+        \]
+        (Per una $2\times2$: si scambiano gli elementi della diagonale e si cambia segno agli altri.)
+  \item Si moltiplica a sinistra per $C^*$:
+        $\begin{bmatrix}1&0\end{bmatrix}\begin{bmatrix}z&0{,}6\\0&z-1\end{bmatrix}=\begin{bmatrix}z&0{,}6\end{bmatrix}$.
+  \item Poi a destra per $\Gamma^*$: $\begin{bmatrix}z&0{,}6\end{bmatrix}\begin{bmatrix}0{,}4\\1\end{bmatrix}=0{,}4z+0{,}6$.
+\end{enumerate}
+\[
+  P_{dd}(z)=\frac{0{,}4z+0{,}6}{z(z-1)}=\frac{0{,}4\,(z+1{,}5)}{z(z-1)}.
+\]
+\begin{itemize}
+  \item Due poli: in $1$ (l'integratore) e in $0$ (il ritardo). ``As promised'', il grado del
+        denominatore è aumentato di uno.
+  \item Uno zero in $-1{,}5$: il sistema di partenza non aveva zeri, quello con ritardo sì, e
+        $|-1{,}5|>1$.
+\end{itemize}
+
+\begin{definizione}
+Un sistema discreto ha un'\emph{inversa instabile} (unstable inverse) se ha zeri fuori dal cerchio
+unitario.
+\end{definizione}
+
+\begin{teorema}[Conclusione del prof]
+$P_{dd}(z)$ ha un'inversa instabile $\Rightarrow$ problemi nel progetto diretto.
+\end{teorema}
+
+\begin{oprof}
+``Is this a problem? Could be.'' Sono problemi nel cosiddetto progetto diretto. Non sono problemi
+insormontabili, ma bisogna sapere che c'è uno zero instabile \emph{prima} di cominciare il progetto.
+Il prof anticipa che si vedranno tecniche di controllo del moto ad alta precisione.
+\end{oprof}
+
+\begin{supporto}
+Ripetendo il conto con $\Ts$ e $\Delta$ generici (stesso procedimento, $\Gamma_0=\Ts-\Delta$,
+$\Gamma_1=\Delta$):
+\[
+  P_{dd}(z)=\frac{(\Ts-\Delta)z+\Delta}{z(z-1)},\qquad\text{zero in }z=-\frac{\Delta}{\Ts-\Delta}.
+\]
+Lo zero è instabile se $\Delta>\Ts-\Delta$, cioè se $\Delta>\Ts/2$ (Figura~\ref{fig:zerorit}). Con
+$\Delta=0$ lo zero va in $0$ e cancella il polo in $0$: si ritrova $\Ts/(z-1)$. Con $\Delta\to\Ts$ lo zero
+va all'infinito e resta $\Ts/(z(z-1))$, l'integratore con un passo intero di ritardo. Il file
+\texttt{esempio\_ritardo.py} (Appendice~\ref{app:python}) verifica il risultato simulando
+l'integratore con l'ingresso ritardato.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{fig_it/zero_ritardo.pdf}
+\caption{Spiegazione di supporto (figura non disegnata dal prof): posizione dello zero di $P_{dd}$ per
+l'integratore al variare di $\Delta/\Ts$ (linea blu). Sotto la linea rossa tratteggiata ($|z|=1$) lo
+zero è instabile, cioè per $\Delta>\Ts/2$ (zona rosata). Il quadrato nero è l'esempio del prof.}
+\label{fig:zerorit}
+\end{figure}
+
+% =====================================================================
+\section{Il progetto diretto e la saturazione}
+\label{sec:diretto}
+
+\subsection{Il controllore che si otterrebbe}
+
+Nell'anello di controllo (Figura~\ref{fig:anello}) si vuole progettare $C_d(z)$ in modo che la funzione
+ad anello chiuso
+\[
+  W(z)=\frac{C_d(z)P_{dd}(z)}{1+C_d(z)P_{dd}(z)}
+\]
+sia una funzione desiderata, per esempio con una risposta in frequenza piatta fino a una certa
+frequenza (Figura~\ref{fig:W}). Come nella Lezione 3:
+\[
+  C_d(z)=\frac{1}{P_{dd}(z)}\cdot\frac{W(z)}{1-W(z)}=\frac{z(z-1)}{0{,}4\,(z+1{,}5)}\cdot\frac{W}{1-W}.
+\]
+Lo zero di $P_{dd}$ in $-1{,}5$ diventa un polo di $C_d$: il controllore è \emph{instabile}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[sum] (s) at (0.8,0) {};
+\node[block] (C) at (2.5,0) {$C_d(z)$}; \node[block] (P) at (5.2,0) {$P_{dd}(z)$};
+\draw[sig] (-0.2,0) -- node[pos=0.8, above] {$+$} (s); \draw[sig] (s) -- (C);
+\draw[sig] (C) -- node[above] {$u_d(k)$} (P);
+\draw (P) -- (6.6,0) node[above] {$y_d(k)$}; \draw[sig] (6.6,0) -- (6.6,-0.9) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\caption{L'anello di controllo discreto con il processo ritardato.}
+\label{fig:anello}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{fig_it/W_piatta.pdf}
+\caption{Un esempio di $|W|$ desiderato, piatto fino a una certa frequenza (il prof lo disegna in modo
+qualitativo; qui è un secondo ordine con $\omega_n=10$~rad/s e smorzamento $0{,}707$).}
+\label{fig:W}
+\end{figure}
+
+\subsection{Perché un controllore instabile è un problema: la saturazione}
+
+\begin{oprof}
+Un collega teorico del controllo diceva al prof che non c'è problema: se si progetta bene il
+controllore, chiudendo l'anello tutti i modi vanno a zero, anche quelli del controllore instabile.
+Il problema è che così non si considera la realtà, e la realtà si presenta con la
+\emph{saturazione}.
+\end{oprof}
+
+\begin{definizione}[Saturazione]
+Si ha saturazione quando il controllore chiede un comando che l'attuatore non può dare. Si
+rappresenta mettendo una funzione di saturazione tra l'uscita del controllore e il processo: per
+esempio l'uscita è limitata tra $-10$ e $+10$ (Figura~\ref{fig:saturazione}).
+\end{definizione}
+
+Se il controllore chiede più di $10$, all'attuatore arriva $10$. È del tutto equivalente ad avere il
+controllore \emph{scollegato} dal processo, e il processo che riceve un ingresso costante uguale a $10$
+ed evolve con quello (Figura~\ref{fig:saturazione}, in basso). Ma allora l'anello è \emph{aperto}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[sum] (s) at (0.6,0) {}; \node[block] (C) at (2.0,0) {$C$};
+\node[block, minimum width=14mm] (sat) at (4.2,0) {\begin{tikzpicture}[scale=0.28]\draw (-1.6,-1)--(-0.8,-1)--(0.8,1)--(1.6,1);\draw[gray] (-1.6,0)--(1.6,0);\end{tikzpicture}};
+\node[block] (P) at (6.4,0) {$P$};
+\draw[sig] (-0.3,0) -- (s); \draw[sig] (s) -- (C);
+\draw[sig] (C) -- node[above, font=\scriptsize] {$>10$} (sat);
+\draw[sig] (sat) -- node[above, font=\scriptsize] {$10$} (P);
+\node[font=\scriptsize] at (4.2,0.65) {$\pm10$};
+\draw (P) -- (7.6,0); \draw[sig] (7.6,0) -- (7.6,-0.8) -| (s);
+% equivalente
+\node at (3.5,-1.45) {$\equiv$};
+\node[sum] (s2) at (0.6,-2.4) {}; \node[block] (C2) at (2.0,-2.4) {$C$};
+\node[block] (k) at (4.6,-2.4) {$10$}; \node[block] (P2) at (6.4,-2.4) {$P$};
+\draw[sig] (-0.3,-2.4) -- (s2); \draw[sig] (s2) -- (C2); \draw (C2) -- (3.0,-2.4);
+\draw[thick] (3.0,-2.4) -- (3.4,-2.05);
+\draw[sig] (k) -- (P2);
+\draw (P2) -- (7.6,-2.4); \draw[sig] (7.6,-2.4) -- (7.6,-3.2) -| (s2);
+\end{tikzpicture}
+\caption{Sopra: anello con saturazione $\pm10$ tra controllore e processo. Sotto: quando il controllore
+chiede più di $10$, è come se fosse scollegato (interruttore aperto) e il processo ricevesse la
+costante $10$.}
+\label{fig:saturazione}
+\end{figure}
+
+\begin{oprof}
+Se il controllore è instabile, ad anello aperto la sua uscita diverge, perché non c'è più l'anello
+chiuso che lo stabilizza: la saturazione apre la retroazione. Può capitare di avere un \emph{processo}
+instabile, ma quello è dato e non si può evitare. Bisogna stare molto attenti quando si apre l'anello
+su un sistema instabile: ``be very careful when you open the loop on an unstable system''.
+\end{oprof}
+
+\begin{altreparole}
+Pensa a un termostato che ha imparato un ``trucco'' instabile per tenere la stanza a 20~°C: finché
+la caldaia risponde, il trucco funziona. Se la caldaia è già al massimo, il termostato continua a
+chiedere sempre di più, il suo stato interno cresce senza limite, e quando la caldaia torna a
+rispondere il comando è assurdo. È lo stesso fenomeno del windup dell'integratore (Lezione 3), ma
+peggiore, perché qui il controllore diverge esponenzialmente.
+\end{altreparole}
+
+\subsection{La soluzione: non cancellare gli zeri instabili}
+
+``Is it a dead end?'' No. Il prof la annuncia soltanto, e la riprenderà. Si fattorizza il
+numeratore di $P_{dd}$ mettendo in evidenza la parte instabile:
+\[
+  P_{dd}(z)=\frac{B(z)}{A(z)}=\frac{B^+(z)\,B^-(z)}{A(z)},
+\]
+\begin{itemize}
+  \item $B^+(z)$ ha radici con modulo maggiore di $1$ (zeri instabili);
+  \item $B^-(z)$ ha radici con modulo minore o uguale a $1$.
+\end{itemize}
+
+\begin{teorema}[Il trucco]
+$W(z)$ deve contenere tutti gli zeri instabili di $P_{dd}(z)$:
+\[
+  W(z)=\frac{B^+(z)\,B_W(z)}{A_W(z)},
+\]
+dove $B_W$ contiene gli altri zeri, posti dove si vuole, e $A_W$ è il denominatore desiderato. Allora
+\[
+  C_d(z)=\frac{A}{B^+B^-}\cdot\frac{B^+B_W/A_W}{1-B^+B_W/A_W}=\frac{A\,B_W}{B^-\left(A_W-B^+B_W\right)}:
+\]
+$B^+$ si semplifica e non compare al denominatore del controllore.
+\end{teorema}
+(L'ultimo passaggio si ottiene moltiplicando numeratore e denominatore della seconda frazione per
+$A_W$.)
+
+\begin{oprof}
+``It's not an actual cancellation. It's cancellation by design'': non si cancella lo zero instabile
+con un polo instabile; lo si lascia nell'anello chiuso, e così non serve nel controllore. Il prezzo è
+che non si può scegliere una $W$ qualunque: la si deve progettare in modo appropriato. ``We'll be
+coming back''.
+\end{oprof}
+
+\begin{notafonti}
+Negli appunti (pag.~8) gli zeri con modulo esattamente $1$ stanno in $B^-$. Nel libro di Åström e
+Wittenmark la convenzione dei simboli è opposta ($B^+$ indica la parte \emph{cancellabile}). Seguo il
+prof.
+\end{notafonti}
+
+% =====================================================================
+\section{Gli zeri dei sistemi campionati}
+\label{sec:zeri}
+
+Gli zeri instabili possono comparire anche quando il processo a tempo continuo ha un \emph{grado relativo
+alto}, senza nessun ritardo. Il prof si riferisce a un articolo di K.\,J.\ Åström, ``Zeros of sampled
+systems'' (con P.\ Hagander e J.\ Sternby), che contiene ``all details''.
+
+\begin{definizione}[Grado relativo]
+Per $G(s)=N(s)/D(s)$ con $m=\deg N$ e $n=\deg D$:
+\[
+  d=n-m\ge0.
+\]
+\end{definizione}
+
+Si campiona $G(s)$ con la tenuta (Figura~\ref{fig:catenaG}) e si ottiene $G_d(z)$.
+\begin{itemize}
+  \item Se $G(s)$ ha poli in $p_{ci}$, $G_d(z)$ ha poli in $p_{di}=\e^{p_{ci}\Ts}$, $i=1,\dots,n$ (Lezione 6).
+  \item $G(s)$ ha anche $m$ zeri in $z_{cj}$, $j=1,\dots,m$. Dove vanno gli zeri di $G_d(z)$?
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$u_d(k)$};
+\node[block] (H) at (0.9,0) {$H_0$}; \node[block] (G) at (3.0,0) {$G(s)$};
+\draw[sig] (0,0) -- (H); \draw[sig] (H) -- (G); \draw (G) -- (4.4,0); \campionatore{4.4}{0}{$\Ts$}
+\draw[sig] (5.1,0) -- (5.9,0) node[right] {$y_d(k)$};
+\draw[sig, dashed] (0.2,-0.9) -- node[below] {$G_d(z)$} (5.6,-0.9);
+\end{tikzpicture}
+\caption{Il campionamento con tenuta di $G(s)$ dà $G_d(z)$.}
+\label{fig:catenaG}
+\end{figure}
+
+\begin{teorema}[Zeri dei sistemi campionati]
+\begin{enumerate}
+  \item Per $\Ts\to0$, gli $m$ zeri del sistema continuo vanno in $z_{dj}=\e^{z_{cj}\Ts}$.
+  \item A seconda del grado relativo compaiono zeri ``spuri'': posto $r=d-1$, per $\Ts\to0$ $G_d(z)$ ha
+        $r$ zeri aggiuntivi, che sono le radici dei polinomi della tabella.
+\end{enumerate}
+\begin{center}
+\begin{tabular}{@{}cccc@{}}
+\toprule
+$d$ & $r$ & $Z_d(z)$ & zeri \\
+\midrule
+1 & 0 & $1$ & nessuno \\
+2 & 1 & $z+1$ & $-1$ \\
+3 & 2 & $z^2+4z+1$ & $-0{,}268$; $-3{,}732$ ($|\cdot|>1$) \\
+4 & 3 & $z^3+11z^2+11z+1$ & $-0{,}101$; $-1$; $-9{,}899$ ($|\cdot|>1$) \\
+\bottomrule
+\end{tabular}
+\end{center}
+Se $G(s)=1/s^d$ (solo integratori) il risultato vale per \emph{qualunque} $\Ts$, non solo per $\Ts\to0$.
+\end{teorema}
+
+\begin{supporto}
+I valori numerici degli zeri non sono scritti dal prof: $z^2+4z+1=0$ dà $z=-2\pm\sqrt3$;
+$z^3+11z^2+11z+1=(z+1)(z^2+10z+1)$ dà $z=-1$ e $z=-5\pm\sqrt{24}$. Per $d=2$ lo zero è sul cerchio
+unitario (al limite); per $d\ge3$ ce n'è sempre almeno uno fuori. Un controllo: il doppio integratore
+($d=2$) ha davvero $P_d(z)=\frac{\Ts^2}{2}\frac{z+1}{(z-1)^2}$, con lo zero in $-1$ per ogni $\Ts$ (Lezione 4).
+\end{supporto}
+
+\begin{oprof}
+``High relative degree occurs more often than wished'': un grado relativo alto capita più spesso di
+quanto si vorrebbe.
+\end{oprof}
+
+\begin{notafonti}
+La tabella coincide con il libro consigliato (Åström e Wittenmark, §2.8 ``Poles and Zeros'',
+Tabella~2.4, che arriva a $d=5$) e con i Lecture Notes (§2.6). Nei Lecture Notes la riga $d=5$ è scritta
+$z^4+26z^3+66z^2+23z+1$, mentre nel libro è $z^4+26z^3+66z^2+26z+1$: il coefficiente $23$ è
+probabilmente un errore dei Lecture Notes (il polinomio è simmetrico). Il prof si ferma a $d=4$.
+\end{notafonti}
+
+% =====================================================================
+\section{Il motore comandato in corrente}
+\label{sec:motore}
+
+Il prof chiude con l'esempio che conta per i laboratori: un motore in corrente continua comandato in
+corrente (``nightmare'').
+
+\subsection{Le equazioni del motore, da zero}
+
+\begin{supporto}
+\textbf{Le grandezze.} La \emph{coppia} $\tau$ [N\,m] è l'equivalente rotazionale della forza;
+l'\emph{inerzia} $J$ [kg\,m$^2$] l'equivalente della massa; $\Omega$ [rad/s] è la velocità angolare,
+$\vartheta$ [rad] la posizione, con $\dot\vartheta=\Omega$. L'\emph{attrito viscoso} è una coppia che si
+oppone al moto, proporzionale alla velocità: $B_m\Omega$ (uso $B_m$ per non confonderlo con la matrice
+$B$).
+
+\textbf{Parte elettrica.} Il motore produce una coppia proporzionale alla corrente d'armatura,
+$\tau=k_t\,i$ ($k_t$: costante di coppia). Mentre gira genera una tensione che si oppone a quella
+applicata, la \emph{forza controelettromotrice} $e=k_e\Omega$. Con resistenza $R$ e induttanza $L$
+dell'avvolgimento, la legge delle maglie dà $v=Ri+L\frac{di}{dt}+k_e\Omega$.
+
+\textbf{Parte meccanica.} La seconda legge di Newton per le rotazioni: inerzia per accelerazione
+angolare uguale alla somma delle coppie,
+\[
+  J\dot\Omega=k_t\,i-B_m\Omega\quad\overset{\Lap}{\Longrightarrow}\quad\frac{\Omega(s)}{\tau(s)}=\frac{1}{Js+B_m},
+  \qquad\frac{\vartheta(s)}{\Omega(s)}=\frac1s.
+\]
+\textbf{Il comando in corrente.} Di solito il motore è alimentato da un \emph{azionamento} (driver) che
+regola la corrente: si chiede una corrente $i^*$ e il driver, con un suo anello interno, fa in modo
+che $i$ la segua. In questo modo la parte elettrica (con la forza controelettromotrice) è
+``nascosta'' dentro il driver.
+\end{supporto}
+
+Il prof disegna la catena (Figura~\ref{fig:motore}): la corrente produce la coppia, la coppia agisce
+su un carico meccanico con inerzia e attrito, si ottiene la velocità e, integrando, la posizione. Il
+driver di corrente, se gli si chiede un gradino, risponde con un esponenziale che sale rapidamente
+(Figura~\ref{fig:corrente}): è la risposta di un primo ordine $\frac{1}{sT_c+1}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+\node[left] at (0,0) {$i^*$};
+\node[block] (c) at (1.2,0) {$\dfrac{1}{sT_c+1}$}; \node[block] (k) at (3.3,0) {$k_t$};
+\node[block] (m) at (5.4,0) {$\dfrac{1}{Js+B_m}$}; \node[block] (i) at (7.6,0) {$\dfrac1s$};
+\draw[sig] (0,0) -- (c); \draw[sig] (c) -- node[above] {$i$} (k); \draw[sig] (k) -- node[above] {$\tau$} (m);
+\draw[sig] (m) -- node[above] {$\Omega$} (i); \draw[sig] (i) -- (8.8,0) node[right] {$\vartheta$};
+\end{tikzpicture}
+\caption{Il motore comandato in corrente: anello di corrente, costante di coppia, meccanica, integrazione.}
+\label{fig:motore}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{fig_it/corrente.pdf}
+\caption{Risposta del driver di corrente a un gradino di $i^*$ (nero): la corrente vera (blu
+tratteggiata) sale come un esponenziale rapido, cioè come un primo ordine.}
+\label{fig:corrente}
+\end{figure}
+
+La funzione di trasferimento dalla corrente richiesta alla posizione è
+\[
+  \frac{\vartheta(s)}{i^*(s)}=\frac{k_t}{(sT_c+1)(Js+B_m)\,s}:\qquad n=3,\;m=0,\;d=3.
+\]
+
+\begin{oprof}
+Se si comanda questo sistema con un computer e si legge la posizione con un encoder, si ha a che fare
+con un sistema che ha \emph{intrinsecamente} uno zero instabile: grado relativo $3$, quindi per $\Ts$
+piccolo uno zero vicino a $-3{,}73$. Per questo è difficile generare il comando giusto nel tempo:
+il segnale di comando richiederebbe di \emph{invertire} il modello, e l'inversa è instabile.
+\end{oprof}
+
+\begin{labesame}
+Il motore dei laboratori è proprio di questo tipo. Il prof annuncia che ci si tornerà quando si
+parlerà di controllo del moto ad alte prestazioni e di feedforward (che si basa sull'inversione del
+modello): lo zero instabile è il motivo per cui l'inversione diretta non funziona.
+\end{labesame}
+
+\begin{notafonti}
+In apertura e in chiusura di lezione ci sono alcune battute non legate ai contenuti (tra cui una
+domanda agli studenti su un evento dei giorni precedenti). Le ometto. La trascrizione contiene diversi
+errori di riconoscimento sui numeri (per esempio ``delta = 0 seconds'' per $\Delta=0{,}6$~s, ``1 0.63''
+per la prima riga di $\Phi^*$): ho seguito gli appunti del prof.
+\end{notafonti}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+I tempi di conversione e di calcolo si raccolgono in un ritardo $\Delta=T_{ADC}+T_{CPU}+T_{DAC}<\Ts$
+attribuito al processo, e con le variabili di stato l'equivalente discreto resta esatto: l'integrale
+si spezza in $\Gamma_0u_d(k)+\Gamma_1u_d(k-1)$, lo stato aumentato $z(k)=[x_d(k);u_d(k-1)]$ riporta il
+modello alla forma standard con un polo in più, e già per l'integratore con $\Delta=0{,}6\,\Ts$ compare
+uno zero instabile in $-1{,}5$. Uno zero instabile rende instabile il controllore del progetto diretto,
+e con la saturazione l'anello si apre e il controllore diverge, per cui $W$ deve contenere gli zeri
+instabili $B^+$ (``cancellation by design''); zeri instabili compaiono anche senza ritardo quando il
+grado relativo è almeno $3$, come nel motore comandato in corrente letto da un encoder.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che cos'è il ritardo di calcolo $\Delta$? Perché lo si può spostare sul
+        processo come un blocco $\e^{-s\Delta}$?
+  \item \emph{(Perché succede)} Perché con il ritardo l'ingresso del processo non è costante su un
+        periodo? Quali due valori assume, e per quanto tempo ciascuno?
+  \item \emph{(Derivazione)} Ricava $\Gamma_0$ e $\Gamma_1$ spezzando l'integrale, e verifica che
+        $\Gamma_0+\Gamma_1=\Gamma$.
+  \item \emph{(Derivazione)} Scrivi $\Phi^*$, $\Gamma^*$ e $C^*$ dello stato aumentato. Perché il
+        denominatore di $P_{dd}$ ha grado $n+1$, e dove sta il polo in più?
+  \item \emph{(Perché succede)} Perché un ritardo continuo rende un sistema di dimensione infinita? Usa
+        l'esempio del nastro trasportatore.
+  \item \emph{(Applicazione numerica)} Ripeti l'esempio dell'integratore con $\Ts=1$~s e
+        $\Delta=0{,}3$~s. Dov'è lo zero? È stabile?
+  \item \emph{(Applicazione numerica)} Compito del prof (assegnato nella lezione successiva): $P(s)=\frac{10}{s+10}$,
+        $\Ts=0{,}1$~s, $\Delta=0{,}067$~s. Trova $P_{dd}(z)$ con lo stato aumentato.
+  \item \emph{(Errore tipico)} ``Il controllore è instabile, ma ad anello chiuso tutto converge, quindi
+        va bene.'' Perché è sbagliato in pratica?
+  \item \emph{(Derivazione)} Mostra che con $W=B^+B_W/A_W$ il fattore $B^+$ sparisce dal denominatore
+        di $C_d$.
+  \item \emph{(Legame con i laboratori)} Perché il motore comandato in corrente, con la posizione letta
+        dall'encoder, ha sempre uno zero instabile per $\Ts$ piccolo? Che conseguenza ha sul feedforward?
+\end{enumerate}
+
+% =====================================================================
+\appendix
+\section{Verifica in Python}
+\label{app:python}
+
+\begin{supporto}
+Il file \texttt{esempio\_ritardo.py} costruisce lo stato aumentato per l'integratore con $\Ts=1$~s e
+$\Delta=0{,}6$~s (calcolando $\Gamma_0$ e $\Gamma_1$ con integrali numerici), ricava $P_{dd}(z)$, e lo
+confronta con una simulazione dell'integratore a cui arriva la scala ritardata di $\Delta$, per una
+sequenza di comandi casuale. Infine stampa la posizione dello zero al variare di $\Delta/\Ts$.
+
+\lstinputlisting[language=Python]{esempio_ritardo.py}
+
+Uscita del programma:
+\begin{verbatim}
+Phi* = [[1.0, 0.6], [0.0, 0.0]]  Gamma* = [0.4, 1.0]
+P_dd(z): num [0.4 0.6]  den [ 1. -1.  0.]
+zeri: [-1.5]  poli: [1. 0.]
+
+ k   simulazione   modello P_dd
+ 0   +0.0000      +0.0000
+ 1   +0.1096      +0.1096
+ 2   +0.0898      +0.0898
+ 3   -0.5537      -0.5537
+ 4   -1.4913      -1.4913
+ 5   -1.8209      -1.8209
+ 6   -1.1148      -1.1148
+ 7   -0.5341      -0.5341
+
+D/T   zero
+0.1   -0.111
+0.3   -0.429
+0.5   -1.000
+0.6   -1.500
+0.8   -4.000
+\end{verbatim}
+\end{supporto}
+
+\end{document}
