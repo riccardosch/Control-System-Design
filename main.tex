@@ -1488,7 +1488,7 @@ $N$ campioni di una sinusoide su un bin, e la DFT da calcolare:
 \begin{gather}
   y_d(k)=\sin(\omega_\ell kT),\quad k=0,\dots,N-1,
   \qquad \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{\Omega_s}{N}\ \ (\ell\ \text{intero}) \\
-  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}},\qquad m=0,\dots,N-1
+  Y_m=\mathrm{DFT}[y_d(k)]_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}},\qquad m=0,\dots,N-1
 \end{gather}
 Obiettivo: $Y_m$ per \emph{ogni} $m$ -> dove la DFT è diversa da zero e quanto vale.
 
@@ -1593,6 +1593,7 @@ Frequenze fino a Nyquist, $0\le\ell<\frac N2$ e $0\le m<\frac N2$:
 \end{equation}
 Nel conto compaiono solo seni e coseni di $2\pi kt/N$ e $2\pi kb/N$: sinusoidi a $\omega_t$ e $\omega_b$ che compiono $t$ e $|b|$ periodi interi negli $N$ campioni. Se $m\neq\ell$, allora $b\neq0$ e $t\neq0,N$ -> segnali a \emph{media nulla} -> ogni somma si annulla -> $Y_m=0$.
 
+\enlargethispage{2\baselineskip}
 \subsection{Il risultato: modulo e fase}
 
 \begin{soluzione}[DFT di una sinusoide su un bin]
@@ -1610,7 +1611,8 @@ Per un segnale reale qualsiasi:
   \;\freccia\;
   |Y_{N-m}|=|Y_m|,\quad \angle Y_{N-m}=-\angle Y_m
 \end{equation}
-Verifica numerica: $N=32$, $\ell=5$ -> $Y_5=-16j$ e $Y_{27}=+16j$.
+Verifica numerica: $N=32$, $\ell=5$ -> $Y_5=-16j$ e $Y_{27}=+16j$.\\
+\textbf{Frequenza angolare discreta:} $\theta_\ell=\omega_\ell T=\ell\,\frac{2\pi}{N}\in[0,\pi[$ rad/campione (incremento di fase a ogni campione), $\sin(\omega_\ell kT)=\sin(\theta_\ell k)$; $\theta=\pi$ a Nyquist.
 
 
 \normalsize
@@ -1622,12 +1624,21 @@ Verifica numerica: $N=32$, $\ell=5$ -> $Y_5=-16j$ e $Y_{27}=+16j$.
 
 \subsection{Il problema}
 
-Il computer genera i campioni $u_d(k)=\sin(\omega_\ell kT)$ della sinusoide continua $u(t)=\sin(\omega_\ell t)$. Passano per la tenuta di ordine zero, che produce $u_H(t)$; questa entra nel processo $G(s)$, e l'uscita $y(t)$ viene campionata in $y_d(k)$.
+\paragraph{Cosa voglio.} la risposta in frequenza del processo \emph{continuo} $G(s)$: se in $G$ entra $u(t)=\sin(\omega_\ell t)$, a regime
+\begin{equation}
+  y(t)=|G(j\omega_\ell)|\,\sin\big(\omega_\ell t+\angle G(j\omega_\ell)\big).
+\end{equation}
+
+\paragraph{Cosa misuro.} il computer conosce solo i campioni: $u_d(k)=\sin(\omega_\ell kT)$, che genera, e $y_d(k)$, che legge. Calcola
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell}
+\end{equation}
+e così facendo \emph{suppone} che in $G$ sia entrata proprio $u(t)$, la sinusoide di cui $u_d(k)$ sono i campioni.
 
 \begin{center}
 \begin{tikzpicture}[font=\small]
   \node (u) {$u_d(k)$};
-  \node[block, right=10mm of u] (h) {$H_0$};
+  \node[block, right=10mm of u] (h) {$H_0$ (D/A)};
   \node[block, right=16mm of h] (g) {$G(s)$};
   \coordinate[right=10mm of g] (c);
   \node[right=12mm of c] (y) {$y_d(k)$};
@@ -1636,17 +1647,21 @@ Il computer genera i campioni $u_d(k)=\sin(\omega_\ell kT)$ della sinusoide cont
   \draw (g) -- node[above]{$y(t)$} (c);
   \draw[thick] (c) -- ++(0.45,0.28);
   \draw[sig] ($(c)+(0.55,0)$) -- (y);
+  \node[below=1mm of u, font=\scriptsize] {noto};
+  \node[below=1mm of y, font=\scriptsize] {noto};
+  \node[below=1mm of g, font=\scriptsize] {da misurare};
 \end{tikzpicture}
 \end{center}
 
 \noindent
-\begin{minipage}{0.52\textwidth}
-Il computer conosce $u_d(k)$ e $y_d(k)$, ma l'ingresso \emph{vero} del processo è $u_H(t)$, non $u(t)$.
-
-\smallskip
-I punti misurati legano i campioni d'ingresso ai campioni d'uscita. Noi vogliamo la risposta in frequenza del processo continuo $G(s)$.
+\begin{minipage}{0.56\textwidth}
+\textbf{Cosa succede davvero.} il D/A non produce $u(t)$: tiene ogni campione per un periodo -> esce la \emph{scala} $u_H(t)$, ed è \emph{lei} a entrare in $G$. Rispetto a $u(t)$ la scala è:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{in ritardo di mezzo campione}, $T/2$: ogni gradino parte dal campione e lo tiene, quindi ``in media'' sta indietro di $T/2$;
+  \item \textbf{un po' più piccola}: smussa i picchi.
+\end{itemize}
 \end{minipage}\hfill
-\begin{minipage}{0.45\textwidth}
+\begin{minipage}{0.41\textwidth}
 \centering
 \begin{tikzpicture}[grafico, x=0.34cm, y=0.5cm]
   \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
@@ -1661,6 +1676,16 @@ I punti misurati legano i campioni d'ingresso ai campioni d'uscita. Noi vogliamo
   \draw[thick] (4.6,2.9) -- (5.7,2.9) node[right] {$u_H(t)$};
 \end{tikzpicture}
 \end{minipage}
+
+\paragraph{Conseguenza.} $y$ risponde alla scala $u_H$, ma io divido per la DFT di $u_d$ (sinusoide piena, senza ritardo) -> il ritardo e l'attenuazione della tenuta finiscono \emph{dentro} la misura, come se fossero del processo:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)\approx
+  \underbrace{G(j\omega_\ell)}_{\text{processo}}\cdot
+  \underbrace{\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\e^{-j\omega_\ell T/2}}_{\text{tenuta}}
+  \;\neq\; G(j\omega_\ell)
+\end{equation}
+Fase misurata più bassa di $\omega_\ell T/2$, modulo un po' più basso. L'errore cresce con la frequenza: trascurabile in bassa, $-90^\circ$ a Nyquist ($\omega_\ell=\Omega_N$ -> $\omega_\ell T/2=\pi/2$).\\
+Come cronometrare i riflessi di una persona con un cronometro che parte in ritardo: il ritardo del cronometro viene attribuito alla persona.
 
 \subsection{Cosa fa in pratica la tenuta}
 
