@@ -21,7 +21,7 @@
 ## Unità 3 — Equivalente discreto del processo
 1. Definizione di P_d(z) ✓ — punto di vista del computer, impulso di Kronecker, P_d = Y_d *(L3)*
 2. P_d in variabili di stato — Φ = e^{AT}, Γ = ∫e^{Aσ}dσ B, dimostrazione, serie e matrice nilpotente, P_d = C(zI−Φ)⁻¹Γ + D, poli in e^{λT}, doppio integratore (zero in −1) *(L4, L6)*
-3. Dalla funzione di trasferimento alle variabili di stato — forma canonica di controllo *(L6)*
+3. Da P(s) alle matrici A, B, C — a cosa serve, denominatore monico, quattro passi (blocchi, dinamica, stati, uscita), forma canonica di controllo *(L6)*
 4. P_d con le funzioni di trasferimento — segnale a scatola, P_d = (1−z⁻¹) Z[P(s)/s], caso generale con poli reali, zeri di campionamento, tavole (errore tipico) e `c2d` *(L5, L6)*
 5. Esempio 10/(s+10) e guadagno statico — calcolo a mano, verifica in variabili di stato, P_d(1) = P(0) *(L6, L11)*
 

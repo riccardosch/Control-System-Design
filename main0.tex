@@ -1,0 +1,1911 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\mathtoolsset{showonlyrefs} % numera solo le equazioni richiamate con \eqref
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+
+% indice: "Unità N" e capitoli rientrati sotto l'unità
+\usepackage[titles]{tocloft}
+\setlength{\cftsecindent}{1.5em}
+\makeatletter
+\AtBeginDocument{%
+  \let\vecchiolpart\l@part
+  \renewcommand*\l@part[2]{\vecchiolpart{\partname~#1}{#2}}}
+\makeatother
+
+\setcounter{secnumdepth}{1} % numera solo le sezioni, non sottosezioni
+
+% la numerazione dei capitoli riparte a ogni nuova unità
+\makeatletter
+\@addtoreset{section}{part}
+\makeatother
+\AtBeginDocument{\renewcommand{\theHsection}{\thepart.\arabic{section}}} % link PDF univoci
+
+% \part = unità
+\addto\captionsitalian{\renewcommand{\partname}{Unità}}
+\renewcommand{\thepart}{\arabic{part}}
+
+% intestazione dell'unità su una sola riga: "Unità N: Titolo"
+\usepackage{etoolbox}
+\makeatletter
+\AtBeginDocument{%
+  \patchcmd{\NR@part}{\Large\bfseries}{\LARGE\bfseries}{}{\errmessage{intestazione unità: patch 1 fallita}}%
+  \patchcmd{\NR@part}{\par\nobreak}{:\enskip}{}{\errmessage{intestazione unità: patch 2 fallita}}%
+  \patchcmd{\NR@part}{\huge\bfseries}{}{}{\errmessage{intestazione unità: patch 3 fallita}}%
+  \patchcmd{\NR@part}{\vskip 3ex}{\vskip 2ex}{}{\errmessage{intestazione unità: patch 4 fallita}}}
+\makeatother
+
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+% freccia lunga, con eventuale scritta sopra: \freccia oppure \freccia[testo]
+\newcommand{\freccia}[1][]{\mathrel{\makebox[1.4cm]{$\overset{#1}{\Longrightarrow}$}}}
+
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newlength{\spaziorimasto} % altezza libera in fondo alla pagina
+
+% riquadro attorno a ogni definizione
+\usepackage[most]{tcolorbox}
+\tcolorboxenvironment{definizione}{
+  enhanced, breakable,
+  colback=white, colframe=black,
+  boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm,
+  before skip=8pt, after skip=8pt
+}
+
+% riquadro per il risultato finale di un metodo
+\newtheorem*{soluzione}{Soluzione}
+\tcolorboxenvironment{soluzione}{
+  enhanced,
+  colback=white, colframe=black,
+  boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm,
+  before skip=8pt, after skip=8pt
+}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=12mm, align=center},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  sig/.style={-{Stealth[length=2mm]}},
+}
+
+% segnale usato nei grafici dell'integrale (x in unità di T)
+\tikzset{
+  grafico/.style={x=0.4cm, y=0.55cm, font=\scriptsize,
+    declare function={f(\x)=1.35+0.7*sin(42*\x)+0.04*\x;}},
+}
+\newcommand{\assi}{%
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$\tau$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6) node[left] {$f(\tau)$};}
+
+\title{Control System}
+\author{}
+\date{\today}
+
+\begin{document}
+
+% intestazione compatta (al posto di \maketitle)
+\begin{center}
+  {\LARGE Control System}\\[4pt]
+  {\large \today}
+\end{center}
+
+% indice: unità e capitoli, in una pagina a sé
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\part{Approssimazione del controllore discreto}
+
+\section{Il problema}
+
+Ho bisogno di un controllore discreto $C_d(z)$ da implementare in un computer-based control system, ma il progetto è più semplice in tempo continuo. Come si fa a passare da $C(s)$ a $C_d(z)$?
+
+\begin{definizione}[Controllore discreto]
+Controllore descritto dalla sua
+funzione di trasferimento in $z$, rapporto tra la trasformata Z dell'uscita e quella
+dell'ingresso (con condizioni iniziali nulle):
+\begin{equation}
+  C_d(z)=\frac{\Zt[u_d(k)]}{\Zt[y_d(k)]}=\frac{U_d(z)}{Y_d(z)}.
+\end{equation}
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  y(t)
+  \;\freccia[\text{A/D}]\;
+  y_d(k)=y(kT)
+  \;\freccia[C_d(z)]\;
+  u_d(k)
+  \;\freccia[\substack{\text{D/A}\\=\,\text{ZOH}}]\;
+  \tilde u(t)
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  % legenda
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {$\tilde u(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Tenuta di ordine zero (ZOH).} il D/A mantiene il valore per tutto il periodo ->
+uscita a gradini.
+
+\paragraph{Obiettivo.} $\tilde u(t)\approx u(t)$: il processo deve ``vedere'' $C(s)$ -> è
+solo un'approssimazione (gradini $\neq$ segnale continuo).
+
+\paragraph{Domanda.} Qual è il modo più semplice di approssimare $C(s)$ con un sistema discreto
+$C_d(z)$?
+
+\subsection{Approccio semplificato}
+
+L'approccio semplificato ha due passi:
+\begin{enumerate}
+  \item progettare $C(s)$ in tempo continuo, a partire dalle specifiche e da $P(s)$, con i metodi
+        classici;
+  \item tradurre $C(s)$ in $C_d(z)$ con una regola di discretizzazione.
+\end{enumerate}
+L'idea è approssimare in discreto l'integratore $1/s$: poiché $C(s)$ è costruita con potenze di
+$s$, basta una sostituzione $s\leftrightarrow f(z^{-1})$ per discretizzare qualunque
+controllore.
+
+% richiami: Laplace a sinistra, Z a destra, fino al fondo della pagina
+\par
+\setlength{\spaziorimasto}{\dimexpr\pagegoal-\pagetotal-10pt\relax}
+\begin{tcbraster}[raster columns=2, raster rows=1, raster height=\spaziorimasto, raster column skip=4mm,
+  raster before skip=8pt, raster after skip=0pt,
+  enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
+  titlerule=0.6pt, halign title=center,
+  fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, toptitle=0.5mm, bottomtitle=0.5mm,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}}]
+\begin{tcolorbox}[title={Trasformata di Laplace\strut}]
+\textbf{Definizione ($f$ causale):}\par
+\centerline{$F(s)=\Lap[f(t)]=\int_0^{\infty} f(t)\,\e^{-st}\,dt$}\par
+\textbf{Linearità:} $\Lap[af+bg]=aF(s)+bG(s)$\par
+\textbf{Derivata (c.i.\ nulle):} $\Lap[\dot f(t)]=sF(s)$\par
+\textbf{Integrale:} $\Lap\big[\int_0^t f(\tau)\,d\tau\big]=\frac{1}{s}F(s)$\par
+\textbf{Esponenziale:} $\Lap[\e^{pt}]=\dfrac{1}{s-p}$
+\end{tcolorbox}
+\begin{tcolorbox}[title={Trasformata Z\strut}]
+\textbf{Definizione ($x$ causale):}\par
+\centerline{$X(z)=\Zt[x(k)]=\sum_{k=0}^{\infty} x(k)\,z^{-k}$}\par
+\textbf{Linearità:} $\Zt[ax+bw]=aX(z)+bW(z)$\par
+\textbf{Ritardo di $n$ campioni:} $\Zt[x(k-n)]=z^{-n}X(z)$\par
+\textbf{Impulso di Kronecker:} $\Zt[\delta(k)]=1$\par
+\textbf{Esponenziale ($|z|>|p_d|$):} $\Zt[p_d^{\,k}]=\dfrac{1}{1-p_d\,z^{-1}}$
+\end{tcolorbox}
+\end{tcbraster}
+\newpage
+\section{Eulero all'indietro}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  i(t^*)=\int_0^{t^*} f(\tau)\,d\tau = A
+  \;\freccia\;
+  A \approx A^*=\sum_{j=1}^{8} f(jT)\,T.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \foreach \j in {1,...,8}{
+    \draw[pattern=north east lines] ({\j-1},0) rectangle (\j,{f(\j)});
+  }
+  \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \assi
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Forma ricorsiva.} salvo valore precedente + l'ultimo rettangolo -> 1 variabile
+\begin{equation}
+  i(k)=\sum_{j=1}^{k} f(j)\,T
+      =\underbrace{\sum_{j=1}^{k-1} f(j)\,T}_{i(k-1)}+f(k)\,T
+      = i(k-1)+T\,f(k).
+\end{equation}
+
+\paragraph{Trasformata Z.} 
+$i(k)=i(k-1)+T\,f(k)$:
+\vspace{10pt}
+\par\smallskip
+\begin{equation}
+  \Zt[i(k)]=\Zt[i(k-1)+T\,f(k)]
+  \;\freccia\;
+  \Zt[i(k)]=\Zt[i(k-1)]+T\,\Zt[f(k)].
+\end{equation}
+
+\medskip
+\noindent
+\begin{itemize}
+  \item Linearità ($T$ è costante): $\Zt[i(k)]=I(z)$, $\Zt[f(k)]=F(z)$.
+  \item Ritardo: $\Zt[i(k-1)]=z^{-1}I(z)$.
+\end{itemize}
+\begin{align}
+  I(z)=z^{-1}I(z)+T\,F(z)
+    &\;\freccia\; I(z)-z^{-1}I(z)=T\,F(z) \\
+  I(z)\left[1-z^{-1}\right]=T\,F(z)
+    &\;\freccia\; I(z)=\frac{T}{1-z^{-1}}\,F(z).
+\end{align}
+
+Confronto con $I(s)=\frac1s F(s)$
+\begin{soluzione}[Discretizzazione con Eulero all'indietro]
+Dato un controllore continuo $C(s)$, un'approssimazione discreta si ottiene con la sostituzione
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{1-z^{-1}}{T}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{1-z^{-1}}{T}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata.} In continuo moltiplicare per $s$ = derivare:
+\[ \Lap[\dot y(t)]=s\,Y(s)
+   \;\freccia\;
+   \frac{1-z^{-1}}{T}\,Y(z)=\frac{Y(z)-z^{-1}Y(z)}{T}
+   \;\freccia[\Zt^{-1}]\;
+   \frac{y(k)-y(k-1)}{T}. \]
+Derivata -> limite del rapporto incrementale; \\Eulero calcola limite r.i. con passo \emph{finito} $\Delta=T$:
+\[ \dot y(t)=\lim_{\Delta\to0}\frac{y(t)-y(t-\Delta)}{\Delta}
+   \;\freccia\;
+   \dot y(kT)\approx\frac{y(k)-y(k-1)}{T}. \]
+Quindi $\frac{1-z^{-1}}{T}$ è la derivata discreta: si usa il campione attuale e quello
+\emph{precedente} (da cui ``all'indietro''), e l'approssimazione migliora al diminuire di $T$.
+
+% \subsubsection{Eulero in avanti}
+%
+% Stessa idea, ma l'altezza del rettangolo è il campione \emph{sinistro}: l'intervallo
+% $[(j-1)T,\,jT]$ contribuisce con $f((j-1)T)\,T$.
+%
+% \noindent
+% \begin{minipage}{0.52\textwidth}
+% \begin{equation}
+%   A \approx A^*=\sum_{j=1}^{8} f((j-1)T)\,T.
+% \end{equation}
+% \end{minipage}\hfill
+% \begin{minipage}{0.44\textwidth}
+% \centering
+% \begin{tikzpicture}[grafico]
+%   \foreach \j in {1,...,8}{
+%     \draw[pattern=north east lines] ({\j-1},0) rectangle (\j,{f(\j-1)});
+%   }
+%   \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+%   \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+%   \node[below] at (0,-0.1) {$0$};
+%   \node[below] at (1,0) {$T$};
+%   \node[below] at (2,0) {$2T$};
+%   \node[below] at (8,0) {$8T$};
+%   \assi
+% \end{tikzpicture}
+% \end{minipage}
+%
+% \paragraph{Forma ricorsiva.}
+% \begin{equation}
+%   i(k)=\sum_{j=1}^{k} f(j-1)\,T = i(k-1)+T\,f(k-1).
+% \end{equation}
+%
+% \paragraph{Trasformata Z.} Il ritardo si applica sia a $i$ sia a $f$:
+% \begin{equation}
+%   I(z)=z^{-1}I(z)+T\,z^{-1}F(z)\;\Longrightarrow\;
+%   I(z)=\frac{T\,z^{-1}}{1-z^{-1}}\,F(z)=\frac{T}{z-1}\,F(z).
+% \end{equation}
+%
+% Confronto con $I(s)=\frac1s F(s)$
+% \begin{equation}
+%   \boxed{\,s\;\longleftrightarrow\;\frac{z-1}{T}\,}
+%   \qquad\Longrightarrow\qquad
+%   C_d(z)=C(s)\Big|_{s=\frac{z-1}{T}}.
+% \end{equation}
+% Antitrasformando, $\frac{z-1}{T}Y(z)\to\frac{y(k+1)-y(k)}{T}$: è il rapporto incrementale in
+% avanti. A differenza degli altri metodi \emph{non garantisce la stabilità}: un polo in $s=-a$
+% va in $z=1-aT$, che esce dal cerchio unitario se $aT>2$.
+
+\newpage
+\section{Tustin (trapezoidale)}
+
+\noindent
+\begin{minipage}{0.69\textwidth}
+\footnotesize
+\begin{equation}
+  i(t^*)=\int_0^{t^*} f(\tau)\,d\tau = A
+  \;\freccia\;
+  A \approx A^*=\sum_{j=1}^{8} \frac{f(jT)+f((j-1)T)}{2}\,T.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.30\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \foreach \j in {1,...,8}{
+    \draw[pattern=north east lines] ({\j-1},0) -- ({\j-1},{f(\j-1)}) -- (\j,{f(\j)}) -- (\j,0) -- cycle;
+  }
+  \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \assi
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Forma ricorsiva.} salvo valore precedente + l'ultimo trapezio
+\begin{equation}
+  i(k)=\sum_{j=1}^{k}\frac{f(j)+f(j-1)}{2}\,T
+      =i(k-1)+\frac{f(k)+f(k-1)}{2}\,T.
+\end{equation}
+
+\paragraph{Trasformata Z.}
+$i(k)=i(k-1)+\frac{T}{2}\,[f(k)+f(k-1)]$:
+\par\smallskip
+{\small
+\begin{equation}
+  \Zt[i(k)]=\Zt\big[i(k-1)+\tfrac{T}{2}(f(k)+f(k-1))\big]
+  \;\freccia\;
+  \Zt[i(k)]=\Zt[i(k-1)]+\tfrac{T}{2}\big(\Zt[f(k)]+\Zt[f(k-1)]\big).
+\end{equation}}
+
+\begin{itemize}
+  \item Linearità ($T$ è costante): $\Zt[i(k)]=I(z)$, $\Zt[f(k)]=F(z)$.
+  \item Ritardo: $\Zt[i(k-1)]=z^{-1}I(z)$, $\Zt[f(k-1)]=z^{-1}F(z)$.
+\end{itemize}
+\begin{align}
+  I(z)=z^{-1}I(z)+\frac{T}{2}\left[F(z)+z^{-1}F(z)\right]
+    &\;\freccia\; I(z)-z^{-1}I(z)=\frac{T}{2}\left[1+z^{-1}\right]F(z) \\
+  I(z)\left[1-z^{-1}\right]=\frac{T}{2}\left[1+z^{-1}\right]F(z)
+    &\;\freccia\; I(z)=\frac{T}{2}\,\frac{1+z^{-1}}{1-z^{-1}}\,F(z).
+\end{align}
+
+Confronto con $I(s)=\frac1s F(s)$
+\begin{soluzione}[Discretizzazione con Tustin]
+Dato un controllore continuo $C(s)$, un'approssimazione discreta si ottiene con la sostituzione
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{2}{T}\,\frac{1-z^{-1}}{1+z^{-1}}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{2}{T}\frac{1-z^{-1}}{1+z^{-1}}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata.} Chiamo $V(z)$ l'uscita dell'operatore che sostituisce $s$:
+\[ V(z)=\frac{2}{T}\,\frac{1-z^{-1}}{1+z^{-1}}\,Y(z)
+   \;\freccia\;
+   \frac{1+z^{-1}}{2}\,V(z)=\frac{1-z^{-1}}{T}\,Y(z). \]
+Antitrasformando, con la proprietà di ritardo:
+\[ \frac{1+z^{-1}}{2}\,V(z)=\frac{1-z^{-1}}{T}\,Y(z)
+   \;\freccia[\Zt^{-1}]\;
+   \frac{v(k)+v(k-1)}{2}=\frac{y(k)-y(k-1)}{T}. \]
+La \emph{media} delle derivate discrete in due istanti consecutivi è uguale al rapporto
+incrementale. È più accurato di Eulero, purché il segnale non vari troppo entro un periodo $T$.
+\newpage
+\section{Corrispondenza poli-zeri (pole-zero matching)}
+% spazi ridotti per far stare capitolo e confronto in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+Partendo da un sistema la risposta all'impulso si ottiene antitrasformando e applicando l'impulso
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  G(s)=\frac{1}{s-p}
+  \;\freccia[\Lap^{-1}]\;
+  y(t)=\e^{pt}\,\delta_{-1}(t),\qquad p<0.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[thick, dashed] plot[domain=0:8.5, samples=80] (\x,{2.1*exp(-0.35*\x)});
+  \foreach \j in {0,...,8}{
+    \draw (\j,0) -- (\j,{2.1*exp(-0.35*\j)});
+    \filldraw[fill=white] (\j,{2.1*exp(-0.35*\j)}) circle (1.3pt);
+  }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6) node[left] {$y(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\enlargethispage{\baselineskip}
+\paragraph{Campionamento.} risposta all'impulso campionata con periodo $T$
+\begin{equation}
+  y_d(k)=\e^{pkT}=\left(\e^{pT}\right)^k
+  \;\freccia\;
+  y_d(k)=p_d^{\,k},\qquad p_d=\e^{pT}.
+\end{equation}
+
+\paragraph{Trasformata Z.} Per definizione:
+\begin{equation}
+  Y_d(z)=\sum_{i=0}^{\infty} y_d(i)\,z^{-i}
+  \;\freccia\;
+  Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i.
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Serie geometrica: $\sum_{i\ge0}q^i=\frac{1}{1-q}$ per $|q|<1$.
+  \item Qui $q=p_d\,z^{-1}$, quindi converge per $|z|>|p_d|$.
+\end{itemize}
+\begin{align}
+  Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i
+    &\;\freccia\; Y_d(z)=\frac{1}{1-p_d\,z^{-1}} \\
+  Y_d(z)=\frac{1}{1-p_d\,z^{-1}}
+    &\;\freccia\; Y_d(z)=\frac{z}{z-p_d}.
+\end{align}
+
+Confronto con $\frac{1}{s-p}$: un polo continuo in $p$ diventa un polo discreto in $\e^{pT}$.
+Il metodo estende la regola anche agli zeri.
+\begin{soluzione}[Discretizzazione con corrispondenza poli-zeri]
+Data $G(s)$ in forma fattorizzata, si mappano poli e zeri con $z=\e^{sT}$
+\begin{equation}
+  G(s)=k\,\frac{\prod_i(s-z_i)}{\prod_i(s-p_i)}
+  \;\freccia\;
+  G_{d}(z)=k^*\,\frac{\prod_i(z-\e^{z_iT})}{\prod_i(z-\e^{p_iT})},
+\end{equation}
+con $k^*$ tarato per avere lo stesso guadagno, di solito in continua: $G_d(1)=G(0)$.
+\end{soluzione}
+\paragraph{Stabilità.} Con $p_i=\sigma+j\omega$ e $p_{id}=\e^{p_iT}$:
+\begin{equation}
+  |p_{id}|=\e^{\sigma T}\,|\e^{j\omega T}|=\e^{\sigma T}
+  \;\freccia\;
+  |p_{id}|<1 \iff \sigma<0.
+\end{equation}
+La mappa preserva la stabilità.
+
+
+
+\vspace{-6pt}
+\section{Confronto}
+Eulero e Tustin imitano la risposta nel tempo, ma approssimano
+grossolanamente la risposta in frequenza. La corrispondenza poli-zeri preserva picchi di
+risonanza e notch: è il metodo giusto per i \emph{filtri}.
+\paragraph{Perché.} Eulero e Tustin approssimano la derivata -> buoni solo per
+$\omega T\ll1$. Tustin sposta notch e picchi a frequenza più bassa (warping), Eulero li
+smorza. Poli-zeri mette poli e zeri esattamente in $\e^{pT}$ -> picchi e notch restano
+alla frequenza giusta, con la profondità giusta.
+\\
+\vspace{-4pt}
+Polo discreto per $C(s)=\frac{1}{s+a}$:
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\hline
+Metodo & Eulero all'indietro & Tustin & Poli-zeri \\
+\hline
+polo in $z$ & $\dfrac{1}{1+aT}$ & $\dfrac{1-aT/2}{1+aT/2}$ & $\e^{-aT}$ \\[1mm]
+% Eulero in avanti: polo 1-aT, valore 0,9000
+$a=1,\ T=0{,}1$ & $0{,}9091$ & $0{,}9048$ & $0{,}9048$ \\
+\hline
+\end{tabular}
+\end{center}
+Per $aT$ piccolo i metodi coincidono; le differenze crescono all'aumentare di $T$.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Equivalente discreto del processo}
+
+\section{\texorpdfstring{Definizione di $P_d(z)$}{Definizione di Pd(z)}}
+
+
+\paragraph{Limite approccio semplificato.} il processo riceve segnali a gradini che
+\emph{sembrano} continui -> ``we are cheating''.\\
+Dal punto di vista del computer: manda $u_d(k)$ e riceve $y_d(k)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[block] (calc) {CALC};
+  \node[block, right=20mm of calc] (da) {D/A};
+  \node[block, right=16mm of da] (P) {$P(s)$};
+  \node[block, below=7mm of da] (ad) {A/D};
+  \draw[sig] (calc) -- node[above] {$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above] {$u(t)$} (P);
+  \draw[sig] (P.east) -- ++(9mm,0) |- node[pos=0.75, above] {$y(t)$} (ad);
+  \draw[sig] (ad) -| node[pos=0.25, above] {$y_d(k)$} (calc);
+\end{tikzpicture}
+\end{center}
+
+\begin{definizione}[Equivalente discreto del processo]
+L'equivalente a tempo discreto (DTE) $P_d(z)$ è la funzione di trasferimento discreta tra
+$u_d(k)$ e $y_d(k)$, cioè l'equivalente della catena D/A $+$ $P(s)$ $+$ A/D.
+\end{definizione}
+
+\paragraph{Come trovarlo.} la funzione di trasferimento è la trasformata Z della risposta
+all'impulso -> mando in ingresso un impulso.
+
+\begin{definizione}[Impulso di Kronecker]
+\begin{equation}
+  \delta(k)=\begin{cases} 1 & k=0 \\ 0 & k\neq0 \end{cases}
+\end{equation}
+\end{definizione}
+
+\paragraph{Risposta all'impulso.} applico $\delta(k)$ alla catena
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia[\text{catena}]\;
+  y_d(k)\ \text{(risposta all'impulso discreto)}.
+\end{equation}
+
+\paragraph{Trasformata Z.}
+\begin{itemize}
+  \item Impulso: $\Zt[\delta(k)]=1$.
+  \item Funzione di trasferimento: $P_d(z)=\dfrac{Y_d(z)}{U_d(z)}$.
+\end{itemize}
+\begin{align}
+  U_d(z)=\Zt[\delta(k)]
+    &\;\freccia\; U_d(z)=1 \\
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}
+    &\;\freccia\; P_d(z)=Y_d(z).
+\end{align}
+
+\begin{soluzione}[Equivalente discreto del processo]
+$P_d(z)$ è la trasformata Z della risposta della catena D/A $+$ $P(s)$ $+$ A/D all'impulso di
+Kronecker:
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia\;
+  P_d(z)=Y_d(z)=\Zt[y_d(k)].
+\end{equation}
+\end{soluzione}
+
+\newpage
+\section{Progetto diretto del controllore}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Perché serve $P_d$.} progetto basato sul modello -> inverto il processo -> il
+computer deve invertire quello che vede lui, cioè $P_d(z)$, non $P(s)$.
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  P(s)=\frac{B(s)}{A(s)}
+  \;\freccia\;
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=4mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Ipotesi.} $P=B/A$ noto.
+\paragraph{Obiettivo.} $W$ la scelgo io -> ricavo $C$. Esempio del prof:
+\begin{equation}
+  W(s)=\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2},\quad \zeta=0{,}707
+  \;\freccia[s=0]\;
+  W(0)=1.
+\end{equation}
+Risposta piatta fino a $\omega_n$, senza picco (tipo Butterworth) -> l'uscita segue il
+riferimento.
+
+\paragraph{Derivazione.} ometto $(s)$
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Moltiplico per $1+CP$.
+  \item Porto $WCP$ a destra, raccolgo $C$, divido per $P(1-W)$.
+\end{itemize}
+\begin{align}
+  W(1+CP)=CP
+    &\;\freccia\; W+WCP=CP \\
+  C\,(P-WP)=W
+    &\;\freccia\; C=\frac{W}{P\,(1-W)}.
+\end{align}
+
+\begin{soluzione}[Progetto diretto del controllore]
+Dati il processo $P=B/A$ e l'anello chiuso desiderato $W$:
+\begin{equation}
+  C=\frac{1}{P}\cdot\frac{W}{1-W},
+  \qquad \frac{1}{P}=\frac{A}{B}.
+\end{equation}
+Vale uguale in discreto con $P_d$, $W_d$, $C_d$.
+\end{soluzione}
+
+\paragraph{Zeri -> poli.} gli zeri di $P$ diventano poli di $C$
+\begin{equation}
+  B=0 \ \text{(zeri di $P$)}
+  \;\freccia[1/P]\;
+  \text{poli di $C$}.
+\end{equation}
+
+\begin{definizione}[Zeri instabili]
+Zeri nella stessa regione dei poli instabili: $\mathrm{Re}[s]>0$ in continuo, $|z|>1$ in
+discreto.
+\end{definizione}
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, scale=0.8]
+  % piano s: semipiano sinistro tratteggiato
+  \fill[pattern=north east lines] (-1.1,-0.85) rectangle (0,0.85);
+  \draw[-{Stealth[length=1.6mm]}] (-1.3,0) -- (1.3,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+  \node at (0,-1.2) {piano $s$};
+  % mappa
+  \draw[sig] (2,0) -- node[above] {$z=\e^{sT}$} (3.9,0);
+  % piano z: interno del cerchio unitario tratteggiato
+  \begin{scope}[xshift=5.7cm]
+    \fill[pattern=north east lines] (0,0) circle (0.7);
+    \draw (0,0) circle (0.7);
+    \draw[-{Stealth[length=1.6mm]}] (-1.2,0) -- (1.3,0) node[below] {Re};
+    \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+    \node[fill=white, inner sep=1pt] at (0.7,-0.18) {$1$};
+    \node at (0,-1.2) {piano $z$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Perché è un problema.} zero instabile -> $C$ instabile.\\
+Saturazione dell'attuatore -> l'anello si apre -> $C$ diverge da solo.
+
+\paragraph{Integratore.} polo in $s=0$ -> \emph{semplicemente stabile}, non instabile.\\
+Errore costante e anello aperto -> il comando cresce (windup) -> serve l'anti-windup.\\
+Sistema instabile invece -> diverge già solo spostando la condizione iniziale.
+
+\paragraph{Zeri spuri.} compaiono campionando, anche se $P(s)$ non li ha: con ritardi e con
+grado relativo alto -> serve $P_d(z)$ esatto.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\setcounter{part}{6} % provvisorio: unità 4-6 non ancora scritte -> togliere quando ci saranno
+\part{Identificazione}
+
+\section{Il modello per il controllo}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Rappresentazione esigente: il circuito RC.}\leavevmode\par
+\enlargethispage{\baselineskip}
+
+\noindent
+\begin{minipage}[t]{0.64\textwidth}
+\vspace{0pt}
+\footnotesize
+\setlength{\jot}{0pt}\setlength{\abovedisplayskip}{0pt}\setlength{\belowdisplayskip}{2pt}
+\begin{gather}
+  v_{in}(t)=v_R(t)+v_C(t)=v_R(t)+v_{out}(t) \\
+  v_R(t)=R\,i(t),\qquad
+  i(t)=C\,\frac{dv_C(t)}{dt}=C\,\frac{dv_{out}(t)}{dt} \\
+  v_{in}(t)=RC\,\frac{dv_{out}(t)}{dt}+v_{out}(t) 
+  \!\!\freccia[\Lap]\!\!
+  V_{in}(s)=sRC\,V_{out}(s)+V_{out}(s) \\
+  \freccia\;
+  \frac{V_{out}(s)}{V_{in}(s)}=\frac{1}{sRC+1}=P(s),\qquad RC=\tau
+\end{gather}
+\normalsize
+Per comandarlo inverto il processo e moltiplico per il riferimento: $V_{in}^*=(sRC+1)\,V^*$ -> serve solo $RC$.
+
+\smallskip
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=7mm, minimum width=12mm, inner sep=2pt}]
+  \node (v) {$v^*$};
+  \node[block, right=7mm of v] (inv) {$P^{-1}=sRC+1$};
+  \node[block, right=10mm of inv] (P) {$P=\dfrac{1}{sRC+1}$};
+  \node[right=9mm of P] (o) {$v_{out}=v^*$};
+  \draw[sig] (v) -- (inv);
+  \draw[sig] (inv) -- node[above] {$v_{in}^*$} (P);
+  \draw[sig] (P) -- (o);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.34\textwidth}
+\vspace{0pt}
+% circuito in alto, allineato a destra (sporge di poco nel margine)
+\makebox[\linewidth][r]{%
+\begin{tikzpicture}[scale=0.7, font=\scriptsize]
+  \draw (0,0.9) circle (0.3); \node at (0,0.9) {$+$};
+  \node[left] at (-0.35,0.9) {$v_{in}$};
+  \draw (0,1.2) -- (0,2) -- (1.0,2);
+  \draw (1.0,1.85) rectangle (2.2,2.15); \node[above] at (1.6,2.15) {$R$};
+  \draw[sig] (0.15,2.3) -- node[above]{$i$} (0.85,2.3);
+  \draw (2.2,2) -- (4.4,2);
+  \draw (3.2,2) -- (3.2,1.1); \draw (2.85,1.1) -- (3.55,1.1);
+  \draw (2.85,0.85) -- (3.55,0.85); \draw (3.2,0.85) -- (3.2,0);
+  \node[left] at (2.85,0.97) {$C$};
+  \draw (0,0.6) -- (0,0) -- (4.4,0);
+  \draw[fill=white] (4.4,2) circle (0.06); \draw[fill=white] (4.4,0) circle (0.06);
+  \draw[sig] (4.65,0.2) -- node[right]{$v_{out}$} (4.65,1.8);
+\end{tikzpicture}\hspace*{-8mm}}
+
+\smallskip
+% grafico tensione/tempo sotto il circuito
+\makebox[\linewidth][r]{%
+\begin{tikzpicture}[x=0.8cm, y=1.3cm, font=\scriptsize]
+  \draw[densely dotted] (1,0) -- (1,0.632) -- (0,0.632);
+  \draw[densely dotted] (1,0.368) -- (0,0.368);
+  \draw[thick] plot[domain=0:4.6, samples=60] (\x,{1-exp(-\x)});
+  \draw[thick, dashed] plot[domain=0:4.6, samples=60] (\x,{exp(-\x)});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,1.25);
+  \node[below] at (1,0) {$\tau$};
+  \node[left] at (0,0.632) {$0{,}63$};
+  \node[left] at (0,0.368) {$0{,}37$};
+  \node[left] at (0,1) {$1$};
+  \node[right] at (2.3,1.07) {$v_{out}$};
+  \node[right] at (2.3,0.3) {$R\,i$};
+\end{tikzpicture}\hspace*{-4mm}}
+\end{minipage}
+
+\smallskip
+\noindent
+\textbf{Gradino tensione.} $v_{out}=1-\e^{-t/\tau}$ raggiunge il $63\%$ a $t=\tau$=$RC$.
+
+\smallskip
+\noindent
+\textbf{Misuro la corrente $i$.}
+\footnotesize
+\setlength{\jot}{8pt}\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{4pt}\setlength{\belowdisplayshortskip}{4pt}
+\begin{gather}
+  v_{out}(t)=\frac1C\int_0^t i(\tau)\,d\tau,\qquad
+  \frac{d}{dt}\big[v_{in}(t)\big]=\frac{d}{dt}\big[v_R(t)+v_C(t)\big] 
+  \freccia\;
+  \frac{dv_{in}(t)}{dt}=R\,\frac{di(t)}{dt}+\frac{d}{dt}\Big[\int_0^t\frac1C\,i(\tau)\,d\tau\Big]\\
+  R\,\frac{di}{dt}+\frac1C\,i(t) 
+  \freccia[\Lap]\;
+  sV_{in}(s)=sR\,I(s)+\frac1C\,I(s) 
+  \freccia\;
+  \frac{I(s)}{V_{in}(s)}=\frac{s}{sR+\frac1C}=\frac{sC}{sRC+1}
+  =\frac1R\Big[\frac{s}{s+\frac{1}{RC}}\Big] \\
+  V_{in}(s)=\frac1s
+  \;\freccia\;
+  I(s)=\frac1s\cdot\frac1R\cdot\frac{s}{s+\frac{1}{RC}}=\frac1R\cdot\frac{1}{s+\frac{1}{RC}} 
+  \freccia[\Lap^{-1}]\;
+  i(t)=\frac1R\,\e^{-t/RC}
+\end{gather}
+\normalsize
+$i(0)=\frac1R$ -> $R$; $37\%$ a $t=\tau$ -> $RC$ -> $C=\frac{RC}{R}$.\par
+
+
+\paragraph{Rappresentazione meno esigente: il motore DC.}\leavevmode\par
+
+\begin{definizione}[Modello per il controllo]
+Modello usato come base per il progetto del controllore: variabili di stato, funzione di
+trasferimento oppure risposta in frequenza.
+\end{definizione}
+
+\paragraph{Comandato in corrente.} parametri fisici $k_t$, $J$, $B$:\quad
+$\dfrac{\Omega}{I}=\dfrac{k_t}{Js+B}\;\freccia[\div J]\;\dfrac{k}{s+p}$,\quad
+$k=k_t/J$, $p=B/J$.
+
+\par\noindent
+\textbf{Comandato in tensione ($L=0$).} anello chiuso con la bemf $k_t\Omega$ in retroazione:
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\small
+\begin{equation}
+  \frac{\Omega(s)}{V(s)}=
+  \frac{\dfrac{k_t}{R}\cdot\dfrac{1}{sJ+B}}{1+\dfrac{k_t^2}{R}\cdot\dfrac{1}{sJ+B}}
+\end{equation}
+\normalsize
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5mm, minimum width=6mm, inner sep=1pt}]
+  \node (v) {$V$};
+  \node[sum, right=2mm of v] (s1) {};
+  \node[block, right=3mm of s1] (r) {$\frac1R$};
+  \node[block, right=3mm of r] (kt) {$k_t$};
+  \node[sum, right=3mm of kt] (s2) {};
+  \node[block, right=3mm of s2] (m) {$\frac{1}{sJ+B}$};
+  \node[right=4mm of m] (w) {$\Omega$};
+  \node[above=2mm of s2] (d) {$d$};
+  \draw[sig] (v) -- (s1); \draw[sig] (s1) -- (r); \draw[sig] (r) -- (kt);
+  \draw[sig] (kt) -- (s2); \draw[sig] (d) -- (s2); \draw[sig] (s2) -- (m);
+  \draw[sig] (m) -- (w);
+  \node[block, below=3mm of kt] (fb) {$k_t$};
+  \draw[sig] ($(m.east)+(2mm,0)$) |- (fb);
+  \draw[sig] (fb) -| node[pos=0.9, left] {$-$} (s1);
+\end{tikzpicture}
+\end{minipage}
+
+{\small
+\setlength{\jot}{8pt}
+\begin{gather}
+  \freccia\;
+  \frac{\Omega(s)}{V(s)}=\frac{k_t/R}{sJ+B+k_t^2/R}
+  \;\freccia[\div J]\;
+  \frac{\Omega(s)}{V(s)}=\frac{\dfrac{k_t}{RJ}}{s+\dfrac{B+k_t^2/R}{J}} \\
+  \freccia\;
+  \frac{\Omega(s)}{V(s)}=\frac{k'}{s+p'},
+  \qquad k'=\frac{k_t}{RJ},\qquad p'=\frac{B+k_t^2/R}{J}
+\end{gather}}
+Non serve conoscere tutti i parametri se interessa la relazione ingresso-uscita. (relaizione disturbo-uscita: serve 2 fun. di trans.)
+
+
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{L'identificazione}
+
+\begin{definizione}[Procedura di identificazione]
+Procedura per ottenere un modello del sistema basata sull'osservazione dei suoi ingressi e
+delle sue uscite.\\
+Solo sistemi \emph{lineari}: con le non linearità (saturazione, attrito coulombiano) la
+sovrapposizione degli effetti non vale -> segnali di prova piccoli, che non le attivano.
+\end{definizione}
+
+\begin{itemize}
+  \item \textbf{Parametrica:} cerco \emph{numeri}: i parametri fisici, se possibile, o almeno
+        quelli del modello ingresso--uscita -> coefficienti dell'equazione differenziale, della
+        funzione di trasferimento, matrici $A,B,C,D$.
+  \item \textbf{Non parametrica:} cerco il \emph{comportamento} in risposta a certi stimoli ->
+        risposta impulsiva, al gradino, sinusoidale.
+\end{itemize}
+
+\paragraph{Risposta impulsiva.}: con la convoluzione dà la risposta a
+qualunque ingresso.
+\begin{equation}
+  y(t)=\int_0^t g(\tau)\,u(t-\tau)\,d\tau
+  \;\freccia[\Lap]\;
+  Y(s)=G(s)\,U(s),\quad g(t)=\Lap^{-1}[G(s)].
+\end{equation}
+
+\bigskip
+\noindent
+\begin{minipage}{0.62\textwidth}
+\textbf{Risposta in frequenza per punti.} se il sistema è BIBO stabile:
+\small
+\begin{equation}
+  A\sin(\omega t)
+  \;\freccia[t\gg0]\;
+  A\,|G(j\omega)|\sin\big(\omega t+\angle G(j\omega)\big).
+\end{equation}
+\normalsize
+Modello \emph{non parametrico}: non un'equazione, ma una sequenza di punti ripeto per ogni frequenza.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, y=0.045cm, font=\scriptsize,
+  declare function={z(\x)=4.605*(\x-1.5); mg(\x)=-4.343*(max(z(\x),0)+ln(1+exp(-abs(z(\x)))));}]
+  \draw[dashed] plot[domain=0:4, samples=60] (\x,{mg(\x)});
+  \foreach \x in {0.25,0.75,...,3.75}{
+    \node at (\x,{mg(\x)}) {$\times$};
+  }
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (4.3,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-50) -- (0,8) node[left] {$|G|_{dB}$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{L'impulso non si applica.} durata nulla, ampiezza infinita -> irrealizzabile. \\La risposta impulsiva è la derivata nel tempo della risposta al gradino:
+$\delta(t)=\frac{d}{dt}\delta_{-1}(t)$
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (a) {$\frac1s$};
+  \node[block, right=5mm of a] (d) {$s$};
+  \node[block, right=8mm of d] (g) {$G(s)$};
+  \node[right=5mm of g] (o) {$g(t)$};
+  \draw[sig] (a) -- (d); \draw[sig] (d) -- node[above] {$\delta$} (g); \draw[sig] (g) -- (o);
+  \node[right=6mm of o] (eq) {$\equiv$};
+  \node[right=6mm of eq] (a2) {$\frac1s$};
+  \node[block, right=5mm of a2] (g2) {$G(s)$};
+  \node[block, right=14mm of g2] (d2) {$s$};
+  \node[right=5mm of d2] (o2) {$g(t)$};
+  \draw[sig] (a2) -- (g2); \draw[sig] (g2) -- node[above] {gradino} (d2); \draw[sig] (d2) -- (o2);
+\end{tikzpicture}
+\end{center}
+
+
+
+\newpage
+\section{Limiti dell'identificazione}
+
+\paragraph{1.\enspace Ipotesi strutturali e stabilità BIBO.}\leavevmode\par
+\begin{itemize}
+  \item \textbf{Stabilità BIBO} (\emph{Bounded Input, Bounded Output}): tutti i poli con $\mathrm{Re}[s]<0$.
+  \item Numero di integratori in $G(s)$.
+\end{itemize}
+
+Non mi servono i valori dei parametri basta sapere la struttura in modo da fare un ipotesi di stabilità mediante bode LDR.
+
+\paragraph{2.\enspace Identificazione ad anello chiuso.}\leavevmode\par
+\noindent P(s) instabile puo essere stabilizzato con un controllore
+
+\noindent
+\begin{minipage}{0.60\textwidth}
+\small
+\begin{equation}
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}
+\end{equation}
+\normalsize
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=6mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- node[above] {$e$} (C);
+  \draw[sig] (C) -- node[above] {$u$} (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+  \node[below=1mm of C] {stabile};
+  \node[below=1mm of P] {instabile};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent Con $r=\sin(\omega t)$ e $W=\frac{CP}{1+CP}$ stabile, a regime è tutto sinusoidale:
+$y=|W|\sin(\omega t+\angle W)$, $e=r-y$, $u=B\sin(\omega t+\Phi)$.
+
+\begin{soluzione}[Identificazione ad anello chiuso]
+Misuro $u$ e $y$, ingresso e uscita del processo, e confronto ampiezze e fasi:
+\begin{equation}
+  |P(j\omega)|=\frac{|W(j\omega)|}{B},
+  \qquad
+  \angle P(j\omega)=\angle W(j\omega)-\Phi .
+\end{equation}
+\end{soluzione}
+\noindent \textbf{Circolo vizioso:}  Identifico per progettare il controllore, ma serve controllore per
+identificare \\ Bastano ipotesi blande sulla \emph{struttura} (es.\ poli in una regione nota:
+dal luogo delle radici, guadagno abbastanza piccolo -> stabile).
+
+\paragraph{3.\enspace Misure con il computer.}\leavevmode\par
+\noindent Sinusoide generata dal computer -> campioni -> la ZOH
+ricostruisce una \emph{scala} in continuo.
+
+\noindent
+\begin{minipage}{0.72\textwidth}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item ampiezza più piccola: $\mathrm{sinc}(\omega T/2)$;
+  \item fase in ritardo di mezzo periodo
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.27\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.28cm, y=0.36cm]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {ZOH};
+\end{tikzpicture}
+\end{minipage}
+
+\noindent Punti misurati: modulo un po' più basso, fase molto più bassa vicino a $\Omega_N$.\\
+Voglio $G(s)$ continuo -> correggo i due effetti\\Mi basta il modello discreto -> nessuna correzione.
+
+\newpage
+\section{Identificazione non parametrica}
+
+\paragraph{Obiettivo.} calcolare \emph{modulo e fase} della risposta in frequenza su un insieme di
+frequenze -> raccolgo $N$ campioni di ingresso e uscita con ingresso sinusoidale.
+
+\begin{equation}
+  u_d(k)=A\sin(\omega_0kT)
+  \;\freccia[G_d]\;
+  y_d(k)=A\,|G_d(\e^{j\omega_0T})|\sin\big(\omega_0kT+\angle G_d(\e^{j\omega_0T})\big).
+\end{equation}
+
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node[block] (c) {COMP};
+  \node[block, right=9mm of c] (g) {$G_d(z)$};
+  \draw[sig] (c) -- node[above] {$u_d$} (g);
+  \draw[sig] (g.east) -- ++(3mm,0) |- node[pos=0.75, below] {$y_d$} ($(c.south)+(0,-4mm)$) -- (c.south);
+\end{tikzpicture}
+\end{minipage}
+\par
+\begin{tcbraster}[raster columns=2, raster column skip=4mm, raster equal height,
+  raster before skip=4pt, raster after skip=6pt,
+  enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
+  titlerule=0.6pt, halign title=center,
+  fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=0.2mm, bottom=0.2mm, toptitle=0.1mm, bottomtitle=0.1mm,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}}]
+\begin{tcolorbox}[title={DFT su $N$ campioni\strut}]
+\centerline{$Y_m=\sum_{k=0}^{N-1} y(k)\,\e^{-j2\pi\frac{km}{N}},\quad m=0,\dots,N-1$}\par\vspace{14pt}
+$Y_m$ = quanto il segnale somiglia a un esponenziale che fa $m$ giri in $N$ campioni.
+\end{tcolorbox}
+\begin{tcolorbox}[title={Serie geometrica e Eulero\strut}]
+\centerline{$\sum_{k=0}^{N-1}\e^{j2\pi\frac{pk}{N}}=\begin{cases}N & p \text{ multiplo di } N\\ 0 & \text{altrimenti}\end{cases}$}\par\vspace{7pt}
+$\sin x=\frac{\e^{jx}-\e^{-jx}}{2j}$,\quad $\cos x=\frac{\e^{jx}+\e^{-jx}}{2}$
+\end{tcolorbox}
+\end{tcbraster}
+
+\paragraph{Risoluzione.} $m$ giri in $N$ campioni, cioè in $NT$ secondi:
+\begin{equation}
+  \omega=\frac{2\pi m}{NT}
+  \;\freccia\;
+  \omega=m\,\frac{\Omega_s}{N}=m\,\Delta\Omega,\qquad \Delta f=\frac{1}{NT}.
+\end{equation}
+
+\begin{definizione}[Bin della DFT]
+Con $F_s=1/T$ e $N$ campioni, la DFT descrive \emph{esattamente} solo somme di sinusoidi alle
+frequenze della griglia:
+\begin{align}
+  \Omega_s=2\pi F_s=\frac{2\pi}{T}
+    &\;\freccia\; \Delta\Omega=\frac{\Omega_s}{N}=\frac{2\pi}{NT},
+    \qquad \Delta f=\frac{F_s}{N}=\frac{1}{NT} \\
+  \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{2\pi}{NT}
+    &\;\freccia\; \ell=0,1,\dots,\frac N2-1\quad(\ell\ \text{intero})
+\end{align}
+\end{definizione}
+
+\noindent\textbf{Fuori bin:} periodi non interi nella finestra -> picco allargato con code (finestra
+rettangolare) -> uso solo frequenze sui bin.
+
+\bigskip
+\noindent
+\begin{minipage}{0.49\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.9cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.5,0) -- (21,0) node[below] {$m$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[left] {$|Y_m|$};
+  \draw[thick] (4,0) -- (4,1); \fill (4,1) circle (1.2pt);
+  \draw[thick] (16,0) -- (16,1); \fill (16,1) circle (1.2pt);
+  \node[below] at (4,0) {$\ell$}; \node[below] at (16,0) {$N-\ell$};
+  \draw[densely dotted] (10,0) -- (10,1.2); \node[below] at (10,0) {$\frac N2$};
+  \node at (10,-0.95) {su un bin};
+\end{tikzpicture}
+
+\footnotesize
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}\setlength{\jot}{6pt}
+\begin{gather}
+  y_d(kT)=A\sin(\omega_\ell kT+\varphi_\ell),\qquad \omega_\ell=\ell\,\Delta\Omega \\
+  \freccia\;
+  Y_m=\sum_{k=0}^{N-1}y_d(kT)\,\e^{-j2\pi\frac{km}{N}} \\
+  Y_m=\begin{cases}|Y_\ell|\,\e^{j\varphi_\ell} & m=\ell\\ 0 & m\neq\ell\end{cases}
+\end{gather}
+Oltre a $m=\ell$, solo la componente speculare $m=N-\ell$ è diversa da zero.
+\normalsize
+
+\end{minipage}\hfill
+\begin{minipage}{0.49\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.9cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.5,0) -- (21,0) node[below] {$m$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[left] {$|Y_m|$};
+  \foreach \m/\h in {1/0.12,2/0.18,3/0.35,4/0.64,5/0.63,6/0.33,7/0.17,8/0.12,9/0.1}{
+    \draw[thick] (\m,0) -- (\m,\h); \fill (\m,\h) circle (1.2pt);
+    \draw[thick] (20-\m,0) -- (20-\m,\h); \fill (20-\m,\h) circle (1.2pt);}
+  \draw[densely dotted] (10,0) -- (10,1.2); \node[below] at (10,0) {$\frac N2$};
+  \node at (10,-0.85) {fuori bin};
+\end{tikzpicture}
+
+\footnotesize
+\setlength{\abovedisplayskip}{6pt}\setlength{\belowdisplayskip}{6pt}\setlength{\jot}{6pt}
+\begin{gather}
+  \omega_x\neq\ell\,\Delta\Omega\quad(\ell\ \text{intero}) \\
+  \freccia\;
+  Y_m=\sum_{k=0}^{N-1}y_d(kT)\,\e^{-j2\pi\frac{km}{N}} \\
+  Y_m\neq0\quad\text{per molti }m
+\end{gather}
+Picco allargato sul bin più vicino a $\omega_x$, con code lente.
+\normalsize
+\end{minipage}
+
+\newpage
+\subsection{Dimostrazione: serie geometrica ed Eulero sui bin}
+
+\paragraph{Serie geometrica.} ragione $r=\e^{j2\pi q/N}$, con $q$ intero:
+\begin{gather}
+  S(q)=\sum_{k=0}^{N-1}\e^{j2\pi\frac{kq}{N}}=\sum_{k=0}^{N-1}r^k
+  \;\freccia\;
+  S-rS=1-r^N \\
+  q\ \text{non multiplo di }N\ (r\neq1):\quad
+  S=\frac{1-r^N}{1-r}
+  \;\freccia\;
+  r^N=\e^{j2\pi q}=1
+  \;\freccia\;
+  S=0 \\
+  q\ \text{multiplo di }N\ (r=1):\quad
+  S=\sum_{k=0}^{N-1}1=N
+\end{gather}
+
+\begin{soluzione}[Serie geometrica sui bin]
+\begin{equation}
+  \sum_{k=0}^{N-1}\e^{j2\pi\frac{kq}{N}}=
+  \begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases}
+\end{equation}
+\end{soluzione}
+
+\paragraph{Eulero sul seno.} su un bin $\omega_\ell kT=2\pi\ell k/N$ ($T$ si semplifica):
+\begin{gather}
+  y_d(k)=A\sin\Big(2\pi\frac{\ell k}{N}\Big)
+  \;\freccia\;
+  y_d(k)=\frac{A}{2j}\Big[\e^{j2\pi\frac{\ell k}{N}}-\e^{-j2\pi\frac{\ell k}{N}}\Big]
+  \qquad\Big(\sin x=\tfrac{\e^{jx}-\e^{-jx}}{2j}\Big) \\
+  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}}
+  \;\freccia\;
+  Y_m=\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{(\ell-m)k}{N}}
+  -\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{-(\ell+m)k}{N}} \\
+  \freccia\;
+  Y_m=\frac{A}{2j}\Big[S(\ell-m)-S\big(-(\ell+m)\big)\Big]
+\end{gather}
+
+\paragraph{Tre casi.} con $1\le\ell<\frac N2$ e $m=0,\dots,N-1$:
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $m=\ell$: $\ell-m=0$ multiplo di $N$; $-(\ell+m)=-2\ell$ non lo è ($0<2\ell<N$).
+  \item $m=N-\ell$: $\ell-m=2\ell-N$ non è multiplo di $N$; $-(\ell+m)=-N$ lo è.
+  \item altri $m$: $\ell-m\neq0$ con $|\ell-m|<N$, e $\ell+m=N$ solo per $m=N-\ell$ -> nessuno dei due è multiplo di $N$.
+\end{itemize}
+\begin{align}
+  m=\ell
+    &\;\freccia\; Y_\ell=\frac{A}{2j}\,[N-0]=\frac{NA}{2j}=-j\,\frac{NA}{2} \\
+  m=N-\ell
+    &\;\freccia\; Y_{N-\ell}=\frac{A}{2j}\,[0-N]=-\frac{NA}{2j}=+j\,\frac{NA}{2} \\
+  m\neq\ell,\ N-\ell
+    &\;\freccia\; Y_m=\frac{A}{2j}\,[0-0]=0
+\end{align}
+
+\begin{soluzione}[DFT di una sinusoide su un bin]
+\begin{equation}
+  Y_\ell=-j\,\frac{NA}{2},\qquad
+  Y_{N-\ell}=+j\,\frac{NA}{2}=Y_\ell^*,\qquad
+  Y_m=0\ \text{altrove}
+\end{equation}
+Stesso modulo $\frac{NA}{2}$, fase $-90^\circ$ e $+90^\circ$. Verifica: $A=1$, $N=32$, $\ell=5$ ->
+$Y_5=-16j$, $Y_{27}=+16j$.
+\end{soluzione}
+
+\newpage
+\subsection{DFT dell'ingresso}
+
+Ingresso su un bin: $T$ si semplifica
+\begin{equation}
+  u_d(k)=A\sin(\omega_\ell kT),\ \ \omega_\ell=\ell\,\frac{2\pi}{NT}
+  \;\freccia\;
+  u_d(k)=A\sin\Big(2\pi\frac{\ell k}{N}\Big).
+\end{equation}
+Eulero sul seno, poi raccolgo gli esponenziali:
+{\small
+\begin{equation}
+  U_m=\sum_{k=0}^{N-1}A\sin\Big(2\pi\frac{\ell k}{N}\Big)\e^{-j2\pi\frac{mk}{N}}
+  \;\freccia\;
+  U_m=\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{(\ell-m)k}{N}}-\frac{A}{2j}\sum_{k=0}^{N-1}\e^{-j2\pi\frac{(\ell+m)k}{N}}.
+\end{equation}}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Prima somma: $=N$ solo per $m=\ell$.
+  \item Seconda somma: $=N$ solo per $\ell+m=N$, cioè $m=N-\ell$.
+  \item Altrove entrambe nulle (serie geometrica).
+\end{itemize}
+
+\begin{soluzione}[DFT dell'ingresso]
+\begin{equation}
+  U_\ell=\frac{NA}{2j}=-j\,\frac{NA}{2},
+  \qquad
+  U_{N-\ell}=+j\,\frac{NA}{2},
+  \qquad
+  U_m=0\ \text{altrove}.
+\end{equation}
+Stesso modulo $\frac{NA}{2}$, fase $-90^\circ$ e $+90^\circ$ -> simmetria hermitiana
+$U_{N-\ell}=U_\ell^*$.
+\end{soluzione}
+
+\subsection{DFT dell'uscita}
+
+A transitorio finito, con $B_0=A\,|G_d|$, $\varphi_0=\angle G_d$ e la formula di addizione del seno:
+\begin{equation}
+  y_d(k)=B_0\sin(\omega_\ell kT+\varphi_0)
+  \;\freccia\;
+  y_d(k)=B_c\cos(\omega_\ell kT)+B_s\sin(\omega_\ell kT)
+\end{equation}
+\begin{equation}
+  B_c=B_0\sin\varphi_0,\ \ B_s=B_0\cos\varphi_0
+  \;\freccia\;
+  B_0=\sqrt{B_c^2+B_s^2},\ \ \varphi_0=\mathrm{atan}\frac{B_c}{B_s}
+\end{equation}
+Poi la DFT, con $\omega_\ell kT=2\pi\ell k/N$ ed Eulero su coseno e seno:
+\begin{gather}
+  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}} \\
+  \freccia\;
+  Y_m=B_c\,\frac{S(\ell-m)+S(-(\ell+m))}{2}+B_s\,\frac{S(\ell-m)-S(-(\ell+m))}{2j}
+\end{gather}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item coseno: $\frac{\e^{jx}+\e^{-jx}}{2}$ -> $+\frac N2$;
+  \item seno: $\frac{\e^{jx}-\e^{-jx}}{2j}$ -> $\frac{N}{2j}=-j\frac N2$.
+\end{itemize}
+\begin{align}
+  m=\ell
+    &\;\freccia\; Y_\ell=B_c\,\frac N2+B_s\Big(-j\,\frac N2\Big)=\frac N2\,(B_c-jB_s) \\
+  m=N-\ell
+    &\;\freccia\; Y_{N-\ell}=B_c\,\frac N2+B_s\Big(+j\,\frac N2\Big)=\frac N2\,(B_c+jB_s)=Y_\ell^*
+\end{align}
+
+\begin{soluzione}[DFT dell'uscita]
+\begin{equation}
+  Y_\ell=\frac N2\,(B_c-jB_s),
+  \qquad Y_m=0\ \text{altrove (tranne }N-\ell)
+\end{equation}
+Ingresso e uscita hanno la riga nello \emph{stesso} bin $\ell$.
+\end{soluzione}
+
+\subsection{Il rapporto delle DFT}
+
+Ingresso e uscita hanno la riga nello stesso bin $\ell$ -> faccio il rapporto:
+\begin{equation}
+  \frac{Y_\ell}{U_\ell}=\frac{\frac N2\,(B_c-jB_s)}{\frac N2\cdot\frac{A}{j}}
+  \;\freccia\;
+  \frac{Y_\ell}{U_\ell}=\frac{j\,(B_c-jB_s)}{A}=\frac{B_s+j\,B_c}{A}.
+\end{equation}
+Con $B_s=B_0\cos\varphi_0$ (parte reale) e $B_c=B_0\sin\varphi_0$ (parte immaginaria):
+\begin{equation}
+  \frac{B_s+j\,B_c}{A}=\frac{B_0(\cos\varphi_0+j\sin\varphi_0)}{A}
+  \;\freccia\;
+  \frac{Y_\ell}{U_\ell}=\frac{B_0}{A}\,\e^{j\varphi_0}=|G_d|\,\e^{j\angle G_d}.
+\end{equation}
+
+\begin{soluzione}[Risposta in frequenza dalla DFT]
+Ingresso sinusoidale su un bin, solo la parte a regime:
+\begin{equation}
+  G_d(\e^{j\omega_\ell T})=\frac{Y_\ell}{U_\ell},
+  \qquad
+  |G_d|=\frac{|Y_\ell|}{|U_\ell|},\quad \angle G_d=\angle Y_\ell-\angle U_\ell .
+\end{equation}
+Per ogni frequenza basta il rapporto fra due numeri complessi.
+\end{soluzione}
+
+\newpage
+\section{Analizzatore di funzioni di trasferimento}
+
+\subsection{Una frequenza alla volta}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Analizzatore (TFA).} strumento che genera sinusoidi: programmo frequenza iniziale,
+finale e numero di punti, spaziatura lineare o logaritmica (log -> punti equidistanti sul
+Bode).\\
+Comincia a raccogliere solo quando il transitorio è finito.\\
+Stessa cosa con il computer: sinusoide -> attendo -> DFT -> $Y_\ell/U_\ell$ -> cambio
+frequenza.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.8cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,-0.75) rectangle (3,1.05);
+  \draw[thick] plot[domain=0:11, samples=200] (\x,{0.45*sin(3*\x r - 1.2 r)+0.45*sin(1.2 r)*exp(-\x/0.9)+0.3*(1-exp(-\x/0.9))});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,-0.75) -- (11.4,-0.75) node[below] {$t$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (0,-0.85) -- (3,-0.85)
+    node[midway, below=2pt] {scarto};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (3,-0.85) -- (11,-0.85)
+    node[midway, below=2pt] {analizzo (regime)};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Limiti.} operazione \emph{lunga}: una frequenza alla volta, e per ognuna aspetto la
+fine del transitorio. Frequenze poche e lontane -> posso perdere risonanze e antirisonanze.
+
+\subsection{Il chirp}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+Sinusoide con frequenza che cresce nel tempo e ampiezza modulata:
+\begin{equation}
+  u_d(k)=A_0+w(k)\,\sin\big[\omega_k\,(kT)\big],
+\end{equation}
+\begin{equation}
+  \omega_k=\omega_{START}+\frac kN\,(\omega_{END}-\omega_{START}),
+\end{equation}
+\begin{equation}
+  w(k)=A\,\mathrm{sat}\Big[\frac{k}{0{,}1N}\Big]\,\mathrm{sat}\Big[\frac{N-k}{0{,}1N}\Big].
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.7cm, font=\scriptsize,
+  declare function={w(\x)=min(1,\x)*min(1,10-\x);}]
+  \draw[dashed] plot[domain=0:10, samples=40] (\x,{w(\x)});
+  \draw[dashed] plot[domain=0:10, samples=40] (\x,{-w(\x)});
+  \draw plot[domain=0:10, samples=500] (\x,{w(\x)*sin((2*\x+0.55*\x*\x) r)});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.6,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.2) -- (0,1.4);
+  \node[left] at (0,1) {$A$};
+  \node[below] at (1,-1) {$0{,}1N$}; \node[below] at (9,-1) {$0{,}9N$};
+  \draw[densely dotted] (1,-1) -- (1,1); \draw[densely dotted] (9,-1) -- (9,1);
+\end{tikzpicture}
+\end{minipage}
+
+\bigskip
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize]
+  \draw[thick] (0,0.7) -- (10,3.2);
+  \draw[densely dotted] (0,0.7) -- (-0.0,0.7); \draw[densely dotted] (10,0) -- (10,3.2) -- (0,3.2);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8) node[left] {$\omega_k$};
+  \node[left] at (0,0.7) {$\omega_{START}$}; \node[left] at (0,3.2) {$\omega_{END}$};
+  \node[below] at (10,0) {$N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize frequenza $\omega_k$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize,
+  declare function={w(\x)=min(1,\x)*min(1,10-\x);}]
+  \draw[thick] plot[domain=0:10, samples=60] (\x,{3.2*w(\x)});
+  \draw[densely dotted] (1,0) -- (1,3.2); \draw[densely dotted] (9,0) -- (9,3.2);
+  \draw[densely dotted] (0,3.2) -- (10,3.2);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8) node[left] {$w$};
+  \node[left] at (0,3.2) {$A$};
+  \node[below] at (1,0) {$0{,}1N$}; \node[below] at (9,0) {$0{,}9N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize inviluppo $w(k)$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize]
+  \draw[thick] plot[domain=0:10, samples=500] (\x,{1.6+1.6*sin((2*\x+0.55*\x*\x) r)});
+  \draw[densely dotted] (0,1.6) -- (10,1.6);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8);
+  \node[left] at (0,3.2) {$1$}; \node[left] at (0,0) {$-1$}; \node[left] at (0,1.6) {$0$};
+  \node[below] at (10,0) {$N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize $\sin[\omega_k\,(kT)]$}
+\end{minipage}
+
+\smallskip
+\noindent $A_0$ offset; $w$ trapezio ($\mathrm{sat}$ fra 0 e 1) -> ``start slowly and end slowly'':
+niente transitori bruschi all'inizio e alla fine.\\
+Spettro circa \emph{piatto} fra $\omega_{START}$ e $\omega_{END}$, nullo fuori -> tutte le
+frequenze della banda eccitate: nessuna risonanza resta scoperta.
+
+\begin{soluzione}[Strategia]
+\begin{equation}
+  \text{chirp: visione d'insieme veloce}
+  \;\freccia\;
+  \text{una frequenza alla volta attorno ai punti critici}.
+\end{equation}
+Passo largo dove non succede nulla, fitto vicino a risonanze e antirisonanze -> veloce e preciso.
+\end{soluzione}
+
+\newpage
+\section{FFT in MATLAB}
+
+\paragraph{I dati.} $N$ campioni di $u_d$ e $y_d$ in due vettori. Offset e trend da togliere:
+\begin{center}
+\texttt{ft = fft(detrend(u))}
+\end{center}
+\texttt{ft} = $N$ numeri complessi. \texttt{detrend} toglie per default una \emph{retta}: con pochi
+periodi nella finestra deforma la sinusoide -> \texttt{detrend(u,'constant')} toglie solo la media.
+
+\paragraph{Da indice a frequenza.} MATLAB parte da 1 -> tutto spostato di una posizione.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \i in {0,1,2} {\draw (\i*1.4,0) rectangle (\i*1.4+1.4,0.55);}
+  \draw (4.2,0) -- (6.6,0); \draw (4.2,0.55) -- (6.6,0.55); \node at (5.4,0.27) {$\cdots$};
+  \draw (6.6,0) rectangle (8.6,0.55);
+  \node[above] at (0.7,0.6) {$0$}; \node[above] at (2.1,0.6) {$\frac{\Omega_s}{N}$};
+  \node[above] at (3.5,0.6) {$\frac{2\Omega_s}{N}$}; \node[above] at (7.6,0.6) {$\frac{N-1}{N}\Omega_s$};
+  \node[below] at (0.7,0) {\texttt{ft(1)}}; \node[below] at (2.1,0) {\texttt{ft(2)}};
+  \node[below] at (3.5,0) {\texttt{ft(3)}}; \node[below] at (7.6,0) {\texttt{ft(N)}};
+  \node[left] at (-0.1,0.85) {freq.};
+\end{tikzpicture}
+\end{center}
+\begin{equation}
+  \text{bin } m
+  \;\freccia\;
+  \texttt{ft(m+1)},\qquad \Omega_s\ \text{manca (coincide con } 0\text{)}.
+\end{equation}
+Es.\ $\omega_\ell=10\,\Delta\Omega$ -> righe in $m=10$ e $m=N-10$ -> posizioni \texttt{11} e \texttt{N-9}.\\
+Errore tipico: cercare il bin $\ell$ nella posizione $\ell$.
+
+\paragraph{Transitorio.} sinusoide pura solo a regime -> esperimento lungo, scarto l'inizio
+(1/5 o 1/10, ``you can be generous'').\\
+$N$ = campioni \emph{analizzati} dopo lo scarto -> ogni frequenza multiplo intero di
+$\Delta\Omega=\Omega_s/N$, con un numero intero di periodi nella finestra.
+
+\paragraph{Fase.} rapporto fra numeri complessi, non fra moduli. \texttt{angle} dà valori in
+$[-\pi,\pi]$ -> oltre $-180^\circ$ la fase ``salta'' -> \texttt{unwrap} toglie i salti di $2\pi$.
+
+\paragraph{Demo.} $\frac{2\pi}{s+2\pi}$, $T=1$~ms, 30~s per frequenza, uso gli ultimi 20~s:
+$N=20\,000$, $\Delta f=0{,}05$~Hz. A 1~Hz: $-3$~dB e $-45{,}18^\circ$ invece di $-45^\circ$ -> la
+differenza è $\omega T/2=0{,}00314$~rad: il ritardo della ZOH.
+
+\begin{soluzione}[Risposta in frequenza in MATLAB]
+Passi della procedura:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item frequenze di prova sui bin del blocco analizzato;
+  \item per ogni frequenza: simulo o misuro, scarto il transitorio;
+  \item \texttt{fft(detrend(\dots))} di ingresso e uscita, bin $\ell$ in posizione $\ell+1$;
+  \item $G=Y_\ell/U_\ell$ complesso -> modulo in dB, fase \texttt{unwrap} in gradi, \texttt{semilogx}.
+\end{enumerate}
+\end{soluzione}
+
+\enlargethispage{2\baselineskip}
+\section{Metodo di Welch}
+
+\paragraph{Problema.} con il rumore la DFT di un solo blocco è irregolare. \textbf{Idea:} record di $M>N$
+campioni -> $K$ blocchi di $N$ (sovrapposti o no) -> DFT di ciascuno -> \emph{media}.
+
+\begin{soluzione}[Metodo di Welch]
+\begin{equation}
+  \overline{|Y_m|}=\frac1K\sum_{i=1}^{K}\big|\mathrm{dft}_i(y)_m\big|
+\end{equation}
+La media non abbassa il fondo, ma ne riduce le fluttuazioni -> le righe si distinguono dal rumore.
+\end{soluzione}
+
+\newpage
+\section{Conto completo}
+% spazi ridotti per far stare il capitolo in meno pagine
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+\small
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\subsection{Il segnale}
+
+$N$ campioni di una sinusoide su un bin, e la DFT da calcolare:
+\begin{gather}
+  y_d(k)=\sin(\omega_\ell kT),\quad k=0,\dots,N-1,
+  \qquad \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{\Omega_s}{N}\ \ (\ell\ \text{intero}) \\
+  Y_m=\mathrm{DFT}[y_d(k)]_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}},\qquad m=0,\dots,N-1
+\end{gather}
+Obiettivo: $Y_m$ per \emph{ogni} $m$ -> dove la DFT è diversa da zero e quanto vale.
+
+\subsection{Sviluppo con Eulero}
+
+\begin{gather}
+  \e^{j\vartheta}=\cos\vartheta+j\sin\vartheta
+  \;\freccia\;
+  Y_m=\sum_{k=0}^{N-1}\sin(\omega_\ell kT)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big] \\
+  \omega_\ell kT=\frac{\ell}{N}\,\frac{2\pi}{T}\,kT=\frac{2\pi\ell k}{N}
+  \;\freccia\;
+  Y_m=\sum_{k=0}^{N-1}\sin\Big(\frac{2\pi k\ell}{N}\Big)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big]
+\end{gather}
+$T$ si cancella -> il risultato dipende solo dagli interi $\ell$, $m$, $N$.
+
+\paragraph{Formule trigonometriche che servono.}
+\begin{gather}
+  \sin\alpha\cos\beta=\tfrac12\big[\sin(\alpha+\beta)+\sin(\alpha-\beta)\big],\qquad
+  \sin\alpha\sin\beta=\tfrac12\big[\cos(\alpha-\beta)-\cos(\alpha+\beta)\big] \\
+  \beta=\alpha
+  \;\freccia\;
+  \sin\alpha\cos\alpha=\tfrac12\sin2\alpha,\qquad
+  \sin^2\alpha=\tfrac12(1-\cos2\alpha)\iff\cos2\alpha-1=-2\sin^2\alpha
+\end{gather}
+
+\paragraph{Somma su un numero intero di periodi.} $q$ intero (serie geometrica di ragione $\e^{j2\pi q/N}$):
+\begin{gather}
+  \sum_{k=0}^{N-1}\cos\frac{2\pi kq}{N}=\begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases},
+  \qquad
+  \sum_{k=0}^{N-1}\sin\frac{2\pi kq}{N}=0\ \ \text{sempre}
+\end{gather}
+Un seno o un coseno con un numero intero (non nullo) di periodi negli $N$ campioni ha media nulla.
+
+\subsection{Caso $m=\ell$}
+
+I due argomenti coincidono ($\alpha=2\pi k\ell/N$):
+\begin{gather}
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\sin\alpha\cos\alpha-j\sin^2\alpha\Big]
+  \;\freccia\;
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\tfrac12\sin2\alpha-j\sin^2\alpha\Big]
+\end{gather}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Il seno a frequenza doppia somma a zero:} compie $2\ell$ periodi interi negli $N$ campioni, e per $0<\ell<N/2$ il numero $2\ell$ non è multiplo di $N$.
+  \item \textbf{Il seno al quadrato resta:} $\sin^2\ge0$, la media non si annulla.
+\end{itemize}
+\begin{gather}
+  \sum_{k=0}^{N-1}\sin^2\alpha=\frac N2-\frac12\sum_{k=0}^{N-1}\cos\frac{4\pi k\ell}{N}=\frac N2
+  \;\freccia\;
+  Y_\ell=-j\,\frac N2 \\
+  \text{con ampiezza }A:\quad Y_\ell=-j\,\frac{NA}{2}=\frac{NA}{2j}
+\end{gather}
+La DFT ``moltiplica e media'': moltiplicare per un seno alla stessa frequenza dà un segnale sempre dalla stessa parte dello zero (media $\frac12$ per campione, $\frac N2$ in totale), mentre ciò che oscilla un numero intero di volte si annulla.
+
+\subsection{Caso generale $m\neq\ell$}
+
+Con le formule di prodotto, $\alpha=2\pi k\ell/N$ e $\beta=2\pi km/N$:
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1}\frac12\Big[\sin\frac{2\pi k(\ell+m)}{N}+\sin\frac{2\pi k(\ell-m)}{N}\Big]
+  -j\,\frac12\sum_{k=0}^{N-1}\Big[\cos\frac{2\pi k(\ell-m)}{N}-\cos\frac{2\pi k(\ell+m)}{N}\Big]
+\end{equation}
+Vale per ogni $m$; con $m=\ell$ ridà il caso precedente ($\sin0=0$, $\cos0=1$).
+
+\subsection{Caso $m=N-\ell$}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $\ell+m=N$: $\sin(2\pi k)=0$ e $\cos(2\pi k)=1$ per ogni $k$.
+  \item $\ell-m=2\ell-N$: togliere $2\pi k$ non cambia nulla, $\sin\frac{2\pi k(2\ell-N)}{N}=\sin\frac{4\pi k\ell}{N}$ (e lo stesso per il coseno).
+\end{itemize}
+\begin{gather}
+  Y_{N-\ell}=\sum_{k=0}^{N-1}\frac12\sin\frac{4\pi k\ell}{N}-j\,\frac12\sum_{k=0}^{N-1}\Big(\cos\frac{4\pi k\ell}{N}-1\Big) \\
+  \cos2\alpha-1=-2\sin^2\alpha
+  \;\freccia\;
+  Y_{N-\ell}=-j\,\frac12\sum_{k=0}^{N-1}\big(-2\sin^2\alpha\big)=+j\sum_{k=0}^{N-1}\sin^2\alpha=+j\,\frac N2
+\end{gather}
+La prima somma è nulla (come nel caso $m=\ell$). Stesso modulo di $Y_\ell$, segno opposto.
+
+\subsection{Caso $m=-\ell$}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $\ell+m=0$: $\sin0=0$ e $\cos0=1$.
+  \item $\ell-m=2\ell$.
+\end{itemize}
+\begin{gather}
+  Y_{-\ell}=\sum_{k=0}^{N-1}\Big[\frac12\sin\frac{4\pi k\ell}{N}-j\,\frac12\Big(\cos\frac{4\pi k\ell}{N}-1\Big)\Big]
+  \;\freccia\;
+  Y_{-\ell}=+j\,\frac N2
+\end{gather}
+Identico al caso $N-\ell$. Perché $-\ell$ e $N-\ell$ sono la stessa componente: l'esponenziale della DFT è periodico in $m$ con periodo $N$,
+\begin{equation}
+  \e^{-j2\pi k\frac{m+N}{N}}=\e^{-j2\pi\frac{km}{N}}\,\e^{-j2\pi k}=\e^{-j2\pi\frac{km}{N}}
+  \;\freccia\;
+  Y_{m+N}=Y_m,\qquad Y_{-\ell}=Y_{N-\ell}
+\end{equation}
+
+\subsection{Perché tutti gli altri bin sono nulli}
+
+Frequenze fino a Nyquist, $0\le\ell<\frac N2$ e $0\le m<\frac N2$:
+\begin{equation}
+  t=\ell+m\in[0,N),\qquad b=\ell-m\in\Big(-\frac N2,\frac N2\Big)
+  \;\freccia\;
+  \omega_t=t\,\Delta\Omega,\quad \omega_b=b\,\Delta\Omega
+\end{equation}
+Nel conto compaiono solo seni e coseni di $2\pi kt/N$ e $2\pi kb/N$: sinusoidi a $\omega_t$ e $\omega_b$ che compiono $t$ e $|b|$ periodi interi negli $N$ campioni. Se $m\neq\ell$, allora $b\neq0$ e $t\neq0,N$ -> segnali a \emph{media nulla} -> ogni somma si annulla -> $Y_m=0$.
+
+\enlargethispage{2\baselineskip}
+\subsection{Il risultato: modulo e fase}
+
+\begin{soluzione}[DFT di una sinusoide su un bin]
+\begin{equation}
+  Y_\ell=-j\,\frac N2,\qquad Y_{N-\ell}=Y_{-\ell}=+j\,\frac N2=Y_\ell^*,\qquad Y_m=0\ \ \text{altrove}
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item modulo: lo stesso, $\frac N2$, nei due bin;
+  \item fase: $-90^\circ$ in $\ell$ e $+90^\circ$ in $N-\ell$ (simmetria hermitiana).
+\end{itemize}
+\end{soluzione}
+Per un segnale reale qualsiasi:
+\begin{equation}
+  Y_m^*=\sum_{k=0}^{N-1}y_d(k)\,\e^{+j2\pi\frac{km}{N}}=Y_{-m}=Y_{N-m}
+  \;\freccia\;
+  |Y_{N-m}|=|Y_m|,\quad \angle Y_{N-m}=-\angle Y_m
+\end{equation}
+Verifica numerica: $N=32$, $\ell=5$ -> $Y_5=-16j$ e $Y_{27}=+16j$.\\
+\textbf{Frequenza angolare discreta:} $\theta_\ell=\omega_\ell T=\ell\,\frac{2\pi}{N}\in[0,\pi[$ rad/campione (incremento di fase a ogni campione), $\sin(\omega_\ell kT)=\sin(\theta_\ell k)$; $\theta=\pi$ a Nyquist.
+
+
+\normalsize
+\newpage
+\section{Correzione della tenuta}
+% spazi ridotti per far stare il capitolo in meno pagine
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\subsection{Il problema}
+
+\paragraph{Cosa voglio.} la risposta in frequenza del processo \emph{continuo} $G(s)$: se in $G$ entra $u(t)=\sin(\omega_\ell t)$, a regime
+\begin{equation}
+  y(t)=|G(j\omega_\ell)|\,\sin\big(\omega_\ell t+\angle G(j\omega_\ell)\big).
+\end{equation}
+
+\paragraph{Cosa misuro.} il computer conosce solo i campioni: $u_d(k)=\sin(\omega_\ell kT)$, che genera, e $y_d(k)$, che legge. Calcola
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell}
+\end{equation}
+e così facendo \emph{suppone} che in $G$ sia entrata proprio $u(t)$, la sinusoide di cui $u_d(k)$ sono i campioni.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node (u) {$u_d(k)$};
+  \node[block, right=10mm of u] (h) {$H_0$ (D/A)};
+  \node[block, right=16mm of h] (g) {$G(s)$};
+  \coordinate[right=10mm of g] (c);
+  \node[right=12mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (h);
+  \draw[sig] (h) -- node[above]{$u_H(t)$} (g);
+  \draw (g) -- node[above]{$y(t)$} (c);
+  \draw[thick] (c) -- ++(0.45,0.28);
+  \draw[sig] ($(c)+(0.55,0)$) -- (y);
+  \node[below=1mm of u, font=\scriptsize] {noto};
+  \node[below=1mm of y, font=\scriptsize] {noto};
+  \node[below=1mm of g, font=\scriptsize] {da misurare};
+\end{tikzpicture}
+\end{center}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Cosa succede davvero.} il D/A non produce $u(t)$: tiene ogni campione per un periodo -> esce la \emph{scala} $u_H(t)$, ed è \emph{lei} a entrare in $G$. Rispetto a $u(t)$ la scala è:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{in ritardo di mezzo campione}, $T/2$: ogni gradino parte dal campione e lo tiene, quindi ``in media'' sta indietro di $T/2$;
+  \item \textbf{un po' più piccola}: smussa i picchi.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.34cm, y=0.5cm]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  \draw[dashed] (0.5,2.9) -- (1.6,2.9) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.9) -- (5.7,2.9) node[right] {$u_H(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Conseguenza.} $y$ risponde alla scala $u_H$, ma io divido per la DFT di $u_d$ (sinusoide piena, senza ritardo) -> il ritardo e l'attenuazione della tenuta finiscono \emph{dentro} la misura, come se fossero del processo:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)\approx
+  \underbrace{G(j\omega_\ell)}_{\text{processo}}\cdot
+  \underbrace{\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\e^{-j\omega_\ell T/2}}_{\text{tenuta}}
+  \;\neq\; G(j\omega_\ell)
+\end{equation}
+Fase misurata più bassa di $\omega_\ell T/2$, modulo un po' più basso. L'errore cresce con la frequenza: trascurabile in bassa, $-90^\circ$ a Nyquist ($\omega_\ell=\Omega_N$ -> $\omega_\ell T/2=\pi/2$).\\
+Come cronometrare i riflessi di una persona con un cronometro che parte in ritardo: il ritardo del cronometro viene attribuito alla persona.
+
+\subsection{Cosa fa in pratica la tenuta}
+
+La tenuta trasforma la sequenza in una scala, la cui prima armonica (le repliche attorno a $\pm\Omega_s$ le filtra il processo passa-basso) è la sinusoide attenuata e ritardata di mezzo campione:
+\begin{equation}
+  u_{H1}(t)=\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\sin\Big(\omega_\ell t-\omega_\ell\frac T2\Big).
+\end{equation}
+Qui crea problemi perché attenuazione e ritardo finiscono nella misura $\mathrm{DFT}[y_d]/\mathrm{DFT}[u_d]$ e vengono attribuiti al processo $G(s)$.
+
+\subsection{La correzione}
+
+\paragraph{Che cosa succede alla misura.} $y_d(k)$ \emph{non} è la risposta campionata di $G(s)$ a $u(t)$: l'ingresso vero è $u_{H1}(t)$, più piccolo e ritardato.
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item a regime, $y(t)=|G(j\omega_\ell)|\,\mathrm{sinc}\big(\frac{\omega_\ell T}{2}\big)\,\sin\big(\omega_\ell t-\frac{\omega_\ell T}{2}+\angle G(j\omega_\ell)\big)$;
+  \item la DFT di $u_d$ vede invece la sinusoide piena, senza ritardo;
+  \item il guadagno di $\mathrm{DFT}[y]/\mathrm{DFT}[u]$ è più piccolo di $|G|$ e la fase è più bassa di $\omega_\ell T/2$.
+\end{itemize}
+Nel Bode bisogna quindi ``alzare un po' il guadagno e un po' la fase'': a una frequenza $\omega_x$ la fase va aumentata di $\omega_xT/2$.
+
+\paragraph{La formula.} risposta misurata:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell}
+  \;\freccia\;
+  \text{divido per l'attenuazione, annullo il ritardo}
+\end{equation}
+
+\begin{soluzione}[Correzione della tenuta]
+\begin{equation}
+  \mathrm{FR}_{\text{corretta}}(\omega_\ell)=\mathrm{FR}(\omega_\ell)\cdot\frac{1}{\mathrm{sinc}\big(\frac{\omega_\ell T}{2}\big)}\cdot\e^{j\omega_\ell T/2}
+\end{equation}
+Il modulo si divide per la sinc e la fase si anticipa di $\omega_\ell T/2$.
+\end{soluzione}
+
+\paragraph{La sinc in MATLAB.} \texttt{sinc(x)} vale $\sin(\pi x)/(\pi x)$ (normalizzata), non $\sin x/x$:
+\begin{equation}
+  \mathrm{sinc}\Big(\frac{\omega T}{2}\Big)=\frac{\sin(\omega T/2)}{\omega T/2}=\texttt{sinc(w*T/(2*pi))}=\texttt{sinc(f*T)},\qquad f=\frac{\omega}{2\pi}\ \text{in Hz}
+\end{equation}
+Con \texttt{sinc(w*T/2)} la correzione è sbagliata.
+
+\paragraph{Legame con l'equivalente discreto.} il prodotto $G(j\omega)\,\mathrm{sinc}(\omega T/2)\,\e^{-j\omega T/2}$ è, a meno delle repliche, la risposta in frequenza di $G_d(\e^{j\omega T})$, cioè della catena tenuta--processo--campionatore: è quello che si misura. La correzione toglie la tenuta e riporta al processo continuo $G(s)$.
+
+
+\newpage
+\section{Parte nota del processo}
+% spazi ridotti per far stare il capitolo in meno pagine
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+\small
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\subsection{L'idea}
+
+Una parte del sistema da identificare è nota: $N(s)$, $D(s)$ noti, $G'(s)$ incognita:
+\begin{equation}
+  G(s)=\frac{N(s)}{D(s)}\,G'(s)
+\end{equation}
+Basta identificare $G'(s)$. Per toglierla dall'identificazione, filtro l'ingresso con $N(s)$ e l'uscita con $D(s)$:
+\begin{gather}
+  U'(s)=N(s)\,U(s),\qquad Y'(s)=D(s)\,Y(s) \\
+  \frac{Y'(s)}{U'(s)}=\frac{D(s)\,Y(s)}{N(s)\,U(s)}=\frac{D(s)}{N(s)}\cdot\frac{N(s)}{D(s)}\,G'(s)
+  \;\freccia\;
+  \frac{Y'(s)}{U'(s)}=G'(s)
+\end{gather}
+Il rapporto fra i segnali filtrati contiene solo la parte incognita.
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm, font=\small]
+  \node (u) {$U(s)$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y(s)$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=7mm of ub] (n) {$N(s)$};
+  \node[block, below=7mm of yb] (d) {$D(s)$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=5mm of n] (u1) {$U'(s)$}; \node[below=5mm of d] (y1) {$Y'(s)$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Il problema: i filtri devono essere realizzabili}
+
+$D(s)$ o $N(s)$, o entrambi, possono non essere fisicamente realizzabili. Un filtro $F(s)=\frac{\text{num}}{\text{den}}$ si realizza (circuito o algoritmo con campioni presenti e passati) se è \emph{propria}: grado del numeratore $\le$ grado del denominatore.
+\begin{gather}
+  D(s)=s
+  \;\freccia\;
+  \deg\text{num}=1>\deg\text{den}=0 \\
+  \freccia\;
+  \text{derivatore ideale: non causale, amplifica il rumore (}|j\omega|\text{ cresce con }\omega\text{)}
+\end{gather}
+
+\subsection{Esempio: il motore con uscita in posizione}
+
+Comandato in tensione ($V_a$ ingresso), si misura la posizione $\theta$.
+
+\paragraph{Parte elettrica.} resistenza $R$, induttanza $L$, forza controelettromotrice $e=k_t\,\Omega$:
+\begin{equation}
+  V_a=R\,i+L\frac{\mathrm di}{\mathrm dt}+k_t\,\Omega
+  \;\freccia[\Lap]\;
+  I(s)=\frac{V_a(s)-k_t\,\Omega(s)}{sL+R}
+\end{equation}
+\paragraph{Parte meccanica.} coppia $\tau=k_t\,i$, inerzia $J$, attrito viscoso $B$:
+\begin{equation}
+  J\frac{\mathrm d\Omega}{\mathrm dt}=\tau-B\,\Omega
+  \;\freccia[\Lap]\;
+  \Omega(s)=\frac{1}{Js+B}\,\tau(s),\qquad \theta(s)=\frac1s\,\Omega(s)
+\end{equation}
+\paragraph{Induttanza trascurata} ($L\simeq0$, dinamica elettrica molto più veloce): $I=(V_a-k_t\Omega)/R$
+\begin{equation}
+  (Js+B)\,\Omega=\frac{k_t}{R}\big(V_a-k_t\Omega\big)
+  \;\freccia\;
+  \Big(Js+B+\frac{k_t^2}{R}\Big)\Omega=\frac{k_t}{R}\,V_a
+\end{equation}
+La bemf pesa come un attrito viscoso in più, $k_t^2/R$.
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=9mm, font=\small]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=8mm of va] (s) {};
+  \node[block,right=of s] (el) {$\dfrac{1}{sL+R}$};
+  \node[block,right=of el] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=8mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (el);
+  \draw[sig] (el) -- node[above]{$I$} (kt); \draw[sig] (kt) -- node[above]{$\tau$} (m);
+  \draw[sig] (m) -- node[above]{$\Omega$} (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=8mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \node[above=0mm of fb, xshift=-9mm] {\footnotesize bemf};
+\end{tikzpicture}}
+\end{center}
+
+\begin{equation}
+  G(s)=\frac{\theta(s)}{V_a(s)}=\frac{k_t/R}{Js+B+k_t^2/R}\cdot\frac1s=\frac{k}{s+p}\cdot\frac1s,
+  \qquad k=\frac{k_t}{RJ},\quad p=\frac{B+k_t^2/R}{J}
+\end{equation}
+Il legame velocità--posizione è sicuramente un integratore (``$1/s$ is known''):
+\begin{equation}
+  G'(s)=\frac{k}{s+p},\qquad N(s)=1,\qquad D(s)=s
+  \;\freccia\;
+  D(s)=s\ \text{non è realizzabile}
+\end{equation}
+
+\subsection{La soluzione: un polinomio di Hurwitz}
+
+Polinomio di Hurwitz: tutte le radici con $\mathrm{Re}<0$ (denominatore -> filtro asintoticamente stabile), per esempio $P(s)=s+\alpha$, $\alpha>0$. Scelgo $P(s)$ arbitrario di Hurwitz con
+\begin{gather}
+  \deg P\ge\max(\deg D,\ \deg N)
+  \;\freccia\;
+  N/P\ \text{e}\ D/P\ \text{proprie, quindi realizzabili} \\
+  U''=\frac{N}{P}\,U,\qquad Y''=\frac{D}{P}\,Y
+  \;\freccia\;
+  \frac{Y''}{U''}=\frac{Y\,D/P}{U\,N/P}=\frac{Y'}{U'}=G'
+\end{gather}
+$P$ si semplifica (``magic''): ottengo la parte incognita.
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm, font=\small]
+  \node (u) {$U$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=7mm of ub] (n) {$\dfrac{N(s)}{P(s)}$};
+  \node[block, below=7mm of yb] (d) {$\dfrac{D(s)}{P(s)}$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=5mm of n] (u1) {$U''$}; \node[below=5mm of d] (y1) {$Y''$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Nel nostro motore}
+
+$N=1$, $D=s$, $P(s)=s+\alpha$ (grado $1=\max(1,0)$):
+\begin{gather}
+  V_a'=\frac{\alpha}{s+\alpha}\,V_a,\qquad \theta'=\frac{s\,\alpha}{s+\alpha}\,\theta \\
+  \frac{\theta'}{V_a'}=\frac{s\alpha/(s+\alpha)}{\alpha/(s+\alpha)}\cdot\frac{\theta}{V_a}=s\cdot\frac{k}{s(s+p)}
+  =\frac{k_t/R}{Js+B+k_t^2/R}=\frac{k}{s+p}
+\end{gather}
+Il fattore $\alpha$ al numeratore serve solo a tenere il guadagno unitario: $\frac{\alpha}{s+\alpha}$ ha guadagno statico 1 e $\frac{s\alpha}{s+\alpha}$ si comporta come $s$ (derivatore) per $\omega\ll\alpha$.
+
+\begin{soluzione}[Parte nota del processo]
+La procedura deve restituire due parametri, $k$ e $p$: una funzione di trasferimento con ``zero zeri e un polo''.
+\begin{equation}
+  \frac{\theta'}{V_a'}=\frac{k}{s+p}=G'(s)
+\end{equation}
+In pratica $\alpha$ si sceglie sopra la banda da identificare: $\theta'$ è quasi la velocità e i segnali filtrati restano leggibili.
+\end{soluzione}
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=8mm, font=\small]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=12mm of va] (s) {};
+  \node[block,right=of s] (r) {$\dfrac1R$};
+  \node[block,right=of r] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=6mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (r); \draw[sig] (r) -- (kt); \draw[sig] (kt) -- (m);
+  \draw[sig] (m) -- (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=8mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \coordinate (vb) at ($(va)!0.5!(s)$); \fill (vb) circle (1.2pt);
+  \node[block,below=14mm of vb] (fa) {$\dfrac{\alpha}{s+\alpha}$};
+  \draw[sig] (vb) -- (fa); \node[below=4mm of fa] (va1) {$V_a'$}; \draw[sig] (fa) -- (va1);
+  \coordinate (tb) at ($(int.east)!0.5!(th)$); \fill (tb) circle (1.2pt);
+  \node[block,below=14mm of tb] (ft) {$\dfrac{s\,\alpha}{s+\alpha}$};
+  \draw[sig] (tb) -- (ft); \node[below=4mm of ft] (th1) {$\theta'$}; \draw[sig] (ft) -- (th1);
+\end{tikzpicture}}
+\end{center}
+
+
+\end{document}
