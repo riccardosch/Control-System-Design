@@ -2427,4 +2427,762 @@ Nella fase misurata compaiono entrambi i contributi, da non confondere: $T/2$ da
 $\Delta$ dal calcolo. È il modo per stimare in laboratorio il ritardo del kit, che non si misura
 direttamente: confronto la fase misurata con quella del modello senza ritardo.
 
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Poli del sistema campionato e scelta di \texorpdfstring{$T$}{T}}
+
+\section{Modi del sistema campionato}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Scopo.} trovare i \emph{modi} dell'equivalente discreto (i segnali elementari di cui sono
+fatte le risposte) e collegarli a quelli del continuo. Catena solita (Unità 3, cap. 4):
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=4mm of u] (H) {$H_0$};
+  \node[block, right=6mm of H] (G) {$G(s)$};
+  \coordinate[right=4mm of G] (c);
+  \node[right=6mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- (G);
+  \draw (G) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  G_d(z)=\frac{Y_d(z)}{U_d(z)}=\big(1-z^{-1}\big)\,\Zt\Big[\frac{G(s)}{s}\Big].
+\end{equation}
+
+\paragraph{Poli distinti.} già visto: il gradino aggiunge $p_0=0$, ogni polo dà un esponenziale e
+il campionamento lo porta in $p_{di}=\e^{p_iT}$:
+\begin{equation}
+  \frac{G(s)}{s}=\sum_{i=0}^{n}\frac{R_i}{s-p_i}
+  \;\freccia[\Lap^{-1},\ t=kT]\;
+  R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,p_{di}^{\,k},\qquad p_{di}=\e^{p_iT}.
+\end{equation}
+
+\paragraph{Poli multipli.} polo $p_i$ con molteplicità $\mu_i$ -> $\mu_i$ fratti semplici; un solo
+polo in $0$ dal gradino (``we keep things simple''). Serve la trasformata di un esponenziale per
+una potenza di $t$:
+\begin{equation}
+  \frac{G(s)}{s}=\frac{R_{01}}{s}+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\frac{R'_{ij}}{(s-p_i)^j},
+  \qquad
+  \Lap\big[t^\beta\e^{at}\big]=\frac{\beta!}{(s-a)^{\beta+1}} .
+\end{equation}
+Ogni termine dà un modo $k_{ij}\,t^{j-1}\e^{p_it}$, con $k_{ij}=R'_{ij}/(j-1)!$ (``it won't be
+the same $R$, because of the factorial''):
+\begin{equation}
+  y_1(t)=R_{01}\,\delta_{-1}(t)+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}k_{ij}\,t^{j-1}\e^{p_it}.
+\end{equation}
+
+\paragraph{Campionamento.} con $t=kT$ ``the magic'': $T^{j-1}$ è una costante e resta una potenza
+di $k$ per la potenza $k$-esima del polo discreto.
+\begin{equation}
+  k_{ij}\,(kT)^{j-1}\e^{p_ikT}
+  \;\freccia\;
+  \big(k_{ij}T^{j-1}\big)\,k^{j-1}\,p_{di}^{\,k},\qquad p_{di}=\e^{p_iT}.
+\end{equation}
+
+\paragraph{Trasformata Z.} il prof chiede di fidarsi (``I ask you to trust me''):
+\begin{equation}
+  Y_{1d}(z)=\frac{R_{01}}{1-z^{-1}}+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\frac{\alpha_{ij}}{\big(1-p_{di}z^{-1}\big)^j}.
+\end{equation}
+Caso $j=2$ in due righe: con $x=p_dz^{-1}$, $\sum_k k\,x^k=x\,\frac{d}{dx}\frac{1}{1-x}$:
+\begin{equation}
+  \sum_k k\,x^k=\frac{x}{(1-x)^2}
+  \;\freccia\;
+  \Zt\big[k\,p_d^{\,k}\big]=\frac{p_dz^{-1}}{\big(1-p_dz^{-1}\big)^2}\quad\text{(polo doppio in $p_d$)}.
+\end{equation}
+
+\begin{soluzione}[Modi discreti]
+I poli di $G_d(z)$ sono in $p_{di}=\e^{p_iT}$ con \emph{la stessa molteplicità} del continuo; come
+con Laplace, una potenza di $t$ (o di $k$) davanti al modo -> polo multiplo:
+\begin{equation}
+  t^{j-1}\e^{p_it}
+  \;\freccia[t=kT]\;
+  k^{j-1}\,p_{di}^{\,k},\qquad p_{di}=\e^{p_iT}.
+\end{equation}
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.33\textwidth}
+\textbf{Tavola.} con molteplicità tre ``you're very lucky'' (molto raro). La colonna $X(z)$
+trasforma i \emph{campioni}, non è l'equivalente con tenuta (Unità 3, cap. 4).
+\end{minipage}\hfill
+\begin{minipage}{0.64\textwidth}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.45}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ccc|c}
+\hline
+$X(s)$ & $x(t)$ & $x(kT)$ & $X(z)$ \\
+\hline
+$\frac{1}{s^2}$ & $t$ & $kT$ & $\frac{Tz^{-1}}{(1-z^{-1})^2}$ \\
+$\frac{1}{(s+a)^2}$ & $t\,\e^{-at}$ & $kT\,\e^{-akT}$ & $\frac{T\e^{-aT}z^{-1}}{(1-\e^{-aT}z^{-1})^2}$ \\
+$\frac{2}{(s+a)^3}$ & $t^2\e^{-at}$ & $(kT)^2\e^{-akT}$ & $\frac{T^2\e^{-aT}(1+\e^{-aT}z^{-1})z^{-1}}{(1-\e^{-aT}z^{-1})^3}$ \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Poli complessi e aliasing}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il coseno.} modo tipico, poli in $\pm j\omega$; fratti semplici e principio d'identità
+-> $A=B=\frac12$:
+\begin{equation}
+  \cos\omega t\;\freccia[\Lap]\;\frac{s}{s^2+\omega^2}=\frac{1/2}{s-j\omega}+\frac{1/2}{s+j\omega}
+  \;\freccia[\Lap^{-1}]\;
+  \cos\omega t=\tfrac12\e^{j\omega t}+\tfrac12\e^{-j\omega t}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.64\textwidth}
+\textbf{Due vettori che ruotano.} un segnale reale è la somma di due segnali complessi.
+$\frac12\e^{j\theta}$ è un vettore lungo $\frac12$
+all'angolo $\theta$, $\frac12\e^{-j\theta}$ lo stesso a $-\theta$: sommati, le parti immaginarie
+si cancellano e resta $\cos\theta$. Con $\theta=\omega t$ il primo ruota in senso antiorario, il
+secondo in senso orario. Istantanee: $\theta=0$ -> $1$; $\frac\pi4$ -> $\frac{1}{\sqrt2}$;
+$\frac\pi2$ -> $0$; poi $-\frac{1}{\sqrt2}$ e $-1$: i campioni del coseno.
+\end{minipage}\hfill
+\begin{minipage}{0.33\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.75, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.6,0) -- (1.15,0) node[right] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.65) -- (0,0.7) node[left] {Im};
+  \draw[densely dotted] (0,0) circle (0.5);
+  \draw[densely dotted] (40:0.5) -- ({cos(40)},0) -- (-40:0.5);
+  \draw[thick,-{Stealth[length=1.6mm]}] (0,0) -- (40:0.5) node[right] {$\frac12\e^{j\theta}$};
+  \draw[thick,-{Stealth[length=1.6mm]}] (0,0) -- (-40:0.5) node[right] {$\frac12\e^{-j\theta}$};
+  \draw[very thick,-{Stealth[length=1.8mm]}] (0,0) -- ({cos(40)},0);
+  \node[below, fill=white, inner sep=1pt] at ({cos(40)},-0.06) {$\cos\theta$};
+  \draw[-{Stealth[length=1.2mm]}] (50:0.6) arc (50:80:0.6);
+  \draw[-{Stealth[length=1.2mm]}] (-50:0.6) arc (-50:-80:0.6);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Campionare un esponenziale complesso.} il campionamento è lineare: campiono i due
+esponenziali separatamente. $\theta=\omega T$ è un angolo fisso: il vettore avanza \emph{a
+scatti} di $\theta$ ($k=0$ sull'asse reale, poi $\theta$, $2\theta$, \dots).
+\begin{equation}
+  \e^{j\omega t}\;\freccia[t=kT]\;\e^{j\omega kT}=p_d^{\,k},\quad p_d=\e^{j\omega T},\ |p_d|=1
+  \;\freccia[\Zt]\;
+  \frac{1}{1-p_dz^{-1}} .
+\end{equation}
+
+\begin{soluzione}[Poli immaginari]
+Un polo sull'asse immaginario, $j\omega$, va sul cerchio unitario all'angolo $\theta=\omega T$; al
+crescere di $\omega$ quello di sopra ruota in senso antiorario, il coniugato in senso orario:
+\begin{equation}
+  j\omega\;\freccia\;\e^{j\omega T}.
+\end{equation}
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.7\textwidth}
+\textbf{Esempio del prof: $\boldsymbol{\Omega_N/4}$.} $G(s)=\frac{s}{s^2+(\Omega_N/4)^2}$, impulso
+-> $y(t)=\cos(\frac{\Omega_N}{4}t)$. Con $\Omega_s=\frac{2\pi}{T}$ e
+$\Omega_N=\frac{\Omega_s}{2}=\frac{\pi}{T}$: $\frac{\Omega_N}{4}=\frac{\Omega_s}{8}$ -> 8 campioni per
+periodo.
+\begin{equation}
+  \e^{\pm j\frac{\Omega_N}{4}kT}=\e^{\pm j\frac\pi4k}
+  \;\freccia\;
+  p_d=\e^{\pm j\pi/4}.
+\end{equation}
+Poli sul cerchio a $\pm45^\circ$; i campioni $\frac12p_d^{\,k}+\frac12(p_d^*)^k$ valgono $1$,
+$\frac{1}{\sqrt2}$, $0$, $-\frac{1}{\sqrt2}$, $-1$, \dots\ (``it's clearly the sampling of the
+cosine''). ``It's important that you visualize this'': servirà nell'identificazione.
+\end{minipage}\hfill
+\begin{minipage}{0.27\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.0, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-1.25,0) -- (1.35,0) node[above] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.2) -- (0,1.3) node[left] {Im};
+  \draw (0,0) circle (1);
+  \foreach \k in {0,...,7} \fill (\k*45:1) circle (1.1pt);
+  \node[below right=-1pt] at (0:1) {$0$};
+  \node at (45:1.2) {$1$};
+  \node[right] at (90:1.08) {$2$};
+  \node at (135:1.2) {$3$};
+  \foreach \a in {45,-45} \node at (\a:1) {\large$\times$};
+  \draw[-{Stealth[length=1.3mm]}] (0,0) -- (45:0.97);
+  \draw[-{Stealth[length=1.3mm]}] (0.3,0) arc (0:45:0.3);
+  \node at (22:0.45) {$\frac\pi4$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Aliasing.} due coppie di poli intorno a Nyquist, alla stessa distanza $\Omega_N/4$:
+$\pm j\frac34\Omega_N$ e $\pm j\frac54\Omega_N$ (parallelo di due oscillatori, uscita
+$\cos\frac34\Omega_Nt+\cos\frac54\Omega_Nt$).
+\begin{equation}
+  \theta_1=\tfrac34\Omega_NT=\tfrac34\pi
+  \;\freccia\;
+  \theta_2=\tfrac54\pi\equiv-\tfrac34\pi\ \ (\text{a meno di }2\pi).
+\end{equation}
+Il polo $+j\frac54\Omega_N$ finisce dove va il \emph{coniugato} di $+j\frac34\Omega_N$, e viceversa:
+stessi punti, stessi campioni.
+
+\medskip
+\noindent
+\begin{minipage}{0.45\textwidth}
+\begin{definizione}[Aliasing]
+Due modi distinti nel tempo continuo producono la stessa sequenza di campioni: il modo veloce
+``finge'' di essere quello lento.
+\end{definizione}
+\end{minipage}\hfill
+\begin{minipage}{0.52\textwidth}
+\centering
+\begin{tikzpicture}[x=0.68cm, y=0.62cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (8.6,0) node[below] {$t/T$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.3) -- (0,1.5);
+  \draw[domain=0:8, samples=160] plot (\x,{cos(135*\x)});
+  \draw[dashed, domain=0:8, samples=260] plot (\x,{cos(225*\x)});
+  \foreach \k in {0,...,8} \fill (\k,{cos(135*\k)}) circle (1.7pt);
+  \draw (0.3,-1.95) -- ++(0.6,0) node[right] {$\cos\frac34\Omega_Nt$};
+  \draw[dashed] (4.6,-1.95) -- ++(0.6,0) node[right] {$\cos\frac54\Omega_Nt$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Molteplicità fittizia.} campionando il parallelo trovo poli doppi:
+\begin{equation}
+  G_d(z)=\frac{(\ast)}{\big(z-p_{d1}\big)^2\big(z-p_{d1}^*\big)^2},\qquad p_{d1}=\e^{j3\pi/4}.
+\end{equation}
+Aumento \emph{fittizio} della molteplicità: si possono perdere raggiungibilità e osservabilità
+(il rango delle matrici diminuisce, ``you lose some property''); es. oscillatore $\pm j\omega$ con
+$T=\pi/\omega$ -> $\Phi=-I$, rango $1$.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{\texorpdfstring{Mappa completa $s\to z$}{Mappa completa s -> z}}
+
+\paragraph{Poli complessi in generale.} $p=\sigma\pm j\omega$: la parte reale decide la distanza
+dall'origine, quella immaginaria l'angolo.
+\begin{equation}
+  \e^{\sigma t}\e^{\pm j\omega t}
+  \;\freccia[t=kT]\;
+  \big(\e^{\sigma T}\big)^k\big(\e^{\pm j\omega T}\big)^k=\rho^k\e^{\pm j\theta k},
+  \qquad \rho=\e^{\sigma T},\ \ \theta=\omega T.
+\end{equation}
+$p_d=\rho\,\e^{\pm j\theta}$; $\sigma<0$ -> $\rho<1$: dentro il cerchio. Per l'aliasing interessa
+solo la striscia $|\omega|\le\Omega_N$: sopra si ripiega dentro.
+
+\paragraph{Poli alla frequenza di Nyquist.} $\Omega_NT=\pi$ -> i due esponenziali campionati sono la
+\emph{stessa} sequenza: ogni coppia va in un unico punto, sul semiasse reale negativo.
+\begin{equation}
+  \e^{\pm j\Omega_NkT}=\e^{\pm j\pi k}
+  \;\freccia\;
+  \e^{\sigma kT}\e^{\pm j\pi k}=(-\rho)^k,\qquad p_d=-\e^{\sigma T}.
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\sigma=0$: $p_d=-1$, sul cerchio. $\cos\Omega_Nt$ -> $1,-1,1,\dots$ (2 campioni per periodo,
+        $2\pi/\Omega_N=2T$); $\sin\Omega_Nt$ -> tutti nulli: a Nyquist l'informazione è incompleta.
+  \item $\sigma<0$: $p_d=-\rho\in(-1,0)$, segno alterno e smorzato; $\sigma$ più negativo -> polo più
+        vicino all'origine, smorzamento più rapido.
+  \item $\sigma>0$: $p_d=-\rho<-1$, fuori dal cerchio: segno alterno e crescente.
+\end{itemize}
+Polo discreto negativo ($p_d=-0{,}5$ -> $1,-0{,}5,0{,}25,\dots$): l'oscillazione più veloce
+possibile, due campioni per periodo.
+
+\paragraph{Poli reali.} $\omega=0$: $\e^{pT}$ reale; ``the larger the negative part, the smaller the
+pole''.
+\begin{equation}
+  p<0\;\freccia\;0<\e^{pT}<1,\qquad p=0\;\freccia\;1,\qquad p>0\;\freccia\;\e^{pT}>1.
+\end{equation}
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, scale=0.95]
+  % piano s
+  \fill[pattern=north east lines] (-1.9,-1) rectangle (0,1);
+  \draw[densely dashed] (-1.9,1) -- (1.5,1) node[right] {$j\Omega_N$};
+  \draw[densely dashed] (-1.9,-1) -- (1.5,-1) node[right] {$-j\Omega_N$};
+  \draw[-{Stealth[length=1.6mm]}] (-2.1,0) -- (1.8,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.4) -- (0,1.5) node[left] {Im};
+  \draw[line width=1.6pt] (-1.9,0) -- (0,0);
+  \draw[line width=1.6pt, densely dotted] (0,0) -- (1.5,0);
+  \draw[line width=1.6pt] (-1.9,1) -- (0,1);
+  \draw[line width=1.6pt, densely dotted] (0,1) -- (1.5,1);
+  \node[fill=white, inner sep=1pt] at (-0.95,0.25) {a};
+  \node[fill=white, inner sep=1pt] at (0.75,0.25) {b};
+  \node[fill=white, inner sep=1pt] at (-0.95,1.25) {c};
+  \node[fill=white, inner sep=1pt] at (0.75,1.25) {d};
+  \node at (-0.2,-1.75) {piano $s$ (striscia $|\omega|\le\Omega_N$)};
+  % freccia
+  \draw[sig] (2.4,0) -- node[above] {$z=\e^{sT}$} (3.6,0);
+  % piano z
+  \begin{scope}[xshift=6.2cm]
+    \fill[pattern=north east lines] (0,0) circle (1);
+    \draw (0,0) circle (1);
+    \draw[-{Stealth[length=1.6mm]}] (-2.2,0) -- (2.2,0) node[below] {Re};
+    \draw[-{Stealth[length=1.6mm]}] (0,-1.4) -- (0,1.5) node[left] {Im};
+    \draw[line width=1.6pt] (0,0) -- (1,0);
+    \draw[line width=1.6pt, densely dotted] (1,0) -- (1.9,0);
+    \draw[line width=1.6pt] (-1,0) -- (0,0);
+    \draw[line width=1.6pt, densely dotted] (-1.9,0) -- (-1,0);
+    \node[fill=white, inner sep=1pt] at (0.5,0.25) {a};
+    \node[fill=white, inner sep=1pt] at (1.45,0.25) {b};
+    \node[fill=white, inner sep=1pt] at (-0.5,0.25) {c};
+    \node[fill=white, inner sep=1pt] at (-1.45,0.25) {d};
+    \node[fill=white, inner sep=1pt] at (1.12,-0.2) {$1$};
+    \node[fill=white, inner sep=1pt] at (-1.17,-0.2) {$-1$};
+    \node at (0,-1.75) {piano $z$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+a: semiasse reale negativo -> $(0,1)$; b: positivo -> $(1,+\infty)$; c: semirette
+$\sigma\pm j\Omega_N$ con $\sigma<0$ -> $(-1,0)$; d: con $\sigma>0$ -> $(-\infty,-1)$. Asse
+immaginario -> cerchio unitario (da $0$ a $j\Omega_N$ il semicerchio superiore, l'altro metà sotto).
+
+\begin{soluzione}[Mappa $s\to z$]
+Nella striscia $|\omega|\le\Omega_N$: semipiano sinistro -> dentro il cerchio unitario, semipiano
+destro -> fuori, asse immaginario -> sul cerchio. ``This is the map. Nothing else.'' Quello che sta
+fuori dalla striscia si ripiega dentro (aliasing).
+\end{soluzione}
+
+\paragraph{Come leggere un polo discreto.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{distanza dall'origine} -> velocità di convergenza: ``the closer to the border, the
+        slower the decay; the closer to the origin, the faster the decay'';
+  \item \textbf{angolo} -> frequenza di oscillazione: più è vicino a $-1$, più è alta, fino a
+        $\Omega_N$.
+\end{itemize}
+Polo reale $0<p_d<1$: è il campionamento di $\e^{-t/\tau}$ con $p_d=\e^{-T/\tau}$ -> campioni
+per scendere al $37\%$: $\tau/T=-1/\ln p_d$ ($p_d=0{,}5$ -> $1{,}4$; $p_d=0{,}99$ -> $100$). Polo
+vicino a $1$ = modo lento \emph{rispetto a $T$}.
+
+\newpage
+\section{\texorpdfstring{$T$ troppo piccolo}{T troppo piccolo}}
+
+\paragraph{Il problema.} il prof si limita a \emph{elencare} i problemi: esistono strumenti che li
+risolvono, ma bisogna sapere che ci sono, ``otherwise you go straight''.
+
+\paragraph{Poli ammassati vicino a 1.} polo in $-10$, $p_d=\e^{-10T}$: con $T=10^{-3}$~s
+$0{,}99005$; $10^{-5}$~s $0{,}99990$; $10^{-6}$~s $0{,}999990$. Per $pT$ piccolo (Taylor):
+\begin{equation}
+  \e^{pT}=1+pT+\frac{(pT)^2}{2}+\dots
+  \;\freccia\;
+  p_d\approx1+pT\ \xrightarrow{\;T\to0\;}\ 1 .
+\end{equation}
+
+\paragraph{Due poli.} $-10$ e $-20$ (differenza del $100\%$); a $T=10^{-6}$~s:
+\begin{equation}
+  p_{d1}-p_{d2}=0{,}999990-0{,}999980=10^{-5}
+  \;\freccia\;
+  p_{d1}-p_{d2}\approx(p_1-p_2)\,T,
+\end{equation}
+cioè lo $0{,}001\%$: la differenza si schiaccia di un fattore $T$.
+
+\begin{soluzione}[Bit e frequenza di campionamento]
+Per distinguere i poli discreti serve una rappresentazione interna con molti bit, e il numero di bit
+\emph{cresce con la frequenza di campionamento}: $T\downarrow$ -> $\#\text{bit}\uparrow$.
+\end{soluzione}
+Es.: con 16 bit frazionari (passo $2^{-16}\approx1{,}5\cdot10^{-5}$) $p_{d1}$ e $p_{d2}$ vengono
+arrotondati allo stesso valore -> un polo doppio (in $-15{,}26$): il filtro passa-basso progettato
+(angoli a $10$ e $20$) diventa un solo angolo e subito $-40$~dB/decade. ``It's not precisely what I
+wanted to replicate.''
+
+\paragraph{La forma espansa è peggio.} nell'equazione alle differenze (Unità 1, cap. 6) il
+denominatore moltiplicato:
+\begin{equation}
+  (z-p_{d1})(z-p_{d2})
+  \;\freccia\;
+  z^2-\underbrace{(p_{d1}+p_{d2})}_{\#\text{bit}}\,z+\underbrace{p_{d1}\,p_{d2}}_{2\,\#\text{bit}} .
+\end{equation}
+Il prodotto richiede il doppio dei bit; la separazione dei poli è nascosta nel discriminante
+$(p_{d1}-p_{d2})^2=10^{-10}$ (``this makes it even worse''): con pochi bit i poli si fondono,
+diventano complessi o uno va in $z=1$ (integratore!).
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Realizzazione in cascata.} spezzo in blocchi del primo ordine: ogni polo rappresentato da
+solo. ``Never do the long way'', anche se la cascata è meno efficiente nel calcolo.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=7mm, minimum width=8mm}]
+  \node (u) {$u(k)$};
+  \node[block, right=4mm of u] (b1) {$\dfrac{b_0z+b_1}{z-p_{d1}}$};
+  \node[block, right=8mm of b1] (b2) {$\dfrac{1}{z-p_{d2}}$};
+  \node[right=4mm of b2] (y) {$y(k)$};
+  \draw[sig] (u) -- (b1); \draw[sig] (b1) -- node[above] {$w(k)$} (b2); \draw[sig] (b2) -- (y);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  w(k)=p_{d1}\,w(k-1)+b_0\,u(k)+b_1\,u(k-1)
+  \;\freccia\;
+  y(k)=p_{d2}\,y(k-1)+w(k-1).
+\end{equation}
+In memoria ci sono $p_{d1}$ e $p_{d2}$, non somma e prodotto.
+
+\paragraph{Variabili di stato.} stesso problema: $\e^{AT}\to I$ per $T\to0$, tutti gli
+autovalori di $\Phi$ vanno a $1$.
+
+\paragraph{Operatore delta.} (Graham Goodwin) quando si è costretti a campionare molto veloce
+(modi lenti e veloci nello stesso sistema): non calcolo lo stato futuro ma il suo
+\emph{incremento}.
+\begin{equation}
+  x_d(k+1)-x_d(k)=(\Phi-I)\,x_d(k)+\Gamma\,u_d(k)
+  \;\freccia\;
+  x_d(k+1)-x_d(k)=T\,\tilde A\,x_d(k)+T\,\tilde B\,u_d(k),
+\end{equation}
+\begin{equation}
+  \tilde A=\frac{\e^{AT}-I}{T},\quad \tilde B=\frac{\Gamma}{T}
+  \;\freccia\;
+  \tilde\lambda=\frac{\e^{\lambda T}-1}{T}=\lambda+\frac{\lambda^2T}{2}+\dots\ \xrightarrow{\;T\to0\;}\ \lambda .
+\end{equation}
+Ciò che è separato in continuo resta separato in discreto ($\tilde\lambda_1\approx-10$,
+$\tilde\lambda_2\approx-20$). Approccio complesso, usato raramente.
+
+\medskip
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{Pseudo-derivata.} è la derivata all'indietro del segnale quantizzato $y_q$, a gradini
+di passo $q$:
+{\small
+\begin{equation}
+  y_{der}(k)=\frac{y_q(k)-y_q(k-1)}{T}
+  \;\freccia[\Zt]\;
+  \frac{Y_{der}(z)}{Y_q(z)}=\frac{1-z^{-1}}{T}.
+\end{equation}}%
+$y_q$ cambia solo a multipli di $q$ -> impulsi isolati alti multipli di $q/T$, separati da zeri:
+``it's nothing like the time derivative''. Es.: $y_q=0,0,q,q,q,3q,4q,4q,3q$ -> grafico.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.62cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.5) -- (0,2.8) node[above] {$y_{der}$};
+  \foreach \k/\v in {0/0,1/0,2/1,3/0,4/0,5/2,6/1,7/0,8/-1}
+    {\draw[thick] (\k,0) -- (\k,\v); \fill (\k,\v) circle (1.6pt);}
+  \draw (0.12,1) -- (-0.12,1) node[left] {$\frac qT$};
+  \draw (0.12,2) -- (-0.12,2) node[left] {$\frac{2q}{T}$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent L'altezza degli impulsi \emph{cresce quando $T$ diminuisce}: encoder con $q=10^{-3}$~rad,
+$T=1$~ms -> un salto dà $1$~rad/s per un campione; con $T=0{,}1$~ms dà $10$~rad/s, ma la velocità
+vera è la stessa. Rimedio: passa-basso dopo la derivata, es.\ $\frac{1-a}{1-a\,z^{-1}}$ ($0<a<1$) o
+media mobile $\frac1N\sum_{i=0}^{N-1}z^{-i}$ (prezzo: un ritardo). In laboratorio: velocità del
+motore dalla posizione dell'encoder, da filtrare (altrimenti vibrazioni).
+
+\begin{soluzione}[Evitare una frequenza di campionamento eccessiva]
+Non serve, e richiede più bit sia nei calcoli sia nei coefficienti; in più rende più alti gli impulsi
+della pseudo-derivata.
+\end{soluzione}
+\noindent Ogni bit in più costa (es.\ il micro-specchio LiDAR su FPGA del gruppo del prof: parole dimensionate
+al minimo). Scegliere i bit dato $T$ è difficile: MATLAB ha il Fixed Point Blockset (oggi
+Fixed-Point Designer), che simula l'effetto della quantizzazione di parametri e calcoli.
+
+\newpage
+\section{\texorpdfstring{$T$ troppo grande}{T troppo grande}}
+
+\paragraph{Compromesso.} i due problemi visti (bit e pseudo-derivata) vengono da un $T$ troppo
+piccolo, ma aumentarlo non è una buona idea nemmeno: la scelta è un compromesso.
+
+\paragraph{Esempio: proporzionale $K_p=1$.} in ingresso una sinusoide (risposta all'impulso di
+$\Omega/(s^2+\Omega^2)$):
+\begin{equation}
+  e(t)=\sin(\Omega t),\quad \Omega=\frac{\Omega_N}{2}=\frac{\Omega_s}{4}
+  \;\freccia\;
+  \Omega T=\frac\pi2,\quad p_d=\e^{\pm j\pi/2}=\pm j .
+\end{equation}
+Il vettore ruota di un quarto di giro a campione: campioni $0,1,0,-1,0,\dots$ (4 per periodo); la
+tenuta li trasforma in una \emph{scala} periodica, con lo stesso periodo della sinusoide.
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Serie di Fourier.} un segnale periodico è valore medio + \emph{fondamentale} (alla stessa
+frequenza) + \emph{armoniche} (multipli interi). Per la scala:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item fondamentale $0{,}90\,\sin\big(\Omega(t-T/2)\big)$: ampiezza $0{,}90\neq1$ (è
+        $\sin\frac\pi4/\frac\pi4$) e ritardo $T/2$;
+  \item armoniche dispari: $3\Omega$ ($0{,}30$), $5\Omega$ ($0{,}18$), $7\Omega$ ($0{,}13$);
+        $3\Omega=\Omega_s-\Omega$, $5\Omega=\Omega_s+\Omega$: stanno intorno a $\Omega_s$.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.75cm, y=0.95cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (8.6,0) node[below] {$t/T$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.3) -- (0,1.45);
+  \draw[densely dotted, domain=0:8, samples=120] plot (\x,{sin(90*\x)});
+  \draw[dashed, domain=0:8, samples=120] plot (\x,{0.9*sin(90*(\x-0.5))});
+  \draw[thick] (0,0) -- (1,0) -- (1,1) -- (2,1) -- (2,0) -- (3,0) -- (3,-1) -- (4,-1) -- (4,0)
+    -- (5,0) -- (5,1) -- (6,1) -- (6,0) -- (7,0) -- (7,-1) -- (8,-1);
+  \foreach \k/\v in {0/0,1/1,2/0,3/-1,4/0,5/1,6/0,7/-1,8/0} \fill (\k,\v) circle (1.5pt);
+  \draw[densely dotted] (0.2,-1.8) -- ++(0.5,0) node[right] {$\sin\Omega t$};
+  \draw[thick] (2.9,-1.8) -- ++(0.5,0) node[right] {$u_H$};
+  \draw[dashed] (4.9,-1.8) -- ++(0.5,0) node[right] {fondam.};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Campionatore e tenuta non ricostruiscono il segnale]
+L'uscita della tenuta è sempre una scala: fondamentale con ampiezza diversa da $1$ e in ritardo di
+$T/2$, più armoniche intorno ai multipli di $\Omega_s$. Il processo le filtra oppure no, a seconda
+della sua risposta in frequenza.
+\end{soluzione}
+\noindent Con $T$ grande rispetto al periodo del segnale le armoniche si avvicinano alla banda del processo e
+la fondamentale si allontana dal segnale voluto. Quali armoniche, quanto grandi e quanta energia
+resta nella fondamentale: risposta in frequenza della tenuta (cap. 6).
+
+\newpage
+\section{Risposta in frequenza della ZOH}
+
+\paragraph{La tenuta come macchina.} $u_H(t)=u_d(k)$ per $t\in[kT,(k+1)T)$: ingresso una sequenza,
+uscita un segnale continuo -> né continuo né discreto, niente funzione di trasferimento in senso
+usuale.
+
+\paragraph{Campionatore impulsivo.} per ogni campione genera un impulso di Dirac con intensità pari
+al campione: il treno $\sum_ku_d(k)\,\delta(t-kT)$ è un segnale continuo -> vale Laplace.
+
+\paragraph{$\boldsymbol{H_0(s)}$.} all'impulso discreto la tenuta risponde con un rettangolo alto $1$
+e largo $T$; cerco $H_0(s)$ che con $\delta(t)$ ($\Lap=1$) dia lo stesso rettangolo, differenza di
+due gradini (proprietà del ritardo):
+\begin{equation}
+  \text{rettangolo}=\delta_{-1}(t)-\delta_{-1}(t-T)
+  \;\freccia[\Lap]\;
+  H_0(s)=\frac1s-\frac{\e^{-sT}}{s}=\frac{1-\e^{-sT}}{s}.
+\end{equation}
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \coordinate[right=6mm of u] (c);
+  \draw (u) -- (c); \draw[thick] (c) -- ++(0.35,0.22);
+  \draw[-{Stealth[length=1.3mm]}] ($(c)+(0.05,-0.12)$) -- ++(0.35,0.38);
+  \node[block, right=38mm of c] (H) {$H_0(s)=\dfrac{1-\e^{-sT}}{s}$};
+  \draw[sig] ($(c)+(0.42,0)$) -- node[above] {$\sum_ku_d(k)\,\delta(t-kT)$} (H);
+  \node[right=8mm of H] (y) {$u_H(t)$};
+  \draw[sig] (H) -- (y);
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(c)+(-0.1,-0.45)$) -- ($(H.south east)+(0.1,-0.15)$) node[midway, below=4pt] {$\equiv$ tenuta di ordine zero};
+\end{tikzpicture}
+\end{center}
+
+\begin{soluzione}[La tenuta come funzione di trasferimento]
+Tenuta = campionatore impulsivo + $H_0(s)$:
+\begin{equation}
+  H_0(s)=\frac{1-\e^{-sT}}{s}.
+\end{equation}
+Ogni impulso $u_d(k)\,\delta(t-kT)$ genera un rettangolo alto $u_d(k)$ fra $kT$ e $(k+1)T$; la
+somma dei rettangoli è la scala.
+\end{soluzione}
+
+\paragraph{Spettro del segnale campionato.} la trasformata di Fourier dice quanto di ogni
+frequenza c'è in un segnale; $\cos\omega_0t$ -> due righe in $\pm\omega_0$. Dopo il campionatore
+impulsivo lo spettro si \emph{replica} ogni $\Omega_s$, scalato di $1/T$ (le frequenze $\omega$ e
+$\omega+n\Omega_s$ danno gli stessi campioni):
+\begin{equation}
+  X^*(j\omega)=\frac1T\sum_{n=-\infty}^{+\infty}X\big(j(\omega-n\Omega_s)\big)
+  \;\freccia\;
+  \text{righe in }\pm\omega_0+n\Omega_s .
+\end{equation}
+Componente $\omega_2>\Omega_N$: la replica in $\Omega_s-\omega_2<\Omega_N$ cade nella banda che il
+sistema discreto ``vede'' -> \emph{alias}, ``something that pretends to be a signal below the
+Nyquist frequency''. Caso peggiore: sinusoide campionata alla sua frequenza -> campioni tutti
+uguali, alias in continua ($\cos(\Omega_skT)=\cos2\pi k=1$). Shannon: senza componenti sopra
+$\Omega_N$ le repliche non si sovrappongono.
+
+\paragraph{Calcolo di $\boldsymbol{H_0(j\omega)}$.} $s=j\omega$; raccolgo $\e^{-j\omega T/2}$ per
+rendere simmetrico il numeratore, poi Eulero ($\e^{jx}-\e^{-jx}=2j\sin x$):
+\begin{align}
+  H_0(j\omega)=\frac{1-\e^{-j\omega T}}{j\omega}
+    &\;\freccia\; H_0(j\omega)=\frac{\e^{-j\omega T/2}\big(\e^{j\omega T/2}-\e^{-j\omega T/2}\big)}{j\omega} \\
+  H_0(j\omega)=\frac{2j\sin(\omega T/2)}{j\omega}\,\e^{-j\omega T/2}
+    &\;\freccia\; H_0(j\omega)=T\,\frac{\sin(\omega T/2)}{\omega T/2}\,\e^{-j\omega T/2}.
+\end{align}
+
+\begin{soluzione}[Risposta in frequenza della tenuta]
+\begin{equation}
+  H_0(j\omega)=T\,\mathrm{sinc}\Big(\frac{\omega T}{2}\Big)\,\e^{-j\omega T/2},
+  \qquad \mathrm{sinc}(x)=\frac{\sin x}{x},\ \ \mathrm{sinc}(0)=1.
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item modulo: $T$ volte una sinc; vale $T$ in $0$ e si annulla in $\pm\Omega_s,\pm2\Omega_s,\dots$
+        ($\omega T/2=\pi$ per $\omega=\Omega_s$). Il fattore $T$ compensa l'$1/T$ delle righe;
+  \item fase: $-\omega T/2$, cioè un \emph{ritardo puro di $T/2$}; a Nyquist vale $-\pi/2$.
+\end{itemize}
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.47\textwidth}
+\textbf{Che cosa esce dalla tenuta.} ogni riga del segnale campionato è moltiplicata per $|H_0|$ alla
+sua frequenza (grafico: segnale a $0{,}15\,\Omega_s$).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{bassa frequenza}: righe vicino a $0$ ($|H_0|/T\approx1$), repliche vicino agli
+        zeri della sinc -> uscita sinusoidale ``with high purity'';
+  \item \emph{vicino a Nyquist}: fondamentale attenuata, repliche in $\Omega_s-\omega$ ancora
+        alte -> purezza bassa, rischio di alias.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[x=1.55cm, y=1.7cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-2.4,0) -- (2.5,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.3) node[above] {$|H_0|/T$};
+  \draw[dashed, domain=0.005:2.3, samples=120] plot (\x,{abs(sin(180*\x))/(pi*\x)});
+  \draw[dashed, domain=-2.3:-0.005, samples=120] plot (\x,{abs(sin(180*\x))/(pi*abs(\x))});
+  \draw[densely dotted] (0.5,1.15) -- (0.5,-0.04) node[below] {$\Omega_N$};
+  \draw[densely dotted] (-0.5,1.15) -- (-0.5,-0.04) node[below] {$-\Omega_N$};
+  \foreach \n in {-2,...,2} \foreach \s in {-1,1} {
+    \pgfmathsetmacro{\w}{\n+\s*0.15}
+    \pgfmathsetmacro{\h}{abs(sin(180*\w))/(pi*abs(\w))}
+    \draw[thick] (\w,0) -- (\w,\h); \fill (\w,\h) circle (1.2pt);}
+  \foreach \x/\l in {1/\Omega_s, 2/2\Omega_s, -1/-\Omega_s, -2/-2\Omega_s}
+    \draw (\x,0.04) -- (\x,-0.04) node[below] {$\l$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent Numeri (righe fino a $2\Omega_s$): segnale a $0{,}1\,\Omega_s$ -> fondamentale $0{,}984$,
+prima replica $0{,}109$, potenza nella fondamentale $96{,}8\%$; a $0{,}4\,\Omega_s$ -> $0{,}757$,
+$0{,}505$, $57{,}3\%$.
+
+\paragraph{Nel tempo.} le repliche le filtra il processo (passa-basso); resta la prima armonica
+della scala, cioè la sinusoide attenuata e ritardata di mezzo campione:
+\begin{equation}
+  u_d(k)=\sin(\omega kT)
+  \;\freccia[H_0]\;
+  u_{H1}(t)=\mathrm{sinc}\Big(\frac{\omega T}{2}\Big)\,\sin\Big(\omega t-\omega\frac T2\Big).
+\end{equation}
+Campionando fitto ($16$ campioni per periodo) l'ampiezza è quasi $1$ ($0{,}994$), il ritardo $T/2$
+resta. Serve nell'identificazione (Unità 7, cap. 9: correzione della tenuta) e nella stima del
+ritardo (Unità 4, cap. 6).
+
+\begin{definizione}[Regole pratiche]
+$\omega\ll\Omega_N$ come regola empirica (rule of thumb), e \emph{tutti i segnali devono essere
+limitati superiormente in frequenza}: altrimenti una componente sopra Nyquist si presenta, dopo il
+campionatore, a una frequenza più bassa di quella vera.
+\end{definizione}
+
+\newpage
+\section{\texorpdfstring{Regole per scegliere $T$}{Regole per scegliere T}}
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Filtro anti-aliasing.} il riferimento digitale è già limitato in banda, ma la misura è
+$y_m=y+\eta$ e il rumore ``finds its golden spot at high frequency'': sopra $\Omega_N$ diventa alias.
+Prima di campionare: passa-basso $F(s)$.
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (y) {$y(t)$};
+  \node[sum, right=4mm of y] (s) {};
+  \node[above=3mm of s] (eta) {$\eta(t)$};
+  \node[block, right=7mm of s] (F) {$F(s)$};
+  \coordinate[right=4mm of F] (c);
+  \node[right=6mm of c] (yd) {$y_d(k)$};
+  \draw[sig] (y) -- (s); \draw[sig] (eta) -- (s);
+  \draw[sig] (s) -- node[above] {$y_m$} (F);
+  \draw (F) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (yd);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent Il filtro ideale (tutto fino a $\Omega_N$, niente sopra) non esiste: quello reale taglia a
+$\omega_f\ll\Omega_N$ per attenuare abbastanza a $\Omega_N$. Prezzo: la \emph{fase}. Per
+$\frac{1}{s\tau+1}$ comincia a scendere una decade prima dell'angolo:
+\begin{equation}
+  \angle\frac{1}{j\omega\tau+1}=-\arctan(\omega\tau)
+  \;\freccia\;
+  -5{,}7^\circ\ \Big(\omega=\frac{1}{10\tau}\Big),\quad -45^\circ\ \Big(\frac1\tau\Big),\quad
+  -84{,}3^\circ\ \Big(\frac{10}{\tau}\Big).
+\end{equation}
+Riduce il margine di fase -> o il filtro sta lontano dalla banda dell'anello, o lo includo nel
+progetto ($P^*(s)=P(s)F(s)$). Di solito Butterworth del secondo ordine,
+$F(s)=\frac{\omega_n^2}{s^2+2\delta\omega_ns+\omega_n^2}$ con $\delta=\frac{1}{\sqrt2}$ (il più piatto
+in banda, poi $-40$~dB/decade).
+
+\paragraph{Regola del fattore 100.} segnali da seguire fino a $\omega_{max}$ (banda
+$\mathrm{BW}=\omega_{max}/2\pi$ in Hz); filtro trascurabile se una decade sopra, e una decade sotto
+$\Omega_s$:
+\begin{equation}
+  \omega_f\ge10\,\omega_{max},\quad \Omega_s\ge10\,\omega_f
+  \;\freccia\;
+  \Omega_s\ge100\,\omega_{max}=100\,(2\pi\,\mathrm{BW}).
+\end{equation}
+``For you guys, 100 times: it's a huge number'' ($\mathrm{BW}=100$~Hz -> $F_s\ge10$~kHz). Includendo
+il filtro nel progetto si scende a ``10, 20, 30''.
+
+\medskip
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Disturbi.} massa unitaria ($1/s^2$, Newton $M\ddot x=F$) tenuta in zero da $G_d(z)$; al
+comando si somma un disturbo $d$. Gradino di $d$ subito dopo il campione in $T$ (in
+$T+\varepsilon$): fino a $2T$ il controllore non lo vede, \emph{fra due campioni l'anello è aperto}:
+\begin{equation}
+  y(t)=\frac{(t-T-\varepsilon)^2}{2}
+  \;\freccia\;
+  y(2T)=\frac{(T-\varepsilon)^2}{2}.
+\end{equation}
+``It's like the merry-go-round'': per non perdere di vista chi ti interessa devi guardare più spesso.
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[x=1.6cm, y=1.1cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (2.4,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,1.45) node[left] {$y$};
+  \foreach \x/\l in {1/T, 2/2T} \draw (\x,0.05) -- (\x,-0.05) node[below] {$\l$};
+  \draw[thick] (0,0) -- (1.15,0);
+  \draw[thick, domain=1.15:2, samples=40] plot (\x,{1.5*(\x-1.15)^2});
+  \foreach \p in {(0,0),(1,0),(2,1.084)} \fill \p circle (1.6pt);
+  \draw[-{Stealth[length=1.3mm]}] (1.15,0.75) node[above] {$d$} -- (1.15,0.08);
+  \draw[decorate, decoration={brace, amplitude=3pt}] (2.08,1.084) -- node[right=3pt] {$\Delta y$} (2.08,0);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent $T$ più piccolo -> deviazione $\Delta y$ più piccola. Caso peggiore: disturbo costante
+(in un sistema inerziale spinge sempre nello stesso verso) e $\varepsilon\to0$; disturbo gaussiano di
+deviazione standard $\sigma$ -> progetto con $3\sigma$ ($99{,}73\%$), $5\sigma$ o $9\sigma$:
+\begin{equation}
+  3\sigma\,\frac{T^2}{2}=\Delta_{MAX}
+  \;\freccia\;
+  T\le\sqrt{\frac{2\,\Delta_{MAX}}{3\sigma}}\quad\Big(\text{massa }M\text{: }\sqrt{\tfrac{2M\Delta_{MAX}}{3\sigma}}\Big).
+\end{equation}
+Es.: $1$~kg, $\sigma=0{,}1$~N, $\Delta_{MAX}=1~\mu$m -> $T\le2{,}58$~ms. Stanza a temperatura
+controllata: dinamica lentissima, ma se la temperatura va tenuta con precisione si campiona spesso
+per i disturbi (qualcuno apre la porta), non per la dinamica.
+
+\paragraph{Lettura del transitorio.} tempo di salita $T_R$ (dal $10\%$ al $90\%$ del valore
+finale): voglio almeno 4--10 campioni. Con $B\,T_R\approx0{,}4$ ($B=\omega_B/2\pi$ banda in Hz,
+$\omega_c\approx\omega_B$):
+\begin{equation}
+  T_R=(4\div10)\,T,\quad B=\frac{0{,}4}{T_R}
+  \;\freccia\;
+  \omega_B=\Omega_s\,\frac{0{,}4}{4\div10}\in\Big[\frac{\Omega_s}{25},\frac{\Omega_s}{10}\Big]
+  \;\freccia\;
+  \omega_B<\frac{\Omega_s}{10}.
+\end{equation}
+Molto più rilassato del fattore 100 ($\mathrm{BW}=100$~Hz -> $F_s\ge1$--$2{,}5$~kHz).
+
+\begin{soluzione}[Come scegliere $T$]
+È un compromesso fra cinque vincoli:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item \textbf{dinamica dei segnali}: tempo di salita e banda, $\Omega_s\ge(10\div25)\,\omega_B$;
+  \item \textbf{filtro anti-aliasing}: $\Omega_s\ge100\,\omega_{max}$ per trascurarlo, altrimenti
+        dentro il progetto;
+  \item \textbf{limiti dell'hardware}: quantizzazione (pseudo-derivata), bit della rappresentazione
+        interna (cap. 4), tempi di calcolo e conversione, $T>T_{ADC}+T_{CPU}+T_{DAC}$
+        (Unità 4, cap. 2);
+  \item \textbf{disturbi}: $T\le\sqrt{2M\Delta_{MAX}/(3\sigma)}$;
+  \item \textbf{purezza della tenuta}: $\omega\ll\Omega_N$ (cap. 6).
+\end{enumerate}
+``Not easy'': non basta il teorema di Shannon.
+\end{soluzione}
+
 \end{document}
