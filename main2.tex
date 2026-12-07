@@ -21,6 +21,14 @@
 % indice: "Unità N" e capitoli rientrati sotto l'unità
 \usepackage[titles]{tocloft}
 \setlength{\cftsecindent}{1.5em}
+% indice su due colonne, per farlo stare nella prima pagina
+\usepackage{multicol}
+\setlength{\cftbeforesecskip}{1pt}
+\setlength{\cftbeforepartskip}{8pt}
+\cftsetrmarg{2.55em plus 1fil} % righe a bandiera: niente spazi dilatati nelle colonne strette
+\makeatletter
+\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\@starttoc{toc}\end{multicols}}
+\makeatother
 \makeatletter
 \AtBeginDocument{%
   \let\vecchiolpart\l@part
@@ -112,7 +120,7 @@
 
 % indice: unità e capitoli, in una pagina a sé
 \setcounter{tocdepth}{1}
-\tableofcontents
+\indice
 \newpage
 
 \part{Approssimazione del controllore discreto}
@@ -2014,7 +2022,7 @@ uno solo preso in due istanti.
 \paragraph{Stato aumentato.} $u_d(k-1)$ non sta nella forma standard -> lo metto nello stato (il
 prof lo chiama $z(k)$): $x^*(k)=\big[x_d(k);\,u_d(k-1)\big]$, dimensione $n+1$. La seconda riga
 copia il comando attuale nella memoria (la variabile \texttt{u\_1} dell'algoritmo ricorsivo,
-Unità 1 cap. 6).
+Unità 1, cap. 6).
 \begin{equation}
   x^*(k+1)=\begin{bmatrix}x_d(k+1)\\u_d(k)\end{bmatrix}
   \;\freccia\;
@@ -3021,8 +3029,8 @@ rendere simmetrico il numeratore, poi Eulero ($\e^{jx}-\e^{-jx}=2j\sin x$):
 \textbf{Che cosa esce dalla tenuta.} ogni riga del segnale campionato è moltiplicata per $|H_0|$ alla
 sua frequenza (grafico: segnale a $0{,}15\,\Omega_s$).
 \begin{itemize}\setlength{\itemsep}{0pt}
-  \item \emph{bassa frequenza}: righe vicino a $0$ ($|H_0|/T\approx1$), repliche vicino agli
-        zeri della sinc -> uscita sinusoidale ``with high purity'';
+  \item \emph{bassa frequenza}: la riga utile vicino a $0$, dove $|H_0|/T\approx1$, e le repliche
+        vicino agli zeri della sinc -> uscita sinusoidale ``with high purity'';
   \item \emph{vicino a Nyquist}: fondamentale attenuata, repliche in $\Omega_s-\omega$ ancora
         alte -> purezza bassa, rischio di alias.
 \end{itemize}

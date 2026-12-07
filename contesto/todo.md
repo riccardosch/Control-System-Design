@@ -1,2 +1,4 @@
 - esempio completo rete corretrice alla fine quando il prof la completa nelle prossime lezioni (non so quale di preciso)
+  - fatto in main2.tex: Unità 1, cap. 6 "Dal C_d(z) al codice" (algoritmo ricorsivo della rete correttrice con Eulero, L4)
 - capitolo 9 (correzione della tenuta): la spiegazione completa della tenuta (H_0, sinc, repliche, ritardo T/2) va nell'Unità 5 cap. 6 (L10); poi asciugare il cap. 9 con un rimando
+  - fatto in main2.tex: spiegazione completa nell'Unità 5, cap. 6; cap. 9 dell'Unità 7 asciugato con il rimando

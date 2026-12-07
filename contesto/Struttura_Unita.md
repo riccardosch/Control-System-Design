@@ -56,6 +56,15 @@
 5. Analizzatore di funzioni di trasferimento ✓ — rapporto Y_ℓ/U_ℓ = G_d, una frequenza alla volta (TFA, scarto del transitorio), chirp (definizione, inviluppo, spettro piatto) e strategia *(L13)*
 6. FFT in MATLAB ✓ — fft(detrend), indice +1, scarto del transitorio, unwrap, demo 2π/(s+2π), procedura *(L13)*
 7. Metodo di Welch ✓ — blocchi, media delle DFT, demo con rumore *(L13)*
-8. Correzione della ZOH — divisione per sinc e fase +ωT/2 *(L14)*
-9. Modello parametrico — `invfreqs` sui punti corretti, `invfreqz` sui punti grezzi con θ = ωT *(L13, L14)*
-10. Rimozione della parte nota — filtri N/P e D/P, motore in posizione → k/(s+p) del Lab 1 *(L14)*
+8. Conto completo — DFT della sinusoide campionata: sviluppo con Eulero, somma su periodi interi, casi m = ℓ, m = N−ℓ, m = −ℓ, modulo e fase *(L13, L14)*
+9. Correzione della tenuta — divisione per sinc e fase +ωT/2; la spiegazione completa della tenuta è nell'Unità 5, cap. 6 *(L14)*
+10. Modello parametrico — `invfreqs` sui punti corretti, `invfreqz` sui punti grezzi con θ = ωT, pesi, demo *(L13, L14)*
+11. Parte nota del processo — filtri N/P e D/P, motore in posizione → k/(s+p) del Lab 1 *(L14)*
+
+## Unità 8 — Feedforward e disturbi
+1. Il feedforward e i suoi limiti — modello del laboratorio k/(s+p), U = P⁻¹Y*, tre avvertenze, filtro F(s) che rende realizzabile l'inversa *(L15)*
+2. Il feedforward del motore — P⁻¹ = s²/k + sp/k come parallelo di accelerazione e velocità, schema TG + FF + FB, significato fisico (RJ/k_t, BR/k_t + k_t), riferimento liscio (1 − cos ωt) *(L15)*
+3. Riferimenti in quadratura — derivate filtrate non in quadratura, generatore k₁/(s² + k₂s + k₁) con ω_n = √k₁ e ζ = k₂/(2√k₁) *(L15)*
+4. Disturbi: lo schema e la classe 1 — M (matched), M′, N; offset del sensore (la stanza), la retroazione non è robusta agli errori di misura; drift della cella di carico *(L15)*
+5. Disturbi persistenti e filtraggio selettivo — classe 2 (periodici, non periodici, resistore, EMI), notch N(s) e i nomi del prof, i due problemi *(L15)*
+6. Disturbi non persistenti — campione errato, bit alterato, criterio Δy, tre rimedi (precedente, predizione lineare, stimatore) *(L15)*
