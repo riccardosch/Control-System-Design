@@ -3185,4 +3185,568 @@ Molto più rilassato del fattore 100 ($\mathrm{BW}=100$~Hz -> $F_s\ge1$--$2{,}5$
 ``Not easy'': non basta il teorema di Shannon.
 \end{soluzione}
 
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Dal modello al controllo}
+
+\section{Risposta in frequenza discreta}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Nel continuo.} $G(s)$ stabile BIBO (poli con parte reale negativa), ingresso
+$\sin\omega t$: finito il transitorio i modi di $G$ sono spenti ed esce una sinusoide alla stessa
+frequenza,
+\begin{equation}
+  y(t)\simeq M\sin(\omega t+\varphi),\qquad M=|G(j\omega)|,\quad \varphi=\angle G(j\omega).
+\end{equation}
+Nel discreto si può definire una risposta in frequenza? Ingresso: il coseno campionato,
+$u_d(k)=\cos(\omega kT)=\cos(\theta k)$ con $\theta=\omega T$ (Unità 5, cap. 2).
+
+\paragraph{Trasformata del coseno.} somma di due esponenziali, $p=\e^{\pm j\theta}$; per ciascuno la
+serie geometrica dà $\Zt[p^k]=\frac{z}{z-p}$:
+\begin{equation}
+  U_d(z)=\frac12\Big[\frac{z}{z-\e^{j\theta}}+\frac{z}{z-\e^{-j\theta}}\Big],
+  \qquad Y_d(z)=G_d(z)\,U_d(z).
+\end{equation}
+
+\paragraph{Il trucco: dividere per $\boldsymbol{z}$.} (``computational trick'') scompongo in fratti
+semplici $Y_d(z)/z$ e non $Y_d(z)$: rimoltiplicando per $z$ ogni termine diventa
+$\frac{z}{z-p}\to p^k$. Ipotesi: $G_d(z)$ stabile BIBO, tutti i poli con $|p_i|<1$. Con poli
+distinti:
+\begin{equation}
+  \frac{Y_d(z)}{z}=\frac12\,G_d(z)\Big[\frac{1}{z-\e^{j\theta}}+\frac{1}{z-\e^{-j\theta}}\Big]
+  =\sum_{i=1}^{n}\frac{R_i}{z-p_i}+\frac{R_{n+1}}{z-\e^{j\theta}}+\frac{R_{n+2}}{z-\e^{-j\theta}}.
+\end{equation}
+I modi $R_ip_i^{\,k}$ vanno a zero (anche con poli multipli). Restano i due residui sul cerchio:
+moltiplico per $(z-\e^{j\theta})$ e calcolo in $\e^{j\theta}$, dove l'altro termine si annulla
+($\theta\neq0,\pi$):
+\begin{equation}
+  R_{n+1}=\lim_{z\to\e^{j\theta}}\frac12\,G_d(z)\Big[1+\frac{z-\e^{j\theta}}{z-\e^{-j\theta}}\Big]
+  =\frac12\,G_d(\e^{j\theta}),
+  \qquad R_{n+2}=\frac12\,G_d(\e^{-j\theta}).
+\end{equation}
+
+\paragraph{Simmetria hermitiana.} $G_d(z)$ ha coefficienti reali -> $G_d(z^*)=G_d^*(z)$ (il
+coniugato passa dentro somme e prodotti). Con $G_d(\e^{j\theta})=N\e^{j\varphi}$ ho
+$G_d(\e^{-j\theta})=N\e^{-j\varphi}$ e a regime restano i due termini sul cerchio:
+\begin{equation}
+  y_{ss}(k)=\Zt^{-1}\Big[\frac{N}{2}\Big(\frac{\e^{j\varphi}z}{z-\e^{j\theta}}
+  +\frac{\e^{-j\varphi}z}{z-\e^{-j\theta}}\Big)\Big]
+  =N\,\frac{\e^{j(\theta k+\varphi)}+\e^{-j(\theta k+\varphi)}}{2}=N\cos(\theta k+\varphi).
+\end{equation}
+
+\begin{soluzione}[Risposta in frequenza discreta]
+$G_d(z)$ stabile BIBO e $u_d(k)=\cos(\theta k)$: a regime
+\begin{equation}
+  y_{ss}(k)=N\cos(\theta k+\varphi),\qquad N=|G_d(\e^{j\theta})|,\quad \varphi=\angle G_d(\e^{j\theta}).
+\end{equation}
+$G_d(z)$ si calcola sul \emph{cerchio unitario}, non sull'asse immaginario: $\theta=\omega T$ da $0$
+a $\pi$ percorre il semicerchio superiore, cioè $\omega$ da $0$ a $\Omega_N$ (Unità 5, cap. 3).
+\end{soluzione}
+
+\paragraph{Confronto con il continuo.} per l'equivalente con tenuta, a bassa frequenza
+$G_d(\e^{j\omega T})\approx G(j\omega)\,\e^{-j\omega T/2}$: quasi lo stesso modulo, in più il ritardo
+della tenuta (Unità 5, cap. 6). Es. $\frac{10}{s+10}$, $T=0{,}1$~s, $\theta=0{,}5$: moduli $0{,}894$ e
+$0{,}903$, fasi $-26{,}6^\circ$ e $-43{,}3^\circ$ (con il ritardo: $-40{,}9^\circ$). Verso Nyquist le
+differenze crescono: nell'identificazione la tenuta va corretta (Unità 7, cap. 9).
+
+\paragraph{Metodo grafico (solo l'idea).} all'esame non viene chiesto. Un Bode per il discreto non
+c'è (``No''): per disegnare la risposta a mano ``the only tool'' sono i vettori. Esempio
+$G_d(z)=\frac{z+0{,}4}{z-0{,}4}$, zero in $-0{,}4$ e polo in $0{,}4$. In $z=\e^{j\theta}$ numeratore e
+denominatore sono i vettori che vanno dallo zero e dal polo al punto del cerchio ($\vec{AB}=B-A$);
+modulo di un rapporto = rapporto dei moduli, fase = differenza degli angoli:
+\begin{equation}
+  |G_d(\e^{j\theta})|=\frac{\ell_1}{\ell_2},\qquad \angle G_d(\e^{j\theta})=\alpha-\beta.
+\end{equation}
+Con più zeri e poli: $|k_G|$ per il prodotto delle lunghezze dagli zeri diviso il prodotto delle
+lunghezze dai poli; somma degli angoli dagli zeri meno somma degli angoli dai poli.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Punti notevoli.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\theta=0$ ($z=1$): $\ell_1=1{,}4$, $\ell_2=0{,}6$, $\alpha=\beta=0$ -> $|G_d|=2{,}33$, fase
+        $0$;
+  \item $\theta=\frac\pi2$ ($z=j$, $\omega=\Omega_N/2$): zero e polo simmetrici, $\ell_1=\ell_2$ ->
+        $|G_d|=1$; il vettore dal polo è più ripido, $\beta>\alpha$ -> fase negativa
+        ($68{,}2^\circ-111{,}8^\circ=-43{,}6^\circ$; ``the phase is complicated'': il prof dà solo il
+        segno);
+  \item $\theta=\pi$ ($z=-1$, $\omega=\Omega_N$): $\ell_1=0{,}6$, $\ell_2=1{,}4$, $\alpha=\beta=\pi$
+        -> $|G_d|=0{,}43$, fase $0$.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.75, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-1.2,0) -- (1.3,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.12) -- (0,1.25) node[left] {Im};
+  \draw (1,0) arc (0:180:1);
+  \coordinate (P) at (60:1);
+  \draw[thick,-{Stealth[length=1.6mm]}] (-0.4,0) -- (P);
+  \draw[thick,dashed,-{Stealth[length=1.6mm]}] (0.4,0) -- (P);
+  \node[above left] at ($(-0.4,0)!0.3!(P)$) {$\ell_1$};
+  \node[right] at ($(0.4,0)!0.55!(P)$) {$\ell_2$};
+  \draw (-0.18,0) arc (0:43.9:0.22); \node at (-0.07,0.11) {$\alpha$};
+  \draw (0.56,0) arc (0:83.4:0.16); \node at (0.64,0.2) {$\beta$};
+  \draw[fill=white] (-0.4,0) circle (1.3pt);
+  \node at (0.4,0) {$\times$};
+  \node[below] at (-0.4,-0.03) {$-0{,}4$};
+  \node[below] at (0.4,-0.03) {$0{,}4$};
+  \fill (P) circle (1.1pt) node[above right] {$\e^{j\theta}$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+In mezzo il punto si allontana dal polo e si avvicina allo zero: $\ell_2$ cresce, $\ell_1$ cala ->
+modulo decrescente; $\beta>\alpha$ sempre -> fase negativa.
+
+\begin{center}
+\begin{tikzpicture}[x=0.9cm, font=\scriptsize]
+  \begin{scope}[y=0.55cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.5,0) node[below] {$\theta$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,2.9) node[left] {$|G_d|$};
+    \foreach \y/\l in {2.333/2{,}33, 1/1, 0.4286/0{,}43}
+      \draw[densely dotted] (0,\y) node[left] {$\l$} -- (3,\y);
+    \draw[thick, domain=0:180, samples=60, variable=\t]
+      plot ({\t/60},{sqrt(1.16+0.8*cos(\t))/sqrt(1.16-0.8*cos(\t))});
+    \foreach \x/\l in {1.5/\frac\pi2, 3/\pi} \draw (\x,0.08) -- (\x,-0.08) node[below] {$\l$};
+  \end{scope}
+  \begin{scope}[xshift=5cm, y=0.028cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.5,0) node[above] {$\theta$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-55) -- (0,20) node[left] {$\angle G_d$};
+    \draw[densely dotted] (0,-43.6) node[left] {$-43{,}6^\circ$} -- (1.5,-43.6);
+    \draw[thick, domain=0:180, samples=60, variable=\t]
+      plot ({\t/60},{atan2(sin(\t),cos(\t)+0.4)-atan2(sin(\t),cos(\t)-0.4)});
+    \foreach \x/\l in {1.5/\frac\pi2, 3/\pi} \draw (\x,-2) -- (\x,2) node[above] {$\l$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+``Sembra un passa-basso'', ``but it's not that easy'': non è un Bode (asse lineare in $\theta$, modulo
+non in dB) e prevederla richiede esperienza. Mi fermo a $\pi$ (``why do I stop here?''): per la
+simmetria hermitiana oltre $\pi$ il modulo è speculare e la fase cambia segno.
+
+\paragraph{Esempio: integratore discreto.} (compito) $G_d(z)=\frac{z}{z-1}$, zero nell'origine e
+polo in $1$: $\ell_1=1$, $\alpha=\theta$; da $\e^{j\theta}-1=\e^{j\theta/2}\,2j\sin\frac\theta2$ ho
+$\ell_2=2\sin\frac\theta2$ e $\beta=\frac\theta2+\frac\pi2$:
+\begin{equation}
+  |G_d(\e^{j\theta})|=\frac{1}{2\sin(\theta/2)},\qquad \angle G_d(\e^{j\theta})=\frac\theta2-\frac\pi2 .
+\end{equation}
+Per $\theta\to0$ il modulo va all'infinito e la fase a $-90^\circ$: a bassa frequenza è come $1/s$.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Limiti dell'attuatore}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Perché interessano.} raddoppio l'ingresso e l'uscita non raddoppia: la risposta dipende
+dall'ampiezza in modo non lineare, per i limiti degli attuatori. Nell'identificazione (Unità 7)
+eccito il processo con una sinusoide e misuro la risposta: se l'attuatore satura la sinusoide esce
+tagliata, l'ampiezza applicata è più piccola di quella che credo e stimo un guadagno più piccolo di
+quello vero.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.5cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (8.6,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.8) -- (0,1.9);
+  \draw[densely dotted] (0,0.8) node[left] {$u_{max}$} -- (8.2,0.8);
+  \draw[densely dotted] (0,-0.8) node[left] {$-u_{max}$} -- (8.2,-0.8);
+  \draw[dashed, domain=0:8, samples=100] plot (\x,{1.5*sin(90*\x)});
+  \draw[thick, domain=0:8, samples=200] plot (\x,{max(-0.8,min(0.8,1.5*sin(90*\x)))});
+  \draw[dashed] (0.6,-2.5) -- ++(0.6,0) node[right] {voluta};
+  \draw[thick] (4.6,-2.5) -- ++(0.6,0) node[right] {applicata};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}{0.4\textwidth}
+\textbf{La catena completa.} fra la CPU e il processo c'è l'attuatore (ACT); sulla misura il filtro
+anti-aliasing (LPF, Unità 5, cap. 7).
+\end{minipage}\hfill
+\begin{minipage}{0.56\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node[block] (cpu) {CPU};
+  \node[block, right=10mm of cpu] (da) {D/A};
+  \node[block, right=10mm of da] (act) {ACT};
+  \node[block, right=6mm of act] (P) {$P(s)$};
+  \node[block, below=5mm of act] (lpf) {LPF};
+  \node[block, below=5mm of da] (ad) {A/D};
+  \draw[sig] (cpu) -- node[above] {$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above] {$u_H(t)$} (act);
+  \draw[sig] (act) -- (P);
+  \draw[sig] (P.east) -- ++(4mm,0) |- node[pos=0.75, below] {$y(t)$} (lpf.east);
+  \draw[sig] (lpf) -- node[below] {$y_f(t)$} (ad);
+  \draw[sig] (ad.west) -| node[pos=0.25, below] {$y_d(k)$} (cpu.south);
+\end{tikzpicture}
+\end{minipage}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $u_d(k)$ è un numero, ``no energy, only information'': a meno di un fattore di scala dice
+        quanta energia o potenza trasferire al processo;
+  \item $u_H(t)$, all'uscita del D/A, è una tensione o una corrente proporzionale a quell'energia, ma
+        con contenuto energetico trascurabile;
+  \item l'attuatore la trasforma in una grandezza fisica compatibile con l'ingresso del processo:
+        forza o coppia (meccanico), calore (termico), tensione o corrente (elettrico).
+\end{itemize}
+
+\begin{definizione}[``All actuators have limitations!'']
+Ogni attuatore ha limiti in \emph{ampiezza}, in \emph{frequenza} e nella \emph{forma d'onda}.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Il ponte H.} con un motore elettrico la coppia (o la forza) è proporzionale alla corrente,
+ma la corrente è limitata. Il ponte H alimenta il motore nei due versi: quattro interruttori ``ad
+H'' con il motore nel ramo centrale; chiudendo una diagonale o l'altra applico $+V_{DC}$ o
+$-V_{DC}$. Con un avvolgimento di resistenza $R$:
+\begin{equation}
+  I_{MAX}\approx\frac{V_{DC}}{R}
+\end{equation}
+(meno le cadute sui componenti attivi del ponte). La corrente resta fra $-I_{MAX}$ e $+I_{MAX}$: è la
+\emph{saturazione}.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.6cm, y=0.6cm, font=\scriptsize]
+  \draw (0,0) -- (3,0); \draw (0,2.2) -- (3,2.2);
+  \draw (0,0) -- (0,2.2); \draw (3,0) -- (3,2.2);
+  \draw (0,1.1) -- (1.05,1.1); \draw (1.95,1.1) -- (3,1.1);
+  \draw (1.5,1.1) circle (0.45) node {M};
+  \foreach \x/\y in {0/1.65, 3/1.65, 0/0.55, 3/0.55}
+    \draw[fill=white] (\x-0.17,\y-0.17) rectangle (\x+0.17,\y+0.17);
+  \node[above] at (1.5,2.2) {$+V_{DC}$};
+  \node[below] at (1.5,0) {$0$};
+\end{tikzpicture}\hspace{4mm}%
+\begin{tikzpicture}[x=0.55cm, y=0.55cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-2,0) -- (2.2,0) node[below] {$i^*$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.6) -- (0,1.7) node[left] {$i$};
+  \draw[densely dotted] (0,1) node[left] {$I_{MAX}$} -- (1,1);
+  \draw[densely dotted] (0,-1) node[right] {$-I_{MAX}$} -- (-1,-1);
+  \draw[thick] (-1.9,-1) -- (-1,-1) -- (1,1) -- (1.9,1);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Un limite che non è fisso.} la forza controelettromotrice riduce la tensione disponibile
+per l'avvolgimento quando il motore gira in un verso; in frenata (verso opposto) ce n'è di più. Il
+valore di saturazione non si conosce con precisione: ``determining amplitude and shape of desired
+behavior not causing saturation in actuator is not an easy task''. Di solito lo si fa in modo
+\emph{statico}, senza entrare nella dinamica.
+
+\begin{soluzione}[Limiti dell'attuatore]
+Prima di comandare o identificare un processo bisogna conoscere i limiti dell'attuazione e scegliere
+ampiezza, frequenza e forma del segnale perché l'attuatore non saturi: altrimenti il processo riceve
+un ingresso diverso da quello calcolato, e controllo e identificazione sono falsati.
+\end{soluzione}
+
+\noindent
+In laboratorio il motore è comandato in tensione da un ponte H: riferimenti con fronti troppo ripidi
+possono saturarlo anche quando il valore finale è ragionevole (cap. 3).
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Inversione del processo e retroazione}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Quale ingresso serve?} voglio un'uscita $y^*(t)$, il riferimento, e non solo costante (es.
+muovere un robot in modo sinusoidale). Con Laplace basta far passare il riferimento per l'inverso del
+processo:
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (r) {$Y^*$};
+  \node[block, right=5mm of r] (Pi) {$P^{-1}(s)$};
+  \node[block, right=8mm of Pi] (P) {$P(s)$};
+  \node[right=5mm of P] (y) {$Y=Y^*$};
+  \draw[sig] (r) -- (Pi); \draw[sig] (Pi) -- node[above] {$U$} (P); \draw[sig] (P) -- (y);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  U(s)=P^{-1}(s)\,Y^*(s)\;\freccia\;Y(s)=P(s)\,P^{-1}(s)\,Y^*(s)=Y^*(s).
+\end{equation}
+``We use $P^{-1}(s)$!'': non sempre si può calcolare, ma è uno strumento formale che mostra come deve
+essere fatto l'ingresso e ne mette in evidenza i limiti di \emph{ampiezza} e di \emph{forma}. Se $P$ è
+strettamente propria, $P^{-1}$ ha più zeri che poli: contiene derivate.
+
+\paragraph{Massa: gradino di velocità.} massa $M=1$ senza attrito, $\ddot x=F$, cioè $\dot v=F$: fra
+forza e velocità c'è un integratore, $P(s)=\frac{V(s)}{F(s)}=\frac1s$. Per un gradino di velocità:
+\begin{equation}
+  U(s)=P^{-1}(s)\,Y^*(s)=s\cdot\frac1s=1\;\freccia[\Lap^{-1}]\;u(t)=\delta(t):
+\end{equation}
+un impulso di Dirac, ampiezza infinita -> non realizzabile.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Rampa di velocità.} come negli urti, dove la forza agisce per un tempo breve ma finito: la
+velocità arriva a $H$ con una rampa lunga $T_1$ e poi resta costante. La forza è la derivata: un
+rettangolo alto $H/T_1$ e largo $T_1$, limitato -> realizzabile. ``I reduce my expectations, but the
+input is feasible.'' Più rapida la salita, più alto il comando: $u_{max}=H/T_1$; per $T_1\to0$ si
+torna all'impulso. Se $H/T_1$ supera il limite l'attuatore dà solo il massimo e la velocità non
+arriva a $H$ (es. $F_{max}=4$, $H=1$, $T_1=0{,}1$: si ferma a $0{,}4$).
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.55cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.9) node[left] {$v^*$};
+  \draw[dashed] (0.4,0) -- (0.4,1) -- (3.9,1);
+  \draw[thick] (0.4,0) -- (1.6,1) -- (3.9,1);
+  \node[left] at (0,1) {$H$};
+  \draw[densely dotted] (1.6,0) -- (1.6,1);
+  \draw[|-|] (0.4,-0.35) -- node[below] {$T_1$} (1.6,-0.35);
+  \begin{scope}[xshift=3.1cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.9) node[left] {$F$};
+    \draw[dashed, -{Stealth[length=1.4mm]}] (0.4,0) -- (0.4,1.8) node[right] {$\delta(t)$};
+    \draw[thick] (0,0) -- (0.4,0) -- (0.4,0.83) -- (1.6,0.83) -- (1.6,0) -- (3.9,0);
+    \node[right] at (1.6,0.83) {$\frac{H}{T_1}$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Motore DC comandato in tensione.} la coppia viene dalla corrente, $\tau_m=k_t\,i_a$, ma ``I
+can act only on the voltage''. Velocità a rampa -> accelerazione costante -> corrente a rettangolo
+$I^*$ (trascurando attrito e bemf). La tensione si ottiene invertendo il blocco elettrico
+$\frac{1}{sL+R}$:
+\begin{equation}
+  V^*(s)=(sL+R)\,I^*(s)\;\freccia[\Lap^{-1}]\;v^*(t)=R\,I^*(t)+L\,\frac{dI^*}{dt}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+$L\,dI^*/dt$ di un rettangolo: un impulso positivo all'inizio e uno negativo alla fine, ``so again it
+is not feasible'' (con $L=2$~mH, da $0$ a $1$~A in $0{,}1$~ms servono $20$~V). Profilo più dolce:
+velocità parabolica, lineare, parabolica -> corrente a trapezio -> tensione = trapezio $+$ due
+rettangoli, ``both feasible''.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.4cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0);
+  \draw[-{Stealth[length=1.2mm]}] (0,0) -- (0,1.6) node[left] {$I^*$};
+  \draw[thick] (0,0) -- (0.5,0) -- (0.5,1) -- (3,1) -- (3,0) -- (4,0);
+  \begin{scope}[yshift=-1.5cm]
+    \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.2mm]}] (0,-1.6) -- (0,1.9) node[left] {$v^*$};
+    \draw[thick] (0,0) -- (0.5,0) -- (0.5,0.6) -- (3,0.6) -- (3,0) -- (4,0);
+    \draw[thick,-{Stealth[length=1.4mm]}] (0.5,0.6) -- (0.5,1.8);
+    \draw[thick,-{Stealth[length=1.4mm]}] (3,0) -- (3,-1.5);
+    \node[below] at (2,-1.6) {non realizzabile};
+  \end{scope}
+  \begin{scope}[xshift=2.9cm]
+    \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0);
+    \draw[-{Stealth[length=1.2mm]}] (0,0) -- (0,1.6) node[left] {$I^*$};
+    \draw[thick] (0,0) -- (0.5,0) -- (1.2,1) -- (2.3,1) -- (3,0) -- (4,0);
+    \begin{scope}[yshift=-1.5cm]
+      \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+      \draw[-{Stealth[length=1.2mm]}] (0,-1.6) -- (0,1.9) node[left] {$v^*$};
+      \draw[thick] (0,0) -- (0.5,0) -- (0.5,0.9) -- (1.2,1.5) -- (1.2,0.6) -- (2.3,0.6) -- (2.3,-0.3)
+        -- (3,-0.9) -- (3,0) -- (4,0);
+      \node[below] at (2,-1.6) {realizzabile};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}{\textwidth} % paragrafo, elenco e schema restano nella stessa pagina
+\textbf{Feedforward.} generare il comando ``in avanti'' invertendo il processo è ``very
+enlightening'': facile da capire, dà il comando ideale e mostra dove ci saranno saturazioni. Si
+crede che la retroazione risolva tutto; perché non usare da solo il feedforward, con la stima
+$\hat P^{-1}$? Quattro problemi:
+
+\smallskip
+\noindent
+\begin{minipage}{0.52\textwidth}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $P$ non è noto: ho solo una stima $\hat P$;
+  \item $P$ cambia nel tempo (``nothing is forever'');
+  \item $P$ può non essere invertibile; ``partially solvable'' se il profilo è noto in forma
+        analitica (macchine CNC): derivo la formula invece di invertire il processo in tempo reale;
+  \item $P$ instabile: ``forget about having feedforward control''.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$Y^*$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=5mm of C] (P) {$P$};
+  \node[right=6mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$E$} (C);
+  \draw[sig] (C) -- node[above] {$U$} (P); \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(3mm,0)$) -- ++(0,-6mm) -| node[pos=0.93, left] {$-$} (s);
+  \node[right=1mm of y] {retroazione};
+  \node[below=12mm of r] (r2) {$Y^*$};
+  \node[block] (Pi) at (r2 -| C) {$\hat P^{-1}$};
+  \node[block] (P2) at (r2 -| P) {$P$};
+  \node (y2) at (r2 -| y) {$Y$};
+  \draw[sig] (r2) -- (Pi); \draw[sig] (Pi) -- (P2); \draw[sig] (P2) -- (y2);
+  \node[right=1mm of y2] {feedforward};
+\end{tikzpicture}
+\end{minipage}
+\end{minipage}
+
+\bigskip
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{La retroazione inverte da sola.} in anello chiuso
+\begin{equation}
+  \frac{Y}{Y^*}=\frac{CP}{1+CP}=T,\qquad \frac{U}{Y^*}=\frac{C}{1+CP}=\frac{T}{P}\approx P^{-1}.
+\end{equation}
+``La magia'': il controllore genera da solo il comando dell'inversione, e con il processo \emph{vero}
+$P$, non con una stima. Vale se e solo se $|CP|\gg1$: allora $1+CP\approx CP$ e $T\approx1$. $|P|$ e $|C|$
+calano con la frequenza -> $|T|\approx1$ fino a $\omega_{MAX}$: un riferimento $A\sin\omega t$ con
+$\omega<\omega_{MAX}$ è seguito, oltre sicuramente no.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.75cm, y=0.45cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.8,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-2.8) -- (0,3.4) node[left] {dB};
+  \node[left] at (0,0) {$0$};
+  \draw[thick] (0.1,3.1) -- (5.3,-2.1) node[right] {$|CP|$};
+  \draw[thick, densely dashed] (0.1,0) -- (2.3,0) to[out=0, in=135] (3.7,-1.0) -- (5.3,-2.5)
+    node[below] {$|T|$};
+  \node[above] at (1.1,0) {$|T|\approx1$};
+  \draw[densely dotted] (2.3,0) -- (2.3,-0.3) node[below] {$\omega_{MAX}$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Inversione e retroazione]
+$U=P^{-1}Y^*$ dice quale comando serve e se è realizzabile: fronti ripidi chiedono impulsi o
+saturano l'attuatore -> si addolcisce il profilo (rampa, poi parabola--retta--parabola). La
+retroazione produce da sola $U\approx P^{-1}Y^*$ solo dove $|CP|\gg1$, e solo a regime: ``seems to be
+ok, but we forgot transients'' (cap. 4).
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Feedforward + feedback}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Solo il regime.} la risposta in frequenza descrive il regime; nei transitori l'uscita
+dipende anche dai modi del sistema a cui applico l'ingresso. Es. del prof: una macchina che taglia un
+cerchio muove l'asse $x$ con un seno e l'asse $y$ con un coseno; una banda molto più larga della
+frequenza del segnale garantisce la precisione solo a transitori finiti.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Profilo CNC.} accelerazione, velocità costante, decelerazione. Massa unitaria,
+$X(s)/F(s)=1/s^2$ -> $F=s^2X$. Posizione: parabola fino a $t_1$, retta fino a $t_2$, parabola fino a
+$t_3$ (con $t_3-t_2=t_1$, perché la massa si fermi). La forza ideale è fatta di quattro gradini:
+\begin{equation}
+  F^*(t)=\delta_{-1}(t)-\delta_{-1}(t-t_1)-\delta_{-1}(t-t_2)+\delta_{-1}(t-t_3).
+\end{equation}
+Con il teorema del ritardo, e due integrazioni per la posizione:
+\begin{equation}
+  F^*(s)=\frac1s\big[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\big],\quad X^*(s)=\frac{F^*(s)}{s^2}.
+\end{equation}
+Il gradino $\frac1s$ davanti alla parentesi è il ``mattone'' $F'_{ideal}$ della forza ideale.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, font=\scriptsize]
+  \begin{scope}[y=0.42cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,3.6) node[left] {$x^*$};
+    \foreach \t/\l in {1/t_1,3/t_2,4/t_3} \draw[densely dotted] (\t,0) node[below] {$\l$} -- (\t,3.2);
+    \draw[thick, domain=0:1, samples=20] plot (\x,{\x*\x/2});
+    \draw[thick] (1,0.5) -- (3,2.5);
+    \draw[thick, domain=3:4, samples=20] plot (\x,{2.5+(\x-3)-(\x-3)*(\x-3)/2});
+    \draw[thick] (4,3) -- (5,3);
+  \end{scope}
+  \begin{scope}[yshift=-1.55cm, y=0.4cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-1.5) -- (0,1.6) node[left] {$F^*$};
+    \draw[thick] (0,1) -- (1,1) -- (1,0) -- (3,0) -- (3,-1) -- (4,-1) -- (4,0) -- (5,0);
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Solo retroazione.} ``but what happens if I try to use feedback to follow $x^*(t)$?'' Il
+riferimento produce all'uscita del controllore
+\begin{equation}
+  \tilde F=X^*\,\frac{C}{1+CP}=F'\big[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\big],
+  \qquad F'=\frac{1}{s^3}\,\frac{C}{1+CP}=\frac{T(s)}{s}\neq\frac1s,
+\end{equation}
+usando $\frac{C}{1+CP}=\frac{T}{P}$ e $P^{-1}=s^2$. Il mattone non è più un gradino ma la risposta al
+gradino dell'anello chiuso: salita graduale, sovraelongazione, coda; contiene tutti i modi di
+$\frac{C}{1+CP}$ -> $X\neq X^*$. Sarebbe un gradino solo con $T=1$ a tutte le frequenze, impossibile:
+con la sola retroazione non seguo esattamente nemmeno il profilo di una CNC.
+
+\medskip
+\noindent
+\begin{minipage}{0.48\textwidth}
+\textbf{Retroazione + feedforward.} il riferimento entra nel controllore e anche,
+\emph{direttamente}, nella doppia derivata $s^2=P^{-1}$; i due comandi si sommano:
+$u=u_{ff}+u_{fb}$.
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$x^*$};
+  \coordinate[right=4mm of r] (b);
+  \node[sum, right=5mm of b] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[sum, right=8mm of C] (s2) {};
+  \node[block, right=4mm of s2] (P) {$\frac{1}{s^2}$};
+  \node[right=6mm of P] (x) {$x$};
+  \node[block, above=3mm of C] (ff) {$s^2=P^{-1}$};
+  \draw (r) -- (b); \draw[sig] (b) -- (s); \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- node[below] {$u_{fb}$} (s2);
+  \draw[sig] (s2) -- (P); \draw[sig] (P) -- (x);
+  \draw[sig] (b) |- (ff);
+  \draw[sig] (ff) -| node[pos=0.25, above] {$u_{ff}$} (s2);
+  \draw[sig] ($(P.east)+(3mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+  \fill (b) circle (1pt);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  X=\frac{1}{s^2}\big[s^2X^*+C(X^*-X)\big]
+  \;\freccia\;
+  X\Big(1+\frac{C}{s^2}\Big)=X^*\Big(1+\frac{C}{s^2}\Big)
+  \;\freccia\;
+  X=X^*.
+\end{equation}
+Con il modello esatto l'errore resta nullo e $C$ non lavora; se il modello sbaglia, $C$ corregge il
+resto. Es. ($C(s)=100+20s$, poli dell'anello chiuso in $-10$): con la sola retroazione la forza a
+$t=0{,}05$; $0{,}2$; $0{,}5$ vale $0{,}70$; $1{,}14$; $1{,}03$ invece di $1$ (la risposta al gradino di
+$T$); con una massa vera di $1{,}2$ l'errore massimo è $0{,}012$ con la sola retroazione e $0{,}002$
+con retroazione più feedforward.
+
+\begin{soluzione}[Feedforward + feedback]
+Il feedforward ($P^{-1}$, dal modello) dà il comando anche nei transitori; la retroazione corregge
+errori di modello, non linearità e disturbi: ``99\% FF, 1\% FBK''. ``It is vital to know the
+process!'': serve il modello -> identificazione (Unità 7).
+\end{soluzione}
+
+\paragraph{``99\% feedforward, 1\% feedback''.} lo ha detto uno dei fondatori di ASML (macchine per
+i circuiti integrati, precisione sub-nanometrica: ``they are quite good in high precision motion
+control''), invitato nel 2013 a una conferenza di meccatronica organizzata dal gruppo del prof. In
+pratica la doppia derivata non si implementa: si progetta la traiettoria e l'accelerazione necessaria
+è già nota. Se il segnale da seguire è arbitrario (un missile, un drone) non è noto in anticipo e la
+derivata va stimata.
+
 \end{document}
