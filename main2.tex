@@ -1252,4 +1252,528 @@ Termometro con risoluzione di $1^\circ$ -> controllo la stanza al grado, non meg
 ciò che vede, non gli errori del proprio ``occhio''. Moto di precisione: encoder con più righe per
 giro possibile (risoluzione $2\pi/N_r$).
 
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Equivalente discreto del processo}
+
+\section{\texorpdfstring{Definizione di $P_d(z)$}{Definizione di Pd(z)}}
+
+
+\paragraph{Limite approccio semplificato.} il processo riceve segnali a gradini che
+\emph{sembrano} continui -> ``we are cheating''.\\
+Dal punto di vista del computer: manda $u_d(k)$ e riceve $y_d(k)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[block] (calc) {CALC};
+  \node[block, right=20mm of calc] (da) {D/A};
+  \node[block, right=16mm of da] (P) {$P(s)$};
+  \node[block, below=7mm of da] (ad) {A/D};
+  \draw[sig] (calc) -- node[above] {$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above] {$u(t)$} (P);
+  \draw[sig] (P.east) -- ++(9mm,0) |- node[pos=0.75, above] {$y(t)$} (ad);
+  \draw[sig] (ad) -| node[pos=0.25, above] {$y_d(k)$} (calc);
+\end{tikzpicture}
+\end{center}
+
+\begin{definizione}[Equivalente discreto del processo]
+L'equivalente a tempo discreto (DTE) $P_d(z)$ è la funzione di trasferimento discreta tra
+$u_d(k)$ e $y_d(k)$, cioè l'equivalente della catena D/A $+$ $P(s)$ $+$ A/D.
+\end{definizione}
+
+\paragraph{Come trovarlo.} la funzione di trasferimento è la trasformata Z della risposta
+all'impulso -> mando in ingresso un impulso.
+
+\begin{definizione}[Impulso di Kronecker]
+\begin{equation}
+  \delta(k)=\begin{cases} 1 & k=0 \\ 0 & k\neq0 \end{cases}
+\end{equation}
+\end{definizione}
+
+\paragraph{Risposta all'impulso.} applico $\delta(k)$ alla catena
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia[\text{catena}]\;
+  y_d(k)\ \text{(risposta all'impulso discreto)}.
+\end{equation}
+
+\paragraph{Trasformata Z.}
+\begin{itemize}
+  \item Impulso: $\Zt[\delta(k)]=1$.
+  \item Funzione di trasferimento: $P_d(z)=\dfrac{Y_d(z)}{U_d(z)}$.
+\end{itemize}
+\begin{align}
+  U_d(z)=\Zt[\delta(k)]
+    &\;\freccia\; U_d(z)=1 \\
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}
+    &\;\freccia\; P_d(z)=Y_d(z).
+\end{align}
+
+\begin{soluzione}[Equivalente discreto del processo]
+$P_d(z)$ è la trasformata Z della risposta della catena D/A $+$ $P(s)$ $+$ A/D all'impulso di
+Kronecker:
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia\;
+  P_d(z)=Y_d(z)=\Zt[y_d(k)].
+\end{equation}
+\end{soluzione}
+
+\newpage
+\section{\texorpdfstring{$P_d$ in variabili di stato}{Pd in variabili di stato}}
+
+Notazione: $A,B,C,D$ in continuo, $\Phi,\Gamma$ in discreto (il prof usa $F,G,H,J$ e $F_d,G_d$).
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{Obiettivo.} stessa struttura del modello continuo, con l'equazione alle differenze al
+posto di quella differenziale; campiono uscita e stato (``fotografia'' dello stato a ogni $kT$).
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=5mm of u] (H) {$H_0$};
+  \node[block, right=8mm of H] (S) {$\Sigma$};
+  \coordinate[right=6mm of S] (c);
+  \node[right=7mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- node[above] {$u_H$} (S);
+  \draw (S) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \coordinate[below=5mm of S] (cx);
+  \draw (S) -- (cx); \draw[thick] (cx) -- ++(0.22,-0.35);
+  \node[below=4mm of cx] (x) {$x_d(k)$};
+  \draw[sig] ($(cx)+(0,-0.42)$) -- (x);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  \begin{cases}\dot x(t)=A\,x(t)+B\,u(t)\\ y(t)=C\,x(t)+D\,u(t)\end{cases}
+  \;\freccia\;
+  \begin{cases}x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k)\\ y_d(k)=C\,x_d(k)+D\,u_d(k)\end{cases}
+\end{equation}
+L'equazione d'uscita è statica (identità punto per punto, vale anche in $t=kT$) -> stesse $C$ e
+$D$.
+
+\paragraph{Soluzione dell'equazione di stato (Lagrange).}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Porto $Ax$ a sinistra e premoltiplico per $\e^{-At}$.
+  \item A sinistra c'è la derivata di un prodotto:
+        $\frac{d}{dt}\big[\e^{-At}x\big]=-\e^{-At}Ax+\e^{-At}\dot x$.
+  \item Integro da $0$ a $t$ ($\e^{0}=I$), poi premoltiplico per $\e^{At}$.
+\end{itemize}
+\begin{align}
+  \e^{-At}\big[\dot x(t)-Ax(t)\big]=\e^{-At}Bu(t)
+    &\;\freccia\; \frac{d}{dt}\big[\e^{-At}x(t)\big]=\e^{-At}Bu(t) \\
+  \e^{-At}x(t)-x(0)=\int_0^t\e^{-A\tau}Bu(\tau)\,d\tau
+    &\;\freccia\; x(t)=\e^{At}x(0)+\int_0^t\e^{A(t-\tau)}Bu(\tau)\,d\tau.
+\end{align}
+Evoluzione libera ($\e^{At}$ fa avanzare lo stato di $t$) + evoluzione forzata (ogni spinta
+$Bu(\tau)\,d\tau$ evolve per il tempo che resta, $t-\tau$).
+
+\paragraph{Su un periodo.} da $kT$ a $(k+1)T$ (tempo-invariante); la ZOH tiene
+$u_H(\tau)=u_d(k)$ costante -> esce dall'integrale e resta la matrice $\Gamma$; poi cambio
+variabile $\sigma=(k+1)T-\tau$, $d\tau=-d\sigma$:
+{\footnotesize
+\begin{align}
+  x_d(k+1)=\e^{AT}x_d(k)+\int_{kT}^{(k+1)T}\!\!\e^{A[(k+1)T-\tau]}B\,u_H(\tau)\,d\tau
+    &\;\freccia\; x_d(k+1)=\e^{AT}x_d(k)+\Gamma\,u_d(k) \\
+  \Gamma=\int_{kT}^{(k+1)T}\!\!\e^{A[(k+1)T-\tau]}d\tau\,B
+    &\;\freccia\; \Gamma=\int_0^{T}\e^{A\sigma}d\sigma\,B\quad\text{(non dipende da $k$)}.
+\end{align}}%
+
+\begin{soluzione}[Equivalente discreto in variabili di stato]
+\begin{equation}
+  x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k),\quad y_d(k)=C\,x_d(k)+D\,u_d(k),
+  \qquad \Phi=\e^{AT},\quad \Gamma=\int_0^{T}\e^{A\sigma}d\sigma\;B.
+\end{equation}
+Esatto, non un'approssimazione come Eulero: tra due campioni l'ingresso è davvero costante.
+$\Phi$ = dove va lo stato in un periodo senza ingresso; $\Gamma$ = spostamento dovuto a un
+ingresso unitario tenuto per un periodo.
+\end{soluzione}
+
+\paragraph{Calcolo di $\Phi$ e $\Gamma$.} serie, integrata termine a termine per $\Gamma$:
+\begin{equation}
+  \Phi=I+AT+\frac{(AT)^2}{2}+\frac{(AT)^3}{3!}+\cdots
+  \;\freccia\;
+  \Gamma=\Big[IT+\frac{AT^2}{2}+\frac{A^2T^3}{3!}+\cdots\Big]B.
+\end{equation}
+$A$ nilpotente ($A^j=0$) -> la serie si ferma. Altrimenti tronco: conta $\|AT\|$ piccolo, non solo
+$T$ piccolo (con $T=1$~ms e autovalori $\sim-1000$, $AT\approx-1$). In MATLAB \texttt{expm}.
+
+\newpage
+\paragraph{Funzione di trasferimento.} anticipo $\Zt[x_d(k+1)]=z\,X_d(z)$ (c.i.\ nulle); $z$ è
+scalare -> $zX_d=zI\,X_d$:
+\begin{align}
+  zX_d(z)=\Phi X_d(z)+\Gamma U_d(z)
+    &\;\freccia\; X_d(z)=(zI-\Phi)^{-1}\Gamma\,U_d(z) \\
+  Y_d(z)=C\,X_d(z)+D\,U_d(z)
+    &\;\freccia\; Y_d(z)=\big[C\,(zI-\Phi)^{-1}\Gamma+D\big]\,U_d(z).
+\end{align}
+
+\begin{soluzione}[Funzione di trasferimento del DTE]
+\begin{equation}
+  P_d(z)=C\,(zI-\Phi)^{-1}\Gamma+D=C\,\frac{\mathrm{adj}(zI-\Phi)}{\det(zI-\Phi)}\,\Gamma+D.
+\end{equation}
+$\det(zI-\Phi)$ ha grado $n$ -> $P_d(z)$ razionale, poli = autovalori di $\Phi$ (salvo
+cancellazioni). Modi $t^j\e^{\lambda_it}$ campionati -> $k^j\lambda_{id}^{\,k}$, con
+$\lambda_{id}=\e^{\lambda_iT}$: la mappa è l'esponenziale.
+\end{soluzione}
+
+\subsection{Esempio: il doppio integratore}
+
+Massa unitaria: $x_1$ posizione, $x_2$ velocità, $u$ forza.
+
+\noindent
+\begin{minipage}{0.48\textwidth}
+\begin{equation}
+  A=\begin{bmatrix}0&1\\0&0\end{bmatrix},\ \
+  B=\begin{bmatrix}0\\1\end{bmatrix},\ \
+  C=\begin{bmatrix}1&0\end{bmatrix},\ \ D=0.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.50\textwidth}
+\begin{equation}
+  A^2=\begin{bmatrix}0&0\\0&0\end{bmatrix}
+  \;\freccia\;
+  \Phi=I+AT=\begin{bmatrix}1&T\\0&1\end{bmatrix}.
+\end{equation}
+\end{minipage}
+
+\begin{align}
+  \Gamma=\Big(IT+A\frac{T^2}{2}\Big)B
+    &\;\freccia\; \Gamma=\begin{bmatrix}T&T^2/2\\0&T\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}
+    =\begin{bmatrix}T^2/2\\ T\end{bmatrix} \\
+  zI-\Phi=\begin{bmatrix}z-1&-T\\0&z-1\end{bmatrix}
+    &\;\freccia\; \det=(z-1)^2,\quad \mathrm{adj}=\begin{bmatrix}z-1&T\\0&z-1\end{bmatrix} \\
+  C\,\mathrm{adj}(zI-\Phi)\,\Gamma=\begin{bmatrix}z-1&T\end{bmatrix}\begin{bmatrix}T^2/2\\ T\end{bmatrix}
+    &\;\freccia\; C\,\mathrm{adj}\,\Gamma=(z-1)\frac{T^2}{2}+T^2=\frac{T^2}{2}\,(z+1).
+\end{align}
+
+\begin{soluzione}[Doppio integratore campionato]
+\begin{equation}
+  \frac{1}{s^2}
+  \;\freccia\;
+  P_d(z)=\frac{T^2}{2}\,\frac{z+1}{(z-1)^2}.
+\end{equation}
+Due poli in $z=1=\e^{0\cdot T}$ e uno \emph{zero in $z=-1$} che $1/s^2$ non ha: primo esempio di
+zero di campionamento (Unità 4).
+\end{soluzione}
+Lettura fisica: forza costante $u$ per un tempo $T$ -> la velocità cresce di $Tu$, la posizione di
+$T\,x_2+\frac{T^2}{2}u$ (moto uniformemente accelerato).
+
+\newpage
+\section{Dalla funzione di trasferimento alle variabili di stato}
+
+\paragraph{Perché.} $P(s)\Leftrightarrow\Sigma$: stessa dinamica, ma con lo stato si guarda
+dentro (``into the guts of the system''). Per $P_d$ basta discretizzare le matrici, senza
+calcolare evoluzioni nel tempo: MATLAB fa così (converte in variabili di stato, \texttt{expm},
+riconverte).
+
+\paragraph{Denominatore monico.} $P(s)$ strettamente propria:
+\begin{equation}
+  P(s)=\frac{N(s)}{D(s)}=\frac{b_ms^m+b_{m-1}s^{m-1}+\dots+b_0}{s^n+a_{n-1}s^{n-1}+\dots+a_0},
+  \qquad n>m.
+\end{equation}
+
+\paragraph{Caso $n=2$.} variabile ausiliaria $V$: separo la dinamica (denominatore) dalla
+combinazione d'uscita (numeratore); stati $v$ e $\dot v$:
+\begin{align}
+  V(s)=\frac{U(s)}{s^2+a_1s+a_0}
+    &\;\freccia\; \ddot v=-a_0v-a_1\dot v+u,\qquad Y(s)=(b_1s+b_0)\,V(s) \\
+  x_1=v,\ \ x_2=\dot v
+    &\;\freccia\; \dot x_1=x_2,\quad \dot x_2=-a_0x_1-a_1x_2+u,\quad y=b_0x_1+b_1x_2.
+\end{align}
+\begin{equation}
+  \dot x=\underbrace{\begin{bmatrix}0&1\\-a_0&-a_1\end{bmatrix}}_{A}x
+  +\underbrace{\begin{bmatrix}0\\1\end{bmatrix}}_{B}u,
+  \qquad y=\underbrace{\begin{bmatrix}b_0&b_1\end{bmatrix}}_{C}x .
+\end{equation}
+\paragraph{Verifica.} $\det(sI-A)=s^2+a_1s+a_0$:
+\begin{equation}
+  (sI-A)^{-1}B=\frac{1}{s^2+a_1s+a_0}\begin{bmatrix}1\\ s\end{bmatrix}
+  \;\freccia\;
+  C(sI-A)^{-1}B=\frac{b_0+b_1s}{s^2+a_1s+a_0}=P(s).
+\end{equation}
+
+\begin{soluzione}[Forma canonica di controllo]
+\begin{equation}
+  \dot x=\begin{bmatrix}
+  0&1&0&\cdots&0\\
+  \vdots&&\ddots&&\vdots\\
+  0&0&\cdots&0&1\\
+  -a_0&-a_1&\cdots&\cdots&-a_{n-1}
+  \end{bmatrix}x+\begin{bmatrix}0\\\vdots\\0\\1\end{bmatrix}u,
+  \qquad
+  y=\begin{bmatrix}b_0&b_1&\cdots&b_{n-1}\end{bmatrix}x,\quad D=0.
+\end{equation}
+$1$ sulla sopradiagonale, coefficienti del denominatore cambiati di segno nell'ultima riga; $B$
+tutto zero tranne l'ultimo; $C$ = coefficienti del numeratore.
+\end{soluzione}
+
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Grado relativo $n-m>1$ -> i coefficienti da $b_{m+1}$ a $b_{n-1}$ sono nulli.
+  \item Solo strettamente proprie; caso proprio ($n=m$): divido prima, il quoziente costante è $D$.
+  \item Es.: $\frac{1}{s^2}$ -> doppio integratore (la $A$ nilpotente); $\frac{b_0}{s+a_0}$ ->
+        $A=-a_0$, $B=1$, $C=b_0$.
+\end{itemize}
+
+\paragraph{Il cerchio si chiude.}
+\begin{equation}
+  P(s)
+  \;\freccia[\substack{\text{forma}\\\text{canonica}}]\;
+  A,\,B,\,C
+  \;\freccia\;
+  \Phi=\e^{AT},\ \ \Gamma=\int_0^T\e^{A\sigma}d\sigma\,B
+  \;\freccia\;
+  P_d(z)=C(zI-\Phi)^{-1}\Gamma.
+\end{equation}
+
+\newpage
+\section{\texorpdfstring{$P_d$ con le funzioni di trasferimento}{Pd con le funzioni di trasferimento}}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Segnale a scatola.} $\delta(k)$ dopo la tenuta è un rettangolo di durata $T$: gradino
+che sale in $0$ meno gradino che sale in $T$,
+\begin{equation}
+  h(t)=\delta_{-1}(t)-\delta_{-1}(t-T).
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.8cm, font=\scriptsize]
+  \draw[thick] (0,0) -- (0,1); \fill (0,1) circle (1.4pt);
+  \draw[-{Stealth[length=1.4mm]}] (-0.4,0) -- (2.2,0) node[below] {$k$};
+  \node[below] at (0,0) {$0$}; \node[above] at (0,1) {$\delta(k)$};
+  \begin{scope}[xshift=1.7cm]
+  \draw[pattern=north east lines] (0,0) rectangle (1,1);
+  \draw[thick] (-0.3,0) -- (0,0) -- (0,1) -- (1,1) -- (1,0) -- (2,0);
+  \draw[-{Stealth[length=1.4mm]}] (-0.4,0) -- (2.3,0) node[below] {$t$};
+  \node[below] at (0,0) {$0$}; \node[below] at (1,0) {$T$}; \node[above] at (0.5,1) {$h(t)$};
+  \end{scope}
+  \begin{scope}[xshift=3.5cm]
+  \draw[thick] (-0.3,0) -- (0,0) -- (0,1) -- (2,1);
+  \draw[thick, dashed] (1,0) -- (1,-0.8) -- (2,-0.8);
+  \draw[-{Stealth[length=1.4mm]}] (-0.4,0) -- (2.3,0) node[below] {$t$};
+  \node[below left] at (0,0) {$0$}; \node[above] at (1,0) {$T$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Mosaico.} una sequenza qualunque, dopo la tenuta, è una somma di rettangoli traslati e
+scalati:
+\begin{equation}
+  h^*(t)=u_d(0)\,h(t)+u_d(1)\,h(t-T)+u_d(2)\,h(t-2T)+\cdots
+\end{equation}
+LTI -> sovrapposizione -> il mattone di qualunque risposta è la risposta al rettangolo.
+
+\paragraph{Laplace del rettangolo.} ritardo $\Lap[f(t-\tau)]=\e^{-s\tau}F(s)$:
+\begin{equation}
+  H(s)=\frac1s-\frac1s\,\e^{-sT}
+  \;\freccia\;
+  Y(s)=P(s)H(s)=\underbrace{P(s)\frac1s}_{Y_1(s)}-\underbrace{P(s)\frac1s\,\e^{-sT}}_{Y_2(s)}.
+\end{equation}
+$Y_1$ = risposta al gradino; $Y_2$ = risposta al gradino ritardato -> $P$ tempo-invariante ->
+$y_2(t)=y_1(t-T)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (d) {$\delta(k)$};
+  \node[block, right=4mm of d] (H) {$H_0$};
+  \node[block, right=5mm of H] (P) {$P(s)$};
+  \node[right=4mm of P] (y) {$y(t)$};
+  \draw[sig] (d) -- (H); \draw[sig] (H) -- (P); \draw[sig] (P) -- (y);
+  \node[right=5mm of y] (eq) {$\equiv$};
+  \node[block, right=24mm of eq, yshift=5mm] (P1) {$P(s)$};
+  \node[block, right=24mm of eq, yshift=-5mm] (P2) {$P(s)$};
+  \draw[sig] ($(P1.west)+(-18mm,0)$) node[above right] {$\delta_{-1}(t)$} -- (P1);
+  \draw[sig] ($(P2.west)+(-18mm,0)$) node[below right] {$\delta_{-1}(t-T)$} -- (P2);
+  \node[sum, right=8mm of P1, yshift=-5mm] (s) {};
+  \draw[sig] (P1) -| node[pos=0.3, above] {$Y_1$} node[pos=0.9, left] {$+$} (s);
+  \draw[sig] (P2) -| node[pos=0.3, below] {$Y_2$} node[pos=0.9, left] {$-$} (s);
+  \draw[sig] (s) -- ++(6mm,0) node[right] {$Y$};
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Campionamento e trasformata Z.} il ramo del gradino ritardato dà gli stessi campioni,
+ritardati di un passo -> $z^{-1}$:
+\begin{align}
+  y_d(k)=y_1(kT)-y_1\big((k-1)T\big)
+    &\;\freccia\; Y_d(z)=Y_{1d}(z)-z^{-1}Y_{1d}(z) \\
+  U_d(z)=\Zt[\delta(k)]=1
+    &\;\freccia\; P_d(z)=Y_d(z)=\big(1-z^{-1}\big)\,Y_{1d}(z).
+\end{align}
+
+\begin{soluzione}[Equivalente con tenuta di ordine zero]
+\begin{equation}
+  P_d(z)=\big(1-z^{-1}\big)\,\Zt\Big[\frac{P(s)}{s}\Big].
+\end{equation}
+$\Zt[P(s)/s]$ è un abuso di notazione: trasformata Z dei \emph{campioni della risposta al gradino}
+di $P(s)$. Per questo si chiama equivalente invariante al gradino: nei campioni, la risposta al
+gradino di $P_d$ coincide con quella di $P$.
+\end{soluzione}
+Non è una sostituzione $s\leftrightarrow f(z)$ come Eulero o Tustin: serve il passaggio per il
+rettangolo.
+
+\newpage
+\subsection{Caso generale: poli reali e semplici}
+
+$P(s)$ strettamente propria, poli reali semplici $p_1,\dots,p_n$; il gradino aggiunge $p_0=0$:
+\begin{align}
+  \frac{P(s)}{s}=\sum_{i=0}^{n}\frac{R_i}{s-p_i}
+    &\;\freccia[\Lap^{-1}]\; y_1(t)=R_0\,\delta_{-1}(t)+\sum_{i=1}^{n}R_i\,\e^{p_it} \\
+  y_{1d}(k)=R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,p_{id}^{\,k},\ \ p_{id}=\e^{p_iT}
+    &\;\freccia[\Zt]\; Y_{1d}(z)=\frac{R_0}{1-z^{-1}}+\sum_{i=1}^{n}\frac{R_i}{1-p_{id}z^{-1}}.
+\end{align}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Residui: $R_i=\lim_{s\to p_i}(s-p_i)\,\frac{P(s)}{s}$ (o principio d'identità dei
+        polinomi).
+  \item Gradino discreto: $\Zt[\delta_{-1}(k)]=\sum_k z^{-k}=\frac{1}{1-z^{-1}}$ (serie
+        geometrica, $|z|>1$).
+\end{itemize}
+A denominatore comune, poi moltiplico per $(1-z^{-1})$, che si semplifica (il gradino serviva
+solo a costruire il rettangolo):
+\begin{equation}
+  Y_{1d}(z)=\frac{N_d(z)}{\big(1-z^{-1}\big)D_d^*(z)},\quad D_d^*(z)=\prod_{i=1}^{n}\big(1-p_{id}z^{-1}\big)
+  \;\freccia\;
+  P_d(z)=\frac{N_d(z)}{D_d^*(z)}.
+\end{equation}
+
+\begin{soluzione}[Poli e zeri dell'equivalente con tenuta]
+Poli: $p_{id}=\e^{p_iT}$, stesso numero di $P(s)$. Zeri: ``hidden story'' -> dipendono da come i
+modi si combinano (residui) e possono comparire zeri in più, anche in posizioni cattive (zeri di
+campionamento, Unità 4).
+\end{soluzione}
+
+\subsection{Tavole e \texttt{c2d}}
+
+\noindent
+\begin{minipage}{0.50\textwidth}
+\textbf{Tavole.} corrispondenze $Y(s)$, $y(t)$, $Y(z)$, $y_d(k)$: danno la trasformata dei
+\emph{campioni} di $y(t)$, non l'equivalente con tenuta.
+
+\smallskip
+\textbf{Errore tipico.} per $P(s)=\frac{p}{s+p}$ non prendo la riga $\frac{p}{s+p}$ (risposta
+impulsiva campionata): prendo la riga di $\frac{P(s)}{s}=\frac1s\cdot\frac{p}{s+p}$ e moltiplico
+per $(1-z^{-1})$. Se lo dimentico resta un polo in $z=1$ che col processo non c'entra.
+``You have to use your brain''.
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{cc|cc}
+\hline
+$Y(s)$ & $y(t)$ & $Y(z)$ & $y_d(k)$ \\
+\hline
+$\frac1s$ & $\delta_{-1}(t)$ & $\frac{1}{1-z^{-1}}$ & $\delta_{-1}(k)$ \\
+$\frac{1}{s+p}$ & $\e^{-pt}$ & $\frac{1}{1-\e^{-pT}z^{-1}}$ & $\e^{-pkT}$ \\
+$\frac1s\frac{p}{s+p}$ & $1-\e^{-pt}$ & $\frac{(1-\e^{-pT})z^{-1}}{(1-z^{-1})(1-\e^{-pT}z^{-1})}$ & $1-\e^{-pkT}$ \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\paragraph{MATLAB.} \texttt{c2d(P, T, 'zoh')}: accetta funzioni di trasferimento e variabili di
+stato; con \texttt{'tustin'} e \texttt{'matched'} dà le approssimazioni dell'Unità 1. Il conto a
+mano serve a capire se il computer risponde al problema giusto (un segno sbagliato -> sistema
+instabile). All'esame a mano solo casi semplicissimi.
+
+\newpage
+\section{\texorpdfstring{Esempio $10/(s+10)$ e guadagno statico}{Esempio 10/(s+10) e guadagno statico}}
+
+\paragraph{Fratti semplici.} poli semplici in $0$ e $-10$; principio d'identità dei polinomi:
+\begin{align}
+  \frac{10}{s\,(s+10)}=\frac{R_1}{s}+\frac{R_2}{s+10}
+    &\;\freccia\; \frac{10}{s\,(s+10)}=\frac{(R_1+R_2)\,s+10R_1}{s\,(s+10)} \\
+  R_1+R_2=0,\quad 10R_1=10
+    &\;\freccia\; R_1=1,\quad R_2=-1.
+\end{align}
+
+\paragraph{Antitrasformata e campionamento.}
+\begin{equation}
+  y_1(t)=\delta_{-1}(t)\big[1-\e^{-10t}\big]
+  \;\freccia[t=kT]\;
+  y_{1d}(k)=\delta_{-1}(k)-\delta_{-1}(k)\,p_d^{\,k},\qquad p_d=\e^{-10T}.
+\end{equation}
+
+\paragraph{Trasformata Z.} a denominatore comune, poi $(1-z^{-1})$:
+\begin{align}
+  Y_{1d}(z)=\frac{1}{1-z^{-1}}-\frac{1}{1-p_dz^{-1}}
+    &\;\freccia\; Y_{1d}(z)=\frac{z^{-1}(1-p_d)}{\big(1-z^{-1}\big)\big(1-p_dz^{-1}\big)} \\
+  P_d(z)=\big(1-z^{-1}\big)\,Y_{1d}(z)
+    &\;\freccia\; P_d(z)=\frac{z^{-1}(1-p_d)}{1-p_dz^{-1}}=\frac{1-p_d}{z-p_d}.
+\end{align}
+Polo $-10$ -> $p_d=\e^{-10T}$; nessuno zero in più. Con $T=0{,}01$~s: $p_d=0{,}9048$,
+$P_d(z)=\frac{0{,}0952}{z-0{,}9048}$ (uguale a \texttt{c2d}).
+
+\paragraph{Verifica in variabili di stato.} forma canonica: $A=-10$, $B=1$, $C=10$, $D=0$; sistema
+scalare -> esponenziale ordinario:
+\begin{align}
+  \Phi=\e^{-10T}=p_d
+    &\;\freccia\; \Gamma=\int_0^T\e^{-10\sigma}d\sigma=\frac{1-p_d}{10} \\
+  P_d(z)=C\,(z-\Phi)^{-1}\,\Gamma
+    &\;\freccia\; P_d(z)=10\cdot\frac{1}{z-p_d}\cdot\frac{1-p_d}{10}=\frac{1-p_d}{z-p_d}.
+\end{align}
+Stesso risultato, senza fratti semplici, antitrasformate e serie geometriche.
+
+\begin{definizione}[Guadagno statico]
+Ingresso costante unitario; a transitorio finito (tutti i modi spenti) misuro l'uscita a regime.
+Se il sistema è BIBO stabile vale $G(0)$ in continuo e $G_d(1)$ in discreto. Con integratori non
+esiste (rampa): si parla di guadagno di velocità.
+\end{definizione}
+
+\paragraph{Continuo.} $G$ stabile, modi $t^q\e^{\sigma_it}\to0$; teorema del valore finale:
+\begin{equation}
+  Y(s)=G(s)\,\frac1s=\frac{R_0}{s}+\sum_{i,j}\frac{R'_{ij}}{(s-p_i)^j}
+  \;\freccia\;
+  \lim_{t\to\infty}y(t)=\lim_{s\to0}s\,\frac1s\,G(s)=G(0)=R_0.
+\end{equation}
+\paragraph{Discreto.} $\Zt[\delta_{-1}(k)]=\frac{z}{z-1}$, modi $k^q p_{di}^{\,k}\to0$ se
+$|p_{di}|<1$; il termine in $z=1$ è un gradino ritardato di un passo, di ampiezza $R_{d0}$:
+\begin{equation}
+  Y_d(z)=G_d(z)\,\frac{z}{z-1}=\frac{R_{d0}}{z-1}+\cdots
+  \;\freccia\;
+  R_{d0}=Y_d(z)\,(z-1)\Big|_{z=1}=G_d(1).
+\end{equation}
+$z=1$ è l'immagine di $s=0$ ($\e^{0\cdot T}=1$).
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\begin{soluzione}[Guadagno statico dell'equivalente ZOH]
+\begin{equation}
+  G_d(1)=G(0).
+\end{equation}
+Gradino discreto -> dopo la tenuta è un gradino continuo; $G(s)$ va a regime a $G(0)$ e i campioni pure.
+\end{soluzione}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$\delta_{-1}(k)$};
+  \node[block, right=4mm of u] (H) {$H_0$};
+  \node[block, right=6mm of H] (G) {$G(s)$};
+  \coordinate[right=4mm of G] (c);
+  \node[right=6mm of c] (y) {$\to G(0)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- (G);
+  \draw (G) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(H.south west)+(-0.1,-0.15)$) -- ($(c)+(0.5,-0.45)$) node[midway, below=4pt] {$G_d(z)$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent Nell'esempio: $P(0)=1$ e $P_d(1)=\frac{1-p_d}{1-p_d}=1$.
+
+\paragraph{Eulero e Tustin.} in $z=1$ si annulla $1-z^{-1}$, quindi $s\to0$: sopravvivono solo i
+termini di grado zero,
+\begin{equation}
+  G(s)=\frac{b_ms^m+\dots+b_0}{a_ms^m+\dots+a_0}
+  \;\freccia\;
+  G_{dE}(1)=G_{dT}(1)=\frac{b_0}{a_0}=G(0).
+\end{equation}
+Anche le approssimazioni conservano il guadagno statico (utile per discretizzare un filtro in
+fretta).
+
 \end{document}
