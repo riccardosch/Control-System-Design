@@ -1776,4 +1776,655 @@ termini di grado zero,
 Anche le approssimazioni conservano il guadagno statico (utile per discretizzare un filtro in
 fretta).
 
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Zeri instabili}
+
+\section{Progetto diretto del controllore}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Perché serve $P_d$.} progetto basato sul modello -> inverto il processo -> il
+computer deve invertire quello che vede lui, cioè $P_d(z)$, non $P(s)$.
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  P(s)=\frac{B(s)}{A(s)}
+  \;\freccia\;
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=4mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Ipotesi.} $P=B/A$ noto.
+\paragraph{Obiettivo.} $W$ la scelgo io -> ricavo $C$. Esempio del prof:
+\begin{equation}
+  W(s)=\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2},\quad \zeta=0{,}707
+  \;\freccia[s=0]\;
+  W(0)=1.
+\end{equation}
+Risposta piatta fino a $\omega_n$, senza picco (tipo Butterworth) -> l'uscita segue il
+riferimento.
+
+\paragraph{Derivazione.} ometto $(s)$
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Moltiplico per $1+CP$.
+  \item Porto $WCP$ a destra, raccolgo $C$, divido per $P(1-W)$.
+\end{itemize}
+\begin{align}
+  W(1+CP)=CP
+    &\;\freccia\; W+WCP=CP \\
+  C\,(P-WP)=W
+    &\;\freccia\; C=\frac{W}{P\,(1-W)}.
+\end{align}
+
+\begin{soluzione}[Progetto diretto del controllore]
+Dati il processo $P=B/A$ e l'anello chiuso desiderato $W$:
+\begin{equation}
+  C=\frac{1}{P}\cdot\frac{W}{1-W},
+  \qquad \frac{1}{P}=\frac{A}{B}.
+\end{equation}
+Vale uguale in discreto con $P_d$, $W_d$, $C_d$.
+\end{soluzione}
+
+\paragraph{Zeri -> poli.} gli zeri di $P$ diventano poli di $C$
+\begin{equation}
+  B=0 \ \text{(zeri di $P$)}
+  \;\freccia[1/P]\;
+  \text{poli di $C$}.
+\end{equation}
+
+% definizione e grafico affiancati: il capitolo resta in una pagina anche con il titolo dell'unità
+\noindent
+\begin{minipage}{0.5\textwidth}
+\begin{definizione}[Zeri instabili]
+Zeri nella stessa regione dei poli instabili: $\mathrm{Re}[s]>0$ in continuo, $|z|>1$ in
+discreto.
+\end{definizione}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize, scale=0.75]
+  % piano s: semipiano sinistro tratteggiato
+  \fill[pattern=north east lines] (-1.1,-0.85) rectangle (0,0.85);
+  \draw[-{Stealth[length=1.6mm]}] (-1.3,0) -- (1.3,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+  \node at (0,-1.2) {piano $s$};
+  % mappa
+  \draw[sig] (2,0) -- node[above] {$z=\e^{sT}$} (3.9,0);
+  % piano z: interno del cerchio unitario tratteggiato
+  \begin{scope}[xshift=5.7cm]
+    \fill[pattern=north east lines] (0,0) circle (0.7);
+    \draw (0,0) circle (0.7);
+    \draw[-{Stealth[length=1.6mm]}] (-1.2,0) -- (1.3,0) node[below] {Re};
+    \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+    \node[fill=white, inner sep=1pt] at (0.7,-0.18) {$1$};
+    \node at (0,-1.2) {piano $z$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Perché è un problema.} zero instabile -> $C$ instabile.\\
+Saturazione dell'attuatore -> l'anello si apre -> $C$ diverge da solo.
+
+\paragraph{Integratore.} polo in $s=0$ -> \emph{semplicemente stabile}, non instabile.\\
+Errore costante e anello aperto -> il comando cresce (windup) -> serve l'anti-windup.\\
+Sistema instabile invece -> diverge già solo spostando la condizione iniziale.
+
+\paragraph{Zeri spuri.} compaiono campionando, anche se $P(s)$ non li ha: con ritardi e con
+grado relativo alto -> serve $P_d(z)$ esatto (cap. 3 e 5).
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Ritardo di calcolo}
+
+\noindent
+\begin{minipage}{0.45\textwidth}
+\textbf{Da dove viene.} finora conversioni e calcolo in tempo zero. Il campione è preso
+esattamente in $kT$ (clock), ma l'A/D impiega $T_{ADC}$, la CPU $T_{CPU}$ (anche solo $\times2$
+richiede qualche ciclo di clock), il D/A $T_{DAC}$ -> l'uscita cambia solo dopo.
+\end{minipage}\hfill
+\begin{minipage}{0.53\textwidth}
+\centering
+\begin{tikzpicture}[x=1.1cm, y=0.6cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (6.1,0) node[right] {$t$};
+  \foreach \x/\l in {0/kT, 5.6/(k{+}1)T} \draw (\x,0.12) -- (\x,-0.12) node[below] {$\l$};
+  \fill (0,0) circle (1.6pt);
+  \draw[|-|] (0,0.7) -- node[above] {$T_{ADC}$} (1.3,0.7);
+  \draw[-|] (1.3,0.7) -- node[above] {$T_{CPU}$} (2.5,0.7);
+  \draw[-|] (2.5,0.7) -- node[above] {$T_{DAC}$} (3.7,0.7);
+  \draw[thick] (-0.2,1.9) -- (3.7,1.9) -- (3.7,2.6) -- (5.9,2.6) node[right] {$u_H$};
+  \draw[dashed] (3.7,0) -- (3.7,1.9);
+  \draw[decorate, decoration={brace, mirror, amplitude=3pt}] (0,-1.0) -- node[below=3pt] {$\Delta$} (3.7,-1.0);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[Ritardo di calcolo]
+Tempo tra l'istante di campionamento e la transizione dell'uscita del D/A:
+\begin{equation}
+  \Delta=T_{ADC}+T_{CPU}+T_{DAC},\qquad 0\le\Delta<T .
+\end{equation}
+Ipotesi del prof: tutto finisce prima del campione successivo.
+\end{definizione}
+
+\paragraph{Spostare il ritardo sul processo.} stesso comportamento di convertitori e CPU
+istantanei con un ritardo puro $\e^{-s\Delta}$ davanti al processo -> processo virtuale
+$P^*(s)=\e^{-s\Delta}P(s)$. Il computer ``non sa'' del proprio ritardo: calcola come se leggesse in
+$kT$ e rispondesse subito; il ritardo sta ``nelle sue viscere'', ma attaccato al processo semplifica
+la vita.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=5mm of u] (H) {$H_0$};
+  \node[block, right=8mm of H] (D) {$\e^{-s\Delta}$};
+  \node[block, right=5mm of D] (P) {$P(s)$};
+  \coordinate[right=5mm of P] (c);
+  \node[right=7mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- node[above] {$u_H$} (D); \draw[sig] (D) -- (P);
+  \draw (P) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \draw[decorate, decoration={brace, amplitude=4pt}]
+    ($(D.north west)+(0,0.1)$) -- ($(P.north east)+(0,0.1)$) node[midway, above=4pt] {$P^*(s)$};
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(H.south west)+(-0.1,-0.15)$) -- ($(c)+(0.5,-0.45)$) node[midway, below=4pt] {$P_{dd}(z)$};
+\end{tikzpicture}
+\end{center}
+
+\begin{definizione}[Equivalente discreto con ritardo]
+$P_{dd}(z)$ = equivalente discreto (tenuta + campionatore) del processo virtuale
+$\e^{-s\Delta}P(s)$: è il sistema visto dalla CPU.
+\end{definizione}
+Ritardo puro: $y(t)=u(t-\Delta)$ -> $\e^{-s\Delta}$, non razionale (non ha un numero finito di poli
+e zeri) -> con le funzioni di trasferimento è scomodo, con le variabili di stato si fa
+(``better handled in the state variable setting'').
+
+\paragraph{L'ingresso cambia a metà periodo.} al processo arriva $u_H(t-\Delta)$: in ogni periodo
+vale ancora il comando precedente per un tempo $\Delta$, poi quello attuale per $T-\Delta$.
+
+\medskip
+\noindent
+\begin{minipage}{0.55\textwidth}
+\begin{equation}
+  \dot x(t)=Ax(t)+B\,u_H(t-\Delta)
+\end{equation}
+\begin{equation}
+  u_H(t-\Delta)=
+  \begin{cases}
+    u_d(k-1) & kT\le t<kT+\Delta\\
+    u_d(k)   & kT+\Delta\le t<(k+1)T
+  \end{cases}
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=1.3cm, y=0.6cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (3.3,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.7);
+  \draw[thick] (0,1.6) -- (1,1.6) -- (1,0.9) -- (2,0.9) -- (2,2.1) -- (3,2.1);
+  \draw[dashed] (0,0.6) -- (0.6,0.6) -- (0.6,1.6) -- (1.6,1.6) -- (1.6,0.9) -- (2.6,0.9)
+    -- (2.6,2.1) -- (3.1,2.1);
+  \foreach \x/\l in {1/kT, 2/(k{+}1)T} \draw (\x,0.1) -- (\x,-0.1) node[below] {$\l$};
+  \node[above] at (0.45,1.6) {$u_d(k{-}1)$};
+  \node[below] at (1.3,0.9) {$u_d(k)$};
+  \draw[decorate, decoration={brace, amplitude=3pt}] (1,2.0) -- node[above=2pt] {$\Delta$} (1.6,2.0);
+  \draw[thick] (2.25,-1.25) -- ++(0.3,0) node[right] {$u_H(t)$};
+  \draw[dashed] (0.35,-1.25) -- ++(0.3,0) node[right] {$u_H(t-\Delta)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Spezzare l'integrale.} soluzione su un periodo (Unità 3, cap. 2), ma ``do not take out
+immediately the input from the integral'': l'ingresso non è costante su tutto il periodo -> lo
+spezzo nei due tratti costanti.
+{\small
+\begin{gather}
+  x_d(k+1)=\e^{AT}x_d(k)+\int_{kT}^{(k+1)T}\!\!\e^{A[(k+1)T-\sigma]}B\,u_H(\sigma-\Delta)\,d\sigma \\
+  \freccia\; x_d(k+1)=\Phi\,x_d(k)
+  +\underbrace{\int_{kT+\Delta}^{(k+1)T}\!\!\e^{A[(k+1)T-\sigma]}B\,d\sigma}_{\Gamma_0}\;u_d(k)
+  +\underbrace{\int_{kT}^{kT+\Delta}\!\!\e^{A[(k+1)T-\sigma]}B\,d\sigma}_{\Gamma_1}\;u_d(k-1).
+\end{gather}}%
+Cambio variabile $\eta=(k+1)T-\sigma$ (come senza ritardo); in $\Gamma_1$ poi
+$\eta=T-\Delta+\eta'$ e raccolgo $\e^{A(T-\Delta)}$:
+\begin{equation}
+  \Gamma_0=\int_0^{T-\Delta}\e^{A\eta}\,d\eta\;B,
+  \qquad
+  \Gamma_1=\e^{A(T-\Delta)}\int_0^{\Delta}\e^{A\eta}\,d\eta\;B.
+\end{equation}
+Controlli: $\Delta=0$ -> $\Gamma_1=0$ e $\Gamma_0=\Gamma$; sempre $\Gamma_0+\Gamma_1=\Gamma$
+(l'ingresso agisce per un periodo intero, diviso tra i due comandi). Sembrano due ingressi, ma è
+uno solo preso in due istanti.
+
+\paragraph{Stato aumentato.} $u_d(k-1)$ non sta nella forma standard -> lo metto nello stato (il
+prof lo chiama $z(k)$): $x^*(k)=\big[x_d(k);\,u_d(k-1)\big]$, dimensione $n+1$. La seconda riga
+copia il comando attuale nella memoria (la variabile \texttt{u\_1} dell'algoritmo ricorsivo,
+Unità 1 cap. 6).
+\begin{equation}
+  x^*(k+1)=\begin{bmatrix}x_d(k+1)\\u_d(k)\end{bmatrix}
+  \;\freccia\;
+  x^*(k+1)=\underbrace{\begin{bmatrix}\Phi&\Gamma_1\\0&0\end{bmatrix}}_{\Phi^*}x^*(k)
+  +\underbrace{\begin{bmatrix}\Gamma_0\\1\end{bmatrix}}_{\Gamma^*}u_d(k).
+\end{equation}
+
+\paragraph{Uscita.} statica, ma in $kT$ l'ingresso ritardato vale ancora $u_d(k-1)$ -> niente
+più legame diretto dall'ingresso attuale:
+\begin{equation}
+  y(t)=Cx(t)+D\,u_H(t-\Delta)
+  \;\freccia[t=kT]\;
+  y_d(k)=Cx_d(k)+D\,u_d(k-1)=\underbrace{\begin{bmatrix}C&D\end{bmatrix}}_{C^*}x^*(k).
+\end{equation}
+
+\begin{soluzione}[Equivalente discreto con ritardo di calcolo]
+\begin{equation}
+  \begin{cases}x^*(k+1)=\Phi^*x^*(k)+\Gamma^*u_d(k)\\ y_d(k)=C^*x^*(k)\end{cases}
+  \;\freccia\;
+  P_{dd}(z)=C^*\big(zI-\Phi^*\big)^{-1}\Gamma^*.
+\end{equation}
+$\Phi^*$ triangolare a blocchi -> $\det(zI-\Phi^*)=z\det(zI-\Phi)$: i poli di prima più un polo in
+$z=0$ (un passo di ritardo). Il numeratore cambia in modo non banale: lì compare lo zero.
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Dimensione infinita in continuo.} funzione di trasferimento razionale -> stato fatto di
+$n$ numeri. Con un ritardo continuo lo stato è una \emph{funzione}: nastro trasportatore lungo
+$\ell$, il materiale caricato in testa esce in fondo dopo un po'; l'uscita futura dipende dal
+profilo del materiale sul nastro, una funzione su $[0,\ell]$ (la storia dell'ingresso).
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.62, font=\scriptsize]
+  \draw (0,0) circle (0.35); \draw (6,0) circle (0.35);
+  \draw (0,0.35) -- (6,0.35); \draw (0,-0.35) -- (6,-0.35);
+  \draw (-0.5,2.3) -- (0.5,2.3) -- (0.15,1.6) -- (-0.15,1.6) -- cycle;
+  \draw[sig] (0,1.55) -- node[right] {$u(t)$} (0,0.6);
+  \draw[pattern=north east lines] (0.45,0.35) .. controls (1.2,0.9) and (2.0,0.5) .. (2.8,0.8)
+    .. controls (3.6,1.0) and (4.4,0.5) .. (5.6,0.7) -- (5.6,0.35) -- cycle;
+  \draw[sig] (6.4,0.35) -- (7.3,0.35) node[right] {$y(t)$};
+  \draw[<->] (0,-0.8) -- node[below] {$\ell$} (6,-0.8);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent In discreto con $\Delta<T$ basta \emph{uno} stato in più, il comando precedente (con
+$T\le\Delta<2T$ due, e così via): i ritardi in tempo discreto sono facili. Quando conta: con
+$T\gg\Delta$ è un raffinamento; nel moto di alta precisione no, perché il ritardo può introdurre uno
+\emph{zero instabile} (cap. 3).
+
+\newpage
+\section{Esempi con ritardo}
+
+\paragraph{Integratore senza ritardo.} $P(s)=1/s$, $\dot x=u_H$, $y=x$ -> $A=0$, $B=1$, $C=1$,
+$D=0$:
+\begin{equation}
+  \Phi=\e^{0}=1,\quad \Gamma=\int_0^T d\sigma=T
+  \;\freccia\;
+  P_d(z)=C(zI-\Phi)^{-1}\Gamma=\frac{T}{z-1}.
+\end{equation}
+Polo in $\e^{0\cdot T}=1$, nessuno zero (ingresso $1$ per un periodo -> rampa che in $T$ vale $T$).
+
+\paragraph{Con il ritardo.} $T=1$~s, $\Delta=0{,}6$~s (grande apposta, per vedere l'effetto):
+\begin{align}
+  \Gamma_0=\int_0^{T-\Delta}d\sigma=T-\Delta
+    &\;\freccia\; \Gamma_0=0{,}4 \\
+  \Gamma_1=\e^{0}\int_0^{\Delta}d\sigma=\Delta
+    &\;\freccia\; \Gamma_1=0{,}6 .
+\end{align}
+\begin{equation}
+  x_d(k+1)=x_d(k)+0{,}4\,u_d(k)+0{,}6\,u_d(k-1).
+\end{equation}
+Pesi = durate: il comando attuale agisce per $0{,}4$~s, quello precedente per $0{,}6$~s.
+
+\paragraph{Stato aumentato.} con $D=0$:
+\begin{equation}
+  \Phi^*=\begin{bmatrix}1&0{,}6\\0&0\end{bmatrix},\quad
+  \Gamma^*=\begin{bmatrix}0{,}4\\1\end{bmatrix},\quad
+  C^*=\begin{bmatrix}1&0\end{bmatrix}.
+\end{equation}
+Inversa $2\times2$: scambio la diagonale, cambio segno agli altri, divido per il determinante.
+\begin{align}
+  zI-\Phi^*=\begin{bmatrix}z-1&-0{,}6\\0&z\end{bmatrix}
+    &\;\freccia\; (zI-\Phi^*)^{-1}=\frac{1}{z(z-1)}\begin{bmatrix}z&0{,}6\\0&z-1\end{bmatrix} \\
+  C^*\,\mathrm{adj}(zI-\Phi^*)=\begin{bmatrix}z&0{,}6\end{bmatrix}
+    &\;\freccia\; C^*\,\mathrm{adj}(zI-\Phi^*)\,\Gamma^*=0{,}4z+0{,}6.
+\end{align}
+
+\begin{soluzione}[Integratore con ritardo $\Delta=0{,}6\,T$]
+\begin{equation}
+  P_{dd}(z)=\frac{0{,}4z+0{,}6}{z\,(z-1)}=\frac{0{,}4\,(z+1{,}5)}{z\,(z-1)}.
+\end{equation}
+Poli in $1$ (integratore) e in $0$ (ritardo): ``as promised'' il denominatore cresce di uno. Uno
+\emph{zero in $-1{,}5$} che $1/s$ non ha, fuori dal cerchio unitario.
+\end{soluzione}
+
+\begin{definizione}[Inversa instabile]
+Un sistema discreto ha inversa instabile se ha zeri fuori dal cerchio unitario -> problemi nel
+progetto diretto (cap. 1 e 4). Non insormontabili, ma bisogna saperlo \emph{prima} di progettare.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Caso generale.} stesso conto con $\Gamma_0=T-\Delta$ e $\Gamma_1=\Delta$; lo zero dipende
+solo dal rapporto $\Delta/T$:
+\begin{equation}
+  P_{dd}(z)=\frac{(T-\Delta)\,z+\Delta}{z\,(z-1)}
+  \;\freccia\;
+  z_0=-\frac{\Delta}{T-\Delta}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=4.2cm, y=0.36cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,-1) rectangle (1,-6.2);
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (1.12,0) node[below] {$\Delta/T$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-6.4) -- (0,0.9) node[left] {$z_0$};
+  \draw[thick, domain=0:0.861, samples=80] plot (\x,{-\x/(1-\x)});
+  \foreach \x/\l in {0.5/0{,}5, 1/1} \draw (\x,0.15) -- (\x,-0.15) node[above=3pt] {$\l$};
+  \draw (0.02,-1) -- (-0.02,-1) node[left] {$-1$};
+  \draw[dashed] (0.5,0) -- (0.5,-1);
+  \fill (0.6,-1.5) circle (1.6pt);
+  \node[right, fill=white, inner sep=1pt] at (0.63,-1.5) {$-1{,}5$};
+  \node[fill=white, inner sep=1pt] at (0.3,-4.2) {zero instabile};
+\end{tikzpicture}
+\end{minipage}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $|z_0|>1$ per $\Delta>T-\Delta$: \emph{instabile per $\Delta>T/2$}.
+  \item $\Delta=0$: zero in $0$, cancella il polo in $0$ -> $T/(z-1)$.
+  \item $\Delta\to T$: zero all'infinito -> $T/[z(z-1)]$, un passo intero di ritardo.
+\end{itemize}
+
+\paragraph{$\boldsymbol{10/(s+10)}$ con ritardo.} compito del prof: $T=0{,}1$~s, $\Delta=0{,}065$~s
+(appunti; nella registrazione $0{,}067$~s). $A=-10$, $B=1$, $C=10$, $D=0$:
+\begin{align}
+  \Phi=\e^{-10T}=\e^{-1}
+    &\;\freccia\; \Phi\simeq0{,}3679 \\
+  \Gamma_0=\int_0^{T-\Delta}\e^{-10\sigma}d\sigma=\frac{1-\e^{-10(T-\Delta)}}{10}
+    &\;\freccia\; \Gamma_0\simeq0{,}02953 \\
+  \Gamma_1=\e^{-10(T-\Delta)}\int_0^{\Delta}\e^{-10\sigma}d\sigma
+    &\;\freccia\; \Gamma_1=\e^{-10(T-\Delta)}\,\frac{1-\e^{-10\Delta}}{10}\simeq0{,}03368 .
+\end{align}
+Stessa struttura dell'integratore:
+\begin{equation}
+  \Phi^*=\begin{bmatrix}\Phi&\Gamma_1\\0&0\end{bmatrix},\ \
+  \Gamma^*=\begin{bmatrix}\Gamma_0\\1\end{bmatrix},\ \
+  C^*=\begin{bmatrix}10&0\end{bmatrix}
+  \;\freccia\;
+  (zI-\Phi^*)^{-1}=\frac{1}{z(z-\Phi)}\begin{bmatrix}z&\Gamma_1\\0&z-\Phi\end{bmatrix}.
+\end{equation}
+
+\begin{soluzione}[$10/(s+10)$ con ritardo: $T=0{,}1$~s, $\Delta=0{,}065$~s]
+\begin{equation}
+  P_{dd}(z)=\frac{10\,(\Gamma_0z+\Gamma_1)}{z\,(z-\Phi)}
+  \;\freccia\;
+  P_{dd}(z)\simeq\frac{0{,}2953\,z+0{,}3368}{z\,(z-0{,}3679)} .
+\end{equation}
+Zero in $-1{,}14$: instabile, perché $\Delta>T/2$ (con $\Delta=0{,}067$~s in $-1{,}25$).
+$P_{dd}(1)=1=P(0)$: il ritardo non cambia il guadagno statico.
+\end{soluzione}
+\noindent Senza ritardo era $P_d(z)=\frac{1-\e^{-1}}{z-\e^{-1}}$ (Unità 3, cap. 5): il ritardo aggiunge il
+polo in $0$ e lo zero. ``An exercise that you will do once in your life''.
+
+\newpage
+\section{\texorpdfstring{Cancellazione con $B^+$ e $B^-$}{Cancellazione con B+ e B-}}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il controllore che si otterrebbe.} progetto diretto (cap. 1) sull'integratore con
+ritardo (cap. 3):
+\begin{equation}
+  C_d(z)=\frac{1}{P_{dd}(z)}\cdot\frac{W(z)}{1-W(z)}
+  \;\freccia\;
+  C_d(z)=\frac{z\,(z-1)}{0{,}4\,(z+1{,}5)}\cdot\frac{W(z)}{1-W(z)}.
+\end{equation}
+Lo zero in $-1{,}5$ diventa un polo di $C_d$ -> controllore \emph{instabile}.
+
+\paragraph{Perché è un problema: la saturazione.} un collega teorico diceva al prof: nessun
+problema, ad anello chiuso tutti i modi vanno a zero, anche quelli di $C_d$. Ma così non si
+considera la realtà, che si presenta con la saturazione.
+
+\begin{definizione}[Saturazione]
+L'attuatore non può dare il comando richiesto: tra controllore e processo c'è una funzione di
+saturazione (es.\ uscita limitata tra $-10$ e $+10$).
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+Se $C_d$ chiede più di $10$ arriva $10$ -> è come avere $C_d$ scollegato e il processo con
+ingresso costante $10$ -> anello \emph{aperto} -> $C_d$ instabile diverge da solo. ``Be very
+careful when you open the loop on an unstable system'': un processo instabile è dato, un
+controllore instabile no. Come il windup (cap. 1), ma peggio: diverge esponenzialmente.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  % anello con saturazione
+  \node[sum] (s) at (0.4,0) {};
+  \node[block] (C) at (1.4,0) {$C_d$};
+  \node[block, minimum width=11mm] (sat) at (2.9,0) {};
+  \draw ($(sat.center)+(-0.4,-0.17)$) -- ++(0.22,0) -- ++(0.36,0.34) -- ++(0.22,0);
+  \node[block] (P) at (4.4,0) {$P$};
+  \draw[sig] (-0.2,0) -- (s); \draw[sig] (s) -- (C); \draw[sig] (C) -- (sat);
+  \draw[sig] (sat) -- (P);
+  \draw (P) -- (5.1,0); \draw[sig] (5.1,0) -- (5.1,-0.65) -| (s);
+  \node[above] at (sat.north) {$\pm10$};
+  \node at (2.75,-1.05) {$\equiv$};
+  % anello aperto
+  \node[sum] (s2) at (0.4,-2.0) {};
+  \node[block] (C2) at (1.4,-2.0) {$C_d$};
+  \node[block] (k) at (3.15,-2.0) {$10$};
+  \node[block] (P2) at (4.4,-2.0) {$P$};
+  \draw[sig] (-0.2,-2.0) -- (s2); \draw[sig] (s2) -- (C2); \draw (C2) -- (2.05,-2.0);
+  \draw[thick] (2.05,-2.0) -- ++(0.3,0.25);
+  \draw[sig] (k) -- (P2);
+  \draw (P2) -- (5.1,-2.0); \draw[sig] (5.1,-2.0) -- (5.1,-2.65) -| (s2);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Fattorizzazione del numeratore.} metto in evidenza la parte instabile:
+\begin{equation}
+  P_{dd}(z)=\frac{B(z)}{A(z)}
+  \;\freccia\;
+  P_{dd}(z)=\frac{B^+(z)\,B^-(z)}{A(z)},
+\end{equation}
+$B^+$: zeri con $|z|>1$ (instabili); $B^-$: zeri con $|z|\le1$ (anche quelli sul cerchio).
+Åström e Wittenmark usano la convenzione opposta ($B^+$ = parte cancellabile); seguo il prof.
+
+\paragraph{Il trucco.} $W$ deve contenere gli zeri instabili di $P_{dd}$; $B_W$ = altri zeri a
+scelta, $A_W$ = denominatore desiderato:
+\begin{equation}
+  W(z)=\frac{B^+(z)\,B_W(z)}{A_W(z)}.
+\end{equation}
+Sostituisco nel progetto diretto, moltiplico sopra e sotto la seconda frazione per $A_W$, poi
+semplifico $B^+$:
+\begin{align}
+  C_d=\frac{A}{B^+B^-}\cdot\frac{B^+B_W/A_W}{1-B^+B_W/A_W}
+    &\;\freccia\; C_d=\frac{A}{B^+B^-}\cdot\frac{B^+B_W}{A_W-B^+B_W} \\
+  &\;\freccia\; C_d=\frac{A\,B_W}{B^-\,(A_W-B^+B_W)}.
+\end{align}
+
+\begin{soluzione}[Cancellazione by design]
+\begin{equation}
+  W=\frac{B^+B_W}{A_W}
+  \;\freccia\;
+  C_d=\frac{A\,B_W}{B^-\,(A_W-B^+B_W)}.
+\end{equation}
+$B^+$ non compare al denominatore di $C_d$: nessun polo instabile dovuto agli zeri di $P_{dd}$.
+``It's not an actual cancellation. It's cancellation by design'': lo zero instabile resta
+nell'anello chiuso. Prezzo: $W$ non è più libera, va progettata di conseguenza. Nell'esempio
+$B^+=z+1{,}5$ e $B^-=0{,}4$. Il prof lo annuncia soltanto: ``we'll be coming back''.
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Zeri di campionamento}
+
+\paragraph{Anche senza ritardo.} zeri instabili compaiono anche quando il processo continuo ha
+grado relativo alto (K.\,J.\ Åström, P.\ Hagander, J.\ Sternby, ``Zeros of sampled systems'').
+
+\begin{definizione}[Grado relativo]
+$G(s)=N(s)/D(s)$ con $m=\deg N$ e $n=\deg D$:
+\begin{equation}
+  d=n-m\ge0 .
+\end{equation}
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+Campiono $G(s)$ con la tenuta e ottengo $G_d(z)$. I poli $p_{ci}$ vanno in $\e^{p_{ci}T}$
+(Unità 3). E gli $m$ zeri $z_{cj}$?
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=4mm of u] (H) {$H_0$};
+  \node[block, right=6mm of H] (G) {$G(s)$};
+  \coordinate[right=4mm of G] (c);
+  \node[right=6mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- (G);
+  \draw (G) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(H.south west)+(-0.1,-0.15)$) -- ($(c)+(0.5,-0.45)$) node[midway, below=4pt] {$G_d(z)$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Zeri dei sistemi campionati (Åström)]
+Per $T\to0$:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item gli $m$ zeri di $G(s)$ vanno in $z_{dj}=\e^{z_{cj}T}$;
+  \item compaiono $r=d-1$ zeri \emph{spuri}, radici di $Z_d(z)$:
+\end{itemize}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{cccl}
+\hline
+$d$ & $r$ & $Z_d(z)$ & zeri \\
+\hline
+1 & 0 & $1$ & nessuno \\
+2 & 1 & $z+1$ & $-1$ \\
+3 & 2 & $z^2+4z+1$ & $-0{,}268$;\ \ $-3{,}732$ \\
+4 & 3 & $z^3+11z^2+11z+1$ & $-0{,}101$;\ \ $-1$;\ \ $-9{,}899$ \\
+\hline
+\end{tabular}
+\end{center}
+Con $G(s)=1/s^d$ (solo integratori) vale per \emph{ogni} $T$, non solo per $T\to0$.
+\end{soluzione}
+\noindent $d=2$: zero sul cerchio (al limite); $d\ge3$: almeno uno fuori -> instabile. Controllo: il doppio
+integratore ($d=2$) ha $P_d(z)=\frac{T^2}{2}\frac{z+1}{(z-1)^2}$, zero in $-1$ per ogni $T$
+(Unità 3, cap. 2). Radici: $z^2+4z+1=0$ -> $-2\pm\sqrt3$; $z^3+11z^2+11z+1=(z+1)(z^2+10z+1)$.
+``High relative degree occurs more often than wished''.
+
+\paragraph{Motore DC comandato in corrente.} (``nightmare'') il driver regola la corrente con un
+anello interno: chiedo $i^*$, la corrente $i$ sale come un primo ordine $\frac{1}{sT_c+1}$. Poi
+coppia $\tau=k_t\,i$, meccanica $J\dot\Omega=\tau-B_m\Omega$ (inerzia $J$, attrito viscoso $B_m$),
+posizione $\dot\vartheta=\Omega$.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=7mm, minimum width=8mm}]
+  \node (i) {$i^*$};
+  \node[block, right=4mm of i] (c) {$\dfrac{1}{sT_c+1}$};
+  \node[block, right=6mm of c] (k) {$k_t$};
+  \node[block, right=6mm of k] (m) {$\dfrac{1}{Js+B_m}$};
+  \node[block, right=6mm of m] (int) {$\dfrac1s$};
+  \node[right=5mm of int] (th) {$\vartheta$};
+  \draw[sig] (i) -- (c); \draw[sig] (c) -- node[above] {$i$} (k);
+  \draw[sig] (k) -- node[above] {$\tau$} (m); \draw[sig] (m) -- node[above] {$\Omega$} (int);
+  \draw[sig] (int) -- (th);
+\end{tikzpicture}
+\end{center}
+
+\begin{equation}
+  \frac{\vartheta(s)}{i^*(s)}=\frac{k_t}{(sT_c+1)(Js+B_m)\,s}
+  \;\freccia\;
+  n=3,\quad m=0,\quad d=3.
+\end{equation}
+
+\begin{soluzione}[Motore comandato in corrente]
+Comandato dal computer e letto con l'encoder ha \emph{intrinsecamente} uno zero instabile: con
+$d=3$, per $T$ piccolo, vicino a $-3{,}73$. Generare il comando giusto richiede di invertire il
+modello, e l'inversa è instabile.
+\end{soluzione}
+\noindent È il motore dei laboratori: ci si torna con il controllo del moto ad alte prestazioni e il
+feedforward, che si basa sull'inversione del modello.
+
+\newpage
+\section{Stima del ritardo dalla fase}
+
+\paragraph{Il problema.} il ritardo non si misura smontando il sistema: col vecchio apparato si
+vedevano i segnali della scheda (ritardi di microsecondi); ora passa tutto per l'USB e non si sa
+quando il segnale esce dal computer e torna (``it's a nightmare''). Si assume che sia piccolo.
+
+\paragraph{Il ritardo in frequenza.} processo virtuale $P^*(s)=\e^{-s\Delta}P(s)$ (cap. 2); in
+$s=j\omega$:
+\begin{equation}
+  \e^{-s\Delta}
+  \;\freccia[s=j\omega]\;
+  \big|\e^{-j\omega\Delta}\big|=1,\qquad \angle\,\e^{-j\omega\Delta}=-\omega\Delta.
+\end{equation}
+Il modulo non cambia (guadagno unitario a tutte le frequenze); la fase scende linearmente con
+$\omega$.
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Misura.} conosco la fase del sistema senza ritardo; a una frequenza $\bar\omega$ scelta
+misuro la rotazione di fase in eccesso $\Delta\varphi$. Un eccesso che cresce linearmente con
+$\omega$ è la ``firma'' di un ritardo.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=1.15cm, y=1cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (4.3,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-2.5) -- (0,0.35) node[left] {$\angle$};
+  \draw[thick, domain=0:4, samples=60] plot (\x,{-1.2*atan(\x)/90});
+  \draw[dashed, domain=0:3.6, samples=60] plot (\x,{-1.2*atan(\x)/90-0.28*\x});
+  \draw[densely dotted] (3,0) -- (3,-1.79);
+  \draw (3,0.08) -- (3,-0.08) node[above=5pt] {$\bar\omega$};
+  \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (3.12,-0.954) -- node[right] {$\Delta\varphi$} (3.12,-1.794);
+  \node[left] at (4.2,-0.85) {senza};
+  \node[left] at (2.4,-1.9) {con ritardo};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Stima del ritardo]
+\begin{equation}
+  \Delta\varphi=-\bar\omega\,\Delta
+  \;\freccia\;
+  \Delta=\frac{-\Delta\varphi}{\bar\omega},
+\end{equation}
+con $\Delta\varphi$ = rotazione di fase in eccesso rispetto al modello senza ritardo, misurata alla
+frequenza $\bar\omega$.
+\end{soluzione}
+
+\paragraph{Anche la tenuta ritarda.} in prima approssimazione la ZOH è un ritardo di mezzo
+periodo (dimostrazione e repliche nell'Unità 5, cap. 6):
+\begin{equation}
+  H_0(j\omega)=T\,\e^{-j\omega T/2}\,\frac{\sin(\omega T/2)}{\omega T/2}
+  \;\freccia\;
+  \angle H_0(j\omega)=-\omega\,\frac T2\quad(\omega<2\pi/T).
+\end{equation}
+Nella fase misurata compaiono entrambi i contributi, da non confondere: $T/2$ dalla tenuta e
+$\Delta$ dal calcolo. È il modo per stimare in laboratorio il ritardo del kit, che non si misura
+direttamente: confronto la fase misurata con quella del modello senza ritardo.
+
 \end{document}
