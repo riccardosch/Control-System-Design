@@ -1,0 +1,658 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\mathtoolsset{showonlyrefs} % numera solo le equazioni richiamate con \eqref
+\usepackage{graphicx}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\usepackage[hidelinks]{hyperref}
+
+% codice (pseudocodice e MATLAB): bianco e nero, cornice come i riquadri
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+  frame=single, framerule=0.6pt, xleftmargin=2mm, xrightmargin=2mm,
+  showstringspaces=false, upquote=true, aboveskip=6pt, belowskip=6pt}
+
+% indice: "Unità N" e capitoli rientrati sotto l'unità
+\usepackage[titles]{tocloft}
+\setlength{\cftsecindent}{1.5em}
+\makeatletter
+\AtBeginDocument{%
+  \let\vecchiolpart\l@part
+  \renewcommand*\l@part[2]{\vecchiolpart{\partname~#1}{#2}}}
+\makeatother
+
+\setcounter{secnumdepth}{1} % numera solo le sezioni, non sottosezioni
+
+% la numerazione dei capitoli riparte a ogni nuova unità
+\makeatletter
+\@addtoreset{section}{part}
+\makeatother
+\AtBeginDocument{\renewcommand{\theHsection}{\thepart.\arabic{section}}} % link PDF univoci
+
+% \part = unità
+\addto\captionsitalian{\renewcommand{\partname}{Unità}}
+\renewcommand{\thepart}{\arabic{part}}
+
+% intestazione dell'unità su una sola riga: "Unità N: Titolo"
+\usepackage{etoolbox}
+\makeatletter
+\AtBeginDocument{%
+  \patchcmd{\NR@part}{\Large\bfseries}{\LARGE\bfseries}{}{\errmessage{intestazione unità: patch 1 fallita}}%
+  \patchcmd{\NR@part}{\par\nobreak}{:\enskip}{}{\errmessage{intestazione unità: patch 2 fallita}}%
+  \patchcmd{\NR@part}{\huge\bfseries}{}{}{\errmessage{intestazione unità: patch 3 fallita}}%
+  \patchcmd{\NR@part}{\vskip 3ex}{\vskip 2ex}{}{\errmessage{intestazione unità: patch 4 fallita}}}
+\makeatother
+
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+% freccia lunga, con eventuale scritta sopra: \freccia oppure \freccia[testo]
+\newcommand{\freccia}[1][]{\mathrel{\makebox[1.4cm]{$\overset{#1}{\Longrightarrow}$}}}
+
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newlength{\spaziorimasto} % altezza libera in fondo alla pagina
+
+% riquadro attorno a ogni definizione
+\usepackage[most]{tcolorbox}
+\tcolorboxenvironment{definizione}{
+  enhanced, breakable,
+  colback=white, colframe=black,
+  boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm,
+  before skip=8pt, after skip=8pt
+}
+
+% riquadro per il risultato finale di un metodo
+\newtheorem*{soluzione}{Soluzione}
+\tcolorboxenvironment{soluzione}{
+  enhanced,
+  colback=white, colframe=black,
+  boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm,
+  before skip=8pt, after skip=8pt
+}
+
+\tikzset{
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=12mm, align=center},
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
+  sig/.style={-{Stealth[length=2mm]}},
+}
+
+% segnale usato nei grafici dell'integrale (x in unità di T)
+\tikzset{
+  grafico/.style={x=0.4cm, y=0.55cm, font=\scriptsize,
+    declare function={f(\x)=1.35+0.7*sin(42*\x)+0.04*\x;}},
+}
+\newcommand{\assi}{%
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$\tau$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6) node[left] {$f(\tau)$};}
+
+\title{Control System}
+\author{}
+\date{\today}
+
+\begin{document}
+
+% intestazione compatta (al posto di \maketitle)
+\begin{center}
+  {\LARGE Control System}\\[4pt]
+  {\large \today}
+\end{center}
+
+% indice: unità e capitoli, in una pagina a sé
+\setcounter{tocdepth}{1}
+\tableofcontents
+\newpage
+
+\part{Approssimazione del controllore discreto}
+
+\section{Il problema}
+
+Ho bisogno di un controllore discreto $C_d(z)$ da implementare in un computer-based control system, ma il progetto è più semplice in tempo continuo. Come si fa a passare da $C(s)$ a $C_d(z)$?
+
+\begin{definizione}[Controllore discreto]
+Controllore descritto dalla sua
+funzione di trasferimento in $z$, rapporto tra la trasformata Z dell'uscita e quella
+dell'ingresso (con condizioni iniziali nulle):
+\begin{equation}
+  C_d(z)=\frac{\Zt[u_d(k)]}{\Zt[y_d(k)]}=\frac{U_d(z)}{Y_d(z)}.
+\end{equation}
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  y(t)
+  \;\freccia[\text{A/D}]\;
+  y_d(k)=y(kT)
+  \;\freccia[C_d(z)]\;
+  u_d(k)
+  \;\freccia[\substack{\text{D/A}\\=\,\text{ZOH}}]\;
+  \tilde u(t)
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  % legenda
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {$\tilde u(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Tenuta di ordine zero (ZOH).} il D/A mantiene il valore per tutto il periodo ->
+uscita a gradini.
+
+\paragraph{Obiettivo.} $\tilde u(t)\approx u(t)$: il processo deve ``vedere'' $C(s)$ -> è
+solo un'approssimazione (gradini $\neq$ segnale continuo).
+
+\paragraph{Domanda.} Qual è il modo più semplice di approssimare $C(s)$ con un sistema discreto
+$C_d(z)$?
+
+\subsection{Approccio semplificato}
+
+L'approccio semplificato ha due passi:
+\begin{enumerate}
+  \item progettare $C(s)$ in tempo continuo, a partire dalle specifiche e da $P(s)$, con i metodi
+        classici;
+  \item tradurre $C(s)$ in $C_d(z)$ con una regola di discretizzazione.
+\end{enumerate}
+L'idea è approssimare in discreto l'integratore $1/s$: poiché $C(s)$ è costruita con potenze di
+$s$, basta una sostituzione $s\leftrightarrow f(z^{-1})$ per discretizzare qualunque
+controllore.
+
+% richiami: Laplace a sinistra, Z a destra, fino al fondo della pagina
+\par
+\setlength{\spaziorimasto}{\dimexpr\pagegoal-\pagetotal-10pt\relax}
+\begin{tcbraster}[raster columns=2, raster rows=1, raster height=\spaziorimasto, raster column skip=4mm,
+  raster before skip=8pt, raster after skip=0pt,
+  enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
+  titlerule=0.6pt, halign title=center,
+  fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, toptitle=0.5mm, bottomtitle=0.5mm,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}}]
+\begin{tcolorbox}[title={Trasformata di Laplace\strut}]
+\textbf{Definizione ($f$ causale):}\par
+\centerline{$F(s)=\Lap[f(t)]=\int_0^{\infty} f(t)\,\e^{-st}\,dt$}\par
+\textbf{Linearità:} $\Lap[af+bg]=aF(s)+bG(s)$\par
+\textbf{Derivata (c.i.\ nulle):} $\Lap[\dot f(t)]=sF(s)$\par
+\textbf{Integrale:} $\Lap\big[\int_0^t f(\tau)\,d\tau\big]=\frac{1}{s}F(s)$\par
+\textbf{Esponenziale:} $\Lap[\e^{pt}]=\dfrac{1}{s-p}$
+\end{tcolorbox}
+\begin{tcolorbox}[title={Trasformata Z\strut}]
+\textbf{Definizione ($x$ causale):}\par
+\centerline{$X(z)=\Zt[x(k)]=\sum_{k=0}^{\infty} x(k)\,z^{-k}$}\par
+\textbf{Linearità:} $\Zt[ax+bw]=aX(z)+bW(z)$\par
+\textbf{Ritardo di $n$ campioni:} $\Zt[x(k-n)]=z^{-n}X(z)$\par
+\textbf{Impulso di Kronecker:} $\Zt[\delta(k)]=1$\par
+\textbf{Esponenziale ($|z|>|p_d|$):} $\Zt[p_d^{\,k}]=\dfrac{1}{1-p_d\,z^{-1}}$
+\end{tcolorbox}
+\end{tcbraster}
+\newpage
+\section{Eulero all'indietro}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  i(t^*)=\int_0^{t^*} f(\tau)\,d\tau = A
+  \;\freccia\;
+  A \approx A^*=\sum_{j=1}^{8} f(jT)\,T.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \foreach \j in {1,...,8}{
+    \draw[pattern=north east lines] ({\j-1},0) rectangle (\j,{f(\j)});
+  }
+  \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \assi
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Forma ricorsiva.} salvo valore precedente + l'ultimo rettangolo -> 1 variabile
+\begin{equation}
+  i(k)=\sum_{j=1}^{k} f(j)\,T
+      =\underbrace{\sum_{j=1}^{k-1} f(j)\,T}_{i(k-1)}+f(k)\,T
+      = i(k-1)+T\,f(k).
+\end{equation}
+
+\paragraph{Trasformata Z.} 
+$i(k)=i(k-1)+T\,f(k)$:
+\vspace{10pt}
+\par\smallskip
+\begin{equation}
+  \Zt[i(k)]=\Zt[i(k-1)+T\,f(k)]
+  \;\freccia\;
+  \Zt[i(k)]=\Zt[i(k-1)]+T\,\Zt[f(k)].
+\end{equation}
+
+\medskip
+\noindent
+\begin{itemize}
+  \item Linearità ($T$ è costante): $\Zt[i(k)]=I(z)$, $\Zt[f(k)]=F(z)$.
+  \item Ritardo: $\Zt[i(k-1)]=z^{-1}I(z)$.
+\end{itemize}
+\begin{align}
+  I(z)=z^{-1}I(z)+T\,F(z)
+    &\;\freccia\; I(z)-z^{-1}I(z)=T\,F(z) \\
+  I(z)\left[1-z^{-1}\right]=T\,F(z)
+    &\;\freccia\; I(z)=\frac{T}{1-z^{-1}}\,F(z).
+\end{align}
+
+Confronto con $I(s)=\frac1s F(s)$
+\begin{soluzione}[Discretizzazione con Eulero all'indietro]
+Dato un controllore continuo $C(s)$, un'approssimazione discreta si ottiene con la sostituzione
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{1-z^{-1}}{T}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{1-z^{-1}}{T}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata.} In continuo moltiplicare per $s$ = derivare:
+\[ \Lap[\dot y(t)]=s\,Y(s)
+   \;\freccia\;
+   \frac{1-z^{-1}}{T}\,Y(z)=\frac{Y(z)-z^{-1}Y(z)}{T}
+   \;\freccia[\Zt^{-1}]\;
+   \frac{y(k)-y(k-1)}{T}. \]
+Derivata -> limite del rapporto incrementale; \\Eulero calcola limite r.i. con passo \emph{finito} $\Delta=T$:
+\[ \dot y(t)=\lim_{\Delta\to0}\frac{y(t)-y(t-\Delta)}{\Delta}
+   \;\freccia\;
+   \dot y(kT)\approx\frac{y(k)-y(k-1)}{T}. \]
+Quindi $\frac{1-z^{-1}}{T}$ è la derivata discreta: si usa il campione attuale e quello
+\emph{precedente} (da cui ``all'indietro''), e l'approssimazione migliora al diminuire di $T$.
+
+% \subsubsection{Eulero in avanti}
+%
+% Stessa idea, ma l'altezza del rettangolo è il campione \emph{sinistro}: l'intervallo
+% $[(j-1)T,\,jT]$ contribuisce con $f((j-1)T)\,T$.
+%
+% \noindent
+% \begin{minipage}{0.52\textwidth}
+% \begin{equation}
+%   A \approx A^*=\sum_{j=1}^{8} f((j-1)T)\,T.
+% \end{equation}
+% \end{minipage}\hfill
+% \begin{minipage}{0.44\textwidth}
+% \centering
+% \begin{tikzpicture}[grafico]
+%   \foreach \j in {1,...,8}{
+%     \draw[pattern=north east lines] ({\j-1},0) rectangle (\j,{f(\j-1)});
+%   }
+%   \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+%   \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+%   \node[below] at (0,-0.1) {$0$};
+%   \node[below] at (1,0) {$T$};
+%   \node[below] at (2,0) {$2T$};
+%   \node[below] at (8,0) {$8T$};
+%   \assi
+% \end{tikzpicture}
+% \end{minipage}
+%
+% \paragraph{Forma ricorsiva.}
+% \begin{equation}
+%   i(k)=\sum_{j=1}^{k} f(j-1)\,T = i(k-1)+T\,f(k-1).
+% \end{equation}
+%
+% \paragraph{Trasformata Z.} Il ritardo si applica sia a $i$ sia a $f$:
+% \begin{equation}
+%   I(z)=z^{-1}I(z)+T\,z^{-1}F(z)\;\Longrightarrow\;
+%   I(z)=\frac{T\,z^{-1}}{1-z^{-1}}\,F(z)=\frac{T}{z-1}\,F(z).
+% \end{equation}
+%
+% Confronto con $I(s)=\frac1s F(s)$
+% \begin{equation}
+%   \boxed{\,s\;\longleftrightarrow\;\frac{z-1}{T}\,}
+%   \qquad\Longrightarrow\qquad
+%   C_d(z)=C(s)\Big|_{s=\frac{z-1}{T}}.
+% \end{equation}
+% Antitrasformando, $\frac{z-1}{T}Y(z)\to\frac{y(k+1)-y(k)}{T}$: è il rapporto incrementale in
+% avanti. A differenza degli altri metodi \emph{non garantisce la stabilità}: un polo in $s=-a$
+% va in $z=1-aT$, che esce dal cerchio unitario se $aT>2$.
+
+\newpage
+\section{Tustin (trapezoidale)}
+
+\noindent
+\begin{minipage}{0.69\textwidth}
+\footnotesize
+\begin{equation}
+  i(t^*)=\int_0^{t^*} f(\tau)\,d\tau = A
+  \;\freccia\;
+  A \approx A^*=\sum_{j=1}^{8} \frac{f(jT)+f((j-1)T)}{2}\,T.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.30\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \foreach \j in {1,...,8}{
+    \draw[pattern=north east lines] ({\j-1},0) -- ({\j-1},{f(\j-1)}) -- (\j,{f(\j)}) -- (\j,0) -- cycle;
+  }
+  \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \assi
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Forma ricorsiva.} salvo valore precedente + l'ultimo trapezio
+\begin{equation}
+  i(k)=\sum_{j=1}^{k}\frac{f(j)+f(j-1)}{2}\,T
+      =i(k-1)+\frac{f(k)+f(k-1)}{2}\,T.
+\end{equation}
+
+\paragraph{Trasformata Z.}
+$i(k)=i(k-1)+\frac{T}{2}\,[f(k)+f(k-1)]$:
+\par\smallskip
+{\small
+\begin{equation}
+  \Zt[i(k)]=\Zt\big[i(k-1)+\tfrac{T}{2}(f(k)+f(k-1))\big]
+  \;\freccia\;
+  \Zt[i(k)]=\Zt[i(k-1)]+\tfrac{T}{2}\big(\Zt[f(k)]+\Zt[f(k-1)]\big).
+\end{equation}}
+
+\begin{itemize}
+  \item Linearità ($T$ è costante): $\Zt[i(k)]=I(z)$, $\Zt[f(k)]=F(z)$.
+  \item Ritardo: $\Zt[i(k-1)]=z^{-1}I(z)$, $\Zt[f(k-1)]=z^{-1}F(z)$.
+\end{itemize}
+\begin{align}
+  I(z)=z^{-1}I(z)+\frac{T}{2}\left[F(z)+z^{-1}F(z)\right]
+    &\;\freccia\; I(z)-z^{-1}I(z)=\frac{T}{2}\left[1+z^{-1}\right]F(z) \\
+  I(z)\left[1-z^{-1}\right]=\frac{T}{2}\left[1+z^{-1}\right]F(z)
+    &\;\freccia\; I(z)=\frac{T}{2}\,\frac{1+z^{-1}}{1-z^{-1}}\,F(z).
+\end{align}
+
+Confronto con $I(s)=\frac1s F(s)$
+\begin{soluzione}[Discretizzazione con Tustin]
+Dato un controllore continuo $C(s)$, un'approssimazione discreta si ottiene con la sostituzione
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{2}{T}\,\frac{1-z^{-1}}{1+z^{-1}}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{2}{T}\frac{1-z^{-1}}{1+z^{-1}}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata.} Chiamo $V(z)$ l'uscita dell'operatore che sostituisce $s$:
+\[ V(z)=\frac{2}{T}\,\frac{1-z^{-1}}{1+z^{-1}}\,Y(z)
+   \;\freccia\;
+   \frac{1+z^{-1}}{2}\,V(z)=\frac{1-z^{-1}}{T}\,Y(z). \]
+Antitrasformando, con la proprietà di ritardo:
+\[ \frac{1+z^{-1}}{2}\,V(z)=\frac{1-z^{-1}}{T}\,Y(z)
+   \;\freccia[\Zt^{-1}]\;
+   \frac{v(k)+v(k-1)}{2}=\frac{y(k)-y(k-1)}{T}. \]
+La \emph{media} delle derivate discrete in due istanti consecutivi è uguale al rapporto
+incrementale. È più accurato di Eulero, purché il segnale non vari troppo entro un periodo $T$.
+\newpage
+\section{Corrispondenza poli-zeri (pole-zero matching)}
+% spazi ridotti per far stare capitolo e confronto in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+Partendo da un sistema la risposta all'impulso si ottiene antitrasformando e applicando l'impulso
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  G(s)=\frac{1}{s-p}
+  \;\freccia[\Lap^{-1}]\;
+  y(t)=\e^{pt}\,\delta_{-1}(t),\qquad p<0.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[thick, dashed] plot[domain=0:8.5, samples=80] (\x,{2.1*exp(-0.35*\x)});
+  \foreach \j in {0,...,8}{
+    \draw (\j,0) -- (\j,{2.1*exp(-0.35*\j)});
+    \filldraw[fill=white] (\j,{2.1*exp(-0.35*\j)}) circle (1.3pt);
+  }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6) node[left] {$y(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\enlargethispage{\baselineskip}
+\paragraph{Campionamento.} risposta all'impulso campionata con periodo $T$
+\begin{equation}
+  y_d(k)=\e^{pkT}=\left(\e^{pT}\right)^k
+  \;\freccia\;
+  y_d(k)=p_d^{\,k},\qquad p_d=\e^{pT}.
+\end{equation}
+
+\paragraph{Trasformata Z.} Per definizione:
+\begin{equation}
+  Y_d(z)=\sum_{i=0}^{\infty} y_d(i)\,z^{-i}
+  \;\freccia\;
+  Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i.
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Serie geometrica: $\sum_{i\ge0}q^i=\frac{1}{1-q}$ per $|q|<1$.
+  \item Qui $q=p_d\,z^{-1}$, quindi converge per $|z|>|p_d|$.
+\end{itemize}
+\begin{align}
+  Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i
+    &\;\freccia\; Y_d(z)=\frac{1}{1-p_d\,z^{-1}} \\
+  Y_d(z)=\frac{1}{1-p_d\,z^{-1}}
+    &\;\freccia\; Y_d(z)=\frac{z}{z-p_d}.
+\end{align}
+
+Confronto con $\frac{1}{s-p}$: un polo continuo in $p$ diventa un polo discreto in $\e^{pT}$.
+Il metodo estende la regola anche agli zeri.
+\begin{soluzione}[Discretizzazione con corrispondenza poli-zeri]
+Data $G(s)$ in forma fattorizzata, si mappano poli e zeri con $z=\e^{sT}$
+\begin{equation}
+  G(s)=k\,\frac{\prod_i(s-z_i)}{\prod_i(s-p_i)}
+  \;\freccia\;
+  G_{d}(z)=k^*\,\frac{\prod_i(z-\e^{z_iT})}{\prod_i(z-\e^{p_iT})},
+\end{equation}
+con $k^*$ tarato per avere lo stesso guadagno, di solito in continua: $G_d(1)=G(0)$.
+\end{soluzione}
+\paragraph{Stabilità.} Con $p_i=\sigma+j\omega$ e $p_{id}=\e^{p_iT}$:
+\begin{equation}
+  |p_{id}|=\e^{\sigma T}\,|\e^{j\omega T}|=\e^{\sigma T}
+  \;\freccia\;
+  |p_{id}|<1 \iff \sigma<0.
+\end{equation}
+La mappa preserva la stabilità.
+
+
+
+\vspace{-6pt}
+\section{Confronto}
+Eulero e Tustin imitano la risposta nel tempo, ma approssimano
+grossolanamente la risposta in frequenza. La corrispondenza poli-zeri preserva picchi di
+risonanza e notch: è il metodo giusto per i \emph{filtri}.
+\paragraph{Perché.} Eulero e Tustin approssimano la derivata -> buoni solo per
+$\omega T\ll1$. Tustin sposta notch e picchi a frequenza più bassa (warping), Eulero li
+smorza. Poli-zeri mette poli e zeri esattamente in $\e^{pT}$ -> picchi e notch restano
+alla frequenza giusta, con la profondità giusta.
+\\
+\vspace{-4pt}
+Polo discreto per $C(s)=\frac{1}{s+a}$:
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\hline
+Metodo & Eulero all'indietro & Tustin & Poli-zeri \\
+\hline
+polo in $z$ & $\dfrac{1}{1+aT}$ & $\dfrac{1-aT/2}{1+aT/2}$ & $\e^{-aT}$ \\[1mm]
+% Eulero in avanti: polo 1-aT, valore 0,9000
+$a=1,\ T=0{,}1$ & $0{,}9091$ & $0{,}9048$ & $0{,}9048$ \\
+\hline
+\end{tabular}
+\end{center}
+Per $aT$ piccolo i metodi coincidono; le differenze crescono all'aumentare di $T$.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{\texorpdfstring{Dal $C_d(z)$ al codice}{Dal Cd(z) al codice}}
+
+\paragraph{Il problema.} $C_d(z)=Y_d(z)/U_d(z)$ lega le \emph{trasformate}, non le sequenze
+(``$u_d\to C_d(z)\to y_d$'' è un abuso di notazione) -> al computer serve l'\emph{equazione alle
+differenze}: lega i campioni come l'equazione differenziale lega i segnali continui.
+
+\paragraph{Forma in potenze di $z^{-1}$.} divido numeratore e denominatore per $z^n$ e per $a_0$
+-> denominatore monico:
+{\small
+\begin{equation}
+  G_d(z)=\frac{b_0z^m+\dots+b_m}{a_0z^n+\dots+a_n}
+  \;\freccia\;
+  G_d(z)=\frac{Y_d(z)}{U_d(z)}=\frac{b_0^*z^{m-n}+b_1^*z^{m-n-1}+\dots+b_m^*z^{-n}}
+  {1+a_1^*z^{-1}+\dots+a_n^*z^{-n}},
+\end{equation}}%
+con $m\le n$, $a_i^*=a_i/a_0$, $b_j^*=b_j/a_0$. Vale per qualunque sistema discreto: processo,
+filtro, controllore.
+
+\paragraph{Antitrasformata.}
+\begin{itemize}
+  \item Moltiplico in croce.
+  \item Ritardo: $z^{-i}Y_d(z)\to y_d(k-i)$ e $z^{m-n-j}U_d(z)\to u_d(k+m-n-j)$.
+\end{itemize}
+\begin{gather}
+  Y_d(z)\big[1+a_1^*z^{-1}+\dots+a_n^*z^{-n}\big]=U_d(z)\big[b_0^*z^{m-n}+\dots+b_m^*z^{-n}\big] \\
+  \freccia[\Zt^{-1}]\;
+  \sum_{i=0}^{n}a_i^*\,y_d(k-i)=\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j)
+\end{gather}
+con $a_0^*=1$. Lascio a sinistra solo $y_d(k)$:
+
+\begin{soluzione}[Equazione alle differenze (modello ARMA)]
+\begin{equation}
+  y_d(k)=-\sum_{i=1}^{n}a_i^*\,y_d(k-i)+\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j).
+\end{equation}
+\textbf{AR} (autoregressivo): le uscite passate rientrano nel calcolo. \textbf{MA} (media mobile):
+media pesata, con pesi fissi, di una finestra di ingressi che scorre di un campione a ogni passo.
+\end{soluzione}
+
+\paragraph{Causalità.} l'ingresso più recente è $u_d(k+m-n)$ -> con $m\le n$ servono solo
+ingressi attuali e passati -> si esegue in tempo reale. Con $m>n$ servirebbe $u_d(k+1)$, il
+futuro.
+
+\paragraph{Multiply and Accumulate.} somma di campioni per coefficienti fissi -> istruzione MAC
+dei DSP, \texttt{acc = acc + c[i]*x[i]}: l'equazione è un ciclo di MAC.
+
+\newpage
+\subsection{Esempio completo: la rete correttrice}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  C(s)=k\,\frac{s+z_c}{s+p_c}
+  \;\freccia[\text{Eulero}]\;
+  C_d(z)=k\,\frac{\frac{1-z^{-1}}{T}+z_c}{\frac{1-z^{-1}}{T}+p_c}.
+\end{equation}
+Zero in $-z_c$, polo in $-p_c$: anticipatrice (lead) se $z_c<p_c$, ritardatrice (lag) se
+$z_c>p_c$.\\
+Qui $u$ = ingresso del controllore (l'errore), $y$ = sua uscita (il comando).
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[block] (C) {$C_d(z)$};
+  \draw[sig] ($(C.west)+(-12mm,0)$) -- node[above] {$U_d$} (C);
+  \draw[sig] (C) -- node[above] {$Y_d$} ++(12mm,0);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Coefficienti.}
+\begin{itemize}
+  \item Moltiplico numeratore e denominatore per $T$, raccolgo in potenze di $z^{-1}$.
+  \item Divido per $1+p_cT$ -> denominatore monico.
+\end{itemize}
+\begin{align}
+  C_d(z)=k\,\frac{1-z^{-1}+z_cT}{1-z^{-1}+p_cT}
+    &\;\freccia\; C_d(z)=\frac{k(1+z_cT)-k\,z^{-1}}{(1+p_cT)-z^{-1}} \\
+  C_d(z)=\frac{\frac{k(1+z_cT)}{1+p_cT}-\frac{k}{1+p_cT}\,z^{-1}}{1-\frac{1}{1+p_cT}\,z^{-1}}
+    &\;\freccia\; C_d(z)=\frac{b_0+b_1z^{-1}}{1+a_1z^{-1}}
+\end{align}
+\begin{equation}
+  b_0=\frac{k(1+z_cT)}{1+p_cT},\qquad b_1=-\frac{k}{1+p_cT},\qquad a_1=-\frac{1}{1+p_cT}.
+\end{equation}
+
+\paragraph{Equazione alle differenze.} moltiplico in croce e antitrasformo (caso $n=m=1$):
+\begin{equation}
+  Y_d\big[1+a_1z^{-1}\big]=U_d\big[b_0+b_1z^{-1}\big]
+  \;\freccia[\Zt^{-1}]\;
+  y_d(k)=-a_1\,y_d(k-1)+b_0\,u_d(k)+b_1\,u_d(k-1).
+\end{equation}
+
+\paragraph{Algoritmo ricorsivo.} una variabile di memoria per ogni campione passato: $u_{-1}$ e
+$y_{-1}$. Segnali causali -> partono da $0$.
+
+\noindent
+\begin{minipage}[c]{0.52\textwidth}
+\begin{lstlisting}
+% INIT
+a1 = ...; b0 = ...; b1 = ...;  % coefficienti
+u_1 = 0;  y_1 = 0;             % memoria
+loop:
+  read u;                       % A/D
+  y = -a1*y_1 + b0*u + b1*u_1;  % calcolo
+  write y;                      % D/A
+  u_1 = u;  y_1 = y;            % aggiorno
+  goto loop
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\textwidth}
+\centering
+\begin{tikzpicture}[x=0.36cm, y=2.1cm, font=\scriptsize]
+  \draw[dashed] plot[domain=0:10.6, samples=60] (\x,{0.1+0.9*exp(-0.5*\x)});
+  \foreach \k/\v/\w in {0/0.7/0.5, 1/0.5/0.3667, 2/0.3667/0.2778, 3/0.2778/0.2185,
+      4/0.2185/0.179, 5/0.179/0.1527, 6/0.1527/0.1351, 7/0.1351/0.1234,
+      8/0.1234/0.1156, 9/0.1156/0.1104}{
+    \draw[thick] (\k,\v) -- ({\k+1},\v) -- ({\k+1},\w);
+    \fill (\k,\v) circle (1.2pt);
+  }
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (11.2,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.12) node[left] {$y$};
+  \node[left] at (0,1) {$1$}; \node[left] at (0,0.1) {$0{,}1$};
+  \draw[densely dotted] (0,0.1) -- (10.6,0.1);
+  \draw[dashed] (5.2,0.95) -- (6.4,0.95) node[right] {continuo};
+  \draw[thick] (5.2,0.78) -- (6.4,0.78) node[right] {algoritmo};
+\end{tikzpicture}\\
+{\footnotesize gradino, $C(s)=\frac{s+1}{s+10}$, $T=0{,}05$~s}
+\end{minipage}
+
+\begin{soluzione}[Dal controllore continuo al codice]
+\begin{equation}
+  C(s)
+  \;\freccia[\text{Eulero}]\;
+  C_d(z)\ \text{monico in }z^{-1}
+  \;\freccia[\Zt^{-1}]\;
+  \text{equazione alle differenze}.
+\end{equation}
+Poi il ciclo: inizializzazione, lettura, calcolo, scrittura, aggiornamento della memoria. Vale per
+qualunque modello ARMA: tante variabili di memoria quanti sono i campioni passati.
+\end{soluzione}
+\noindent Verifica con $k=1$, $z_c=1$, $p_c=10$, $T=0{,}01$~s: $b_0=0{,}918$, $b_1=a_1=-0{,}909$; al gradino
+$y(0)=0{,}918$, $y(1)=0{,}844$, $y(2)=0{,}776$. Con $T$ grande (grafico) l'approssimazione di
+Eulero peggiora; il valore finale $0{,}1=C(0)$ resta giusto.
+
+\end{document}
