@@ -5096,4 +5096,621 @@ In pratica $\alpha$ si sceglie sopra la banda da identificare: $\theta'$ è quas
 \end{tikzpicture}}
 \end{center}
 
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Feedforward e disturbi}
+
+\section{Il feedforward e i suoi limiti}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il risultato del laboratorio.} il motore in forma parametrica, ingresso la tensione e
+uscita la velocità; con la posizione basta aggiungere un integratore:
+\begin{equation}
+  P(s)=\frac{\Omega(s)}{V_a(s)}=\frac{k}{s+p}
+  \;\freccia\;
+  P^*(s)=\frac{\Theta(s)}{V_a(s)}=\frac{k}{s+p}\cdot\frac1s .
+\end{equation}
+In discreto (\texttt{invfreqz}) $P_d(z)=\frac{k_dz^{-1}}{1-p_dz^{-1}}$; per la posizione il prof moltiplica
+per $\frac{Tz^{-1}}{1-z^{-1}}$ (Eulero in avanti sui campioni di velocità). Non è l'equivalente ZOH
+esatto di $P^*(s)$: l'equivalente di un prodotto non è il prodotto degli equivalenti, perché fra i due
+blocchi non c'è una tenuta. Per $T$ piccolo la differenza è trascurabile (``it will be the same'');
+quello esatto si calcola con \texttt{c2d} su tutta $P^*(s)$.
+
+\paragraph{Che cosa ce ne facciamo?} ``How do we exploit this knowledge?'' In retroazione, per il
+progetto analitico (luogo delle radici, progetto diretto dell'Unità 4, cap. 1, retroazione dallo
+stato); e in feedforward, l'uso approfondito qui.
+
+\paragraph{L'idea.} conosco $P$ e so realizzarne l'inversa: la metto prima del processo (Unità 6,
+cap. 3), in continuo come in discreto:
+\begin{equation}
+  U=P^{-1}\,Y^*
+  \;\freccia\;
+  Y=P\,P^{-1}\,Y^*=Y^* .
+\end{equation}
+Tre avvertenze:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $Y^*$ non può essere arbitrario: per esempio non può avere discontinuità (cap. 2);
+  \item $\hat P$ è solo una stima di $P$: uso $\hat P^{-1}$, quindi $Y$ non è esattamente $Y^*$;
+  \item $P$ può non essere invertibile: più poli che zeri -> inversa non propria (Unità 6, cap. 3);
+        zeri instabili -> inversa instabile (Unità 4).
+\end{enumerate}
+
+\medskip
+\noindent
+\begin{minipage}{0.54\textwidth}
+\textbf{Il filtro $\boldsymbol{F(s)}$.} al posto di $\hat P^{-1}$ uso
+$\tilde P^{-1}=\hat P^{-1}F$, con $F$ di grado relativo maggiore o uguale a quello di $P$: il prodotto è
+proprio, quindi realizzabile. All'inversa arriva il riferimento filtrato $\tilde Y=F\,Y^*$: anche con il
+modello perfetto $Y=\tilde Y\neq Y^*$. ``How much?'' Se $F$ è un passa-basso piatto fino a $\omega_B$ e
+$Y^*$ ha contenuto in frequenza solo sotto $\omega_B$:
+\begin{equation}
+  \tilde Y\simeq Y^*
+  \;\freccia\;
+  Y\simeq Y^* .
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$Y^*$};
+  \node[block, right=4mm of r] (F) {$F$};
+  \node[block, right=6mm of F] (Pi) {$\hat P^{-1}$};
+  \node[block, right=5mm of Pi] (P) {$P$};
+  \node[right=4mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (F); \draw[sig] (F) -- node[above] {$\tilde Y$} (Pi);
+  \draw[sig] (Pi) -- (P); \draw[sig] (P) -- (y);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=0.85cm, y=0.9cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) rectangle (2.2,0.7);
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.2,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.4) node[left] {$|F|$};
+  \draw[thick] (0,1) -- (3,1) to[out=0, in=150] (4.8,0.15);
+  \draw[densely dotted] (3,1) -- (3,0) node[below] {$\omega_B$};
+  \node[left] at (0,1) {$1$};
+  \node[fill=white, inner sep=1pt] at (1.1,0.35) {banda di $Y^*$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Feedforward con il filtro]
+\begin{equation}
+  U=\hat P^{-1}(s)\,F(s)\,Y^*(s),\qquad \text{grado relativo di }F\ \ge\ \text{grado relativo di }P,
+\end{equation}
+con $F$ piatto fino a $\omega_B$ e $Y^*$ limitato in banda sotto $\omega_B$. È un approccio ``brute
+force'': limito il contenuto in frequenza del riferimento e rendo realizzabile l'inversa.
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Il feedforward del motore}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{L'inversa.} ``plant inversion is not always needed'': in meccatronica spesso l'inversa si
+realizza senza filtri. Con la posizione come uscita:
+\begin{equation}
+  P(s)=\frac{\Theta(s)}{V_a(s)}=\frac{k}{s(s+p)}
+  \;\freccia\;
+  P^{-1}(s)=\frac{s^2+sp}{k}=\frac{s^2}{k}+\frac pk\,s .
+\end{equation}
+Un polinomio non è realizzabile come blocco, ma si spezza in un parallelo: $\frac1k\,\ddot\theta^*$,
+con l'\emph{accelerazione} di riferimento $\ddot\theta^*=s^2\theta^*$, e $\frac pk\,\dot\theta^*$, con la
+\emph{velocità} di riferimento $\dot\theta^*=s\theta^*$.
+
+\medskip
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{Feedforward + retroazione.} il generatore di traiettoria (TG) di una CNC conosce in ogni
+istante $\theta^*$, $\dot\theta^*$ e $\ddot\theta^*$: i profili si progettano insieme alla traiettoria e
+non serve derivare nulla. $\frac1k\ddot\theta^*+\frac pk\dot\theta^*=V_{a,ff}$; $\theta^*$ va alla
+retroazione, $e=\theta^*-\theta$ entra in $C(s)$ che dà $V_{a,fb}$; $V_a=V_{a,ff}+V_{a,fb}$. La
+retroazione serve per i disturbi e perché il processo cambia (lubrificazione, usura): tutto
+``senza conoscere la fisica'', bastano $k$ e $p$.
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5.5mm, minimum width=7mm}]
+  \draw (0,-0.35) rectangle (0.8,2.05); \node at (0.4,0.85) {TG};
+  \node[block] (a) at (2.1,1.7) {$\frac1k$};
+  \node[block] (v) at (2.1,1.0) {$\frac pk$};
+  \node[sum] (se) at (1.6,0) {};
+  \node[block] (C) at (2.45,0) {$C$};
+  \node[sum] (sf) at (3.1,1.35) {};
+  \node[sum] (sv) at (3.6,0) {};
+  \node[block] (P) at (4.8,0) {$P$};
+  \node (th) at (5.9,0) {$\theta$};
+  \draw[sig] (0.8,1.7) -- node[above] {$\ddot\theta^*$} (a);
+  \draw[sig] (0.8,1.0) -- node[above] {$\dot\theta^*$} (v);
+  \draw[sig] (0.8,0) -- node[above] {$\theta^*$} (se);
+  \draw[sig] (a) -| (sf); \draw[sig] (v) -| (sf);
+  \draw[sig] (sf) -| node[pos=0.75, right] {$V_{a,ff}$} (sv);
+  \draw[sig] (se) -- (C); \draw[sig] (C) -- (sv);
+  \draw[sig] (sv) -- node[above] {$V_a$} (P); \draw[sig] (P) -- (th);
+  \draw[sig] (5.45,0) -- (5.45,-0.6) -| node[pos=0.95, left] {$-$} (se);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Significato fisico.} dal modello del motore con $L\simeq0$ (Unità 7, cap. 11):
+\begin{equation}
+  k=\frac{k_t}{RJ},\quad p=\frac BJ+\frac{k_t^2}{RJ}
+  \;\freccia\;
+  \frac1k=\frac{RJ}{k_t},\quad \frac pk=\frac{BR}{k_t}+k_t .
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item accelerazione, $\frac{RJ}{k_t}\ddot\theta^*$, letto da destra a sinistra: $J\ddot\theta^*$ è la
+        coppia per accelerare il carico, diviso $k_t$ la corrente che la produce, per $R$ la tensione che
+        la fa scorrere;
+  \item velocità, $\big(\frac{BR}{k_t}+k_t\big)\dot\theta^*$: $k_t\dot\theta^*$ compensa la bemf (cresce con la
+        velocità: per tenere la stessa corrente la tensione deve crescere quanto la bemf);
+        $\frac{BR}{k_t}\dot\theta^*$ compensa l'attrito viscoso.
+\end{itemize}
+``This is the power of the model'': due parametri bastano anche per il feedforward, perché
+corrispondono uno a uno ai parametri fisici. Es. $k_t=0{,}04$, $R=8$, $J=2\cdot10^{-5}$, $B=10^{-6}$:
+$1/k=0{,}004$ e $p/k=0{,}0402$, di cui $0{,}04$ di bemf.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Il riferimento deve essere liscio.} velocità e accelerazione limitate:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\theta^*=\sin\omega t$ da $t=0$: la velocità $\omega\cos\omega t$ salta da $0$ a $\omega$ ->
+        nell'accelerazione un impulso, $\omega\,\delta(t)-\omega^2\sin\omega t$: infattibile;
+  \item $\theta^*=1-\cos\omega t$: velocità $\omega\sin\omega t$ da zero, accelerazione
+        $\omega^2\cos\omega t$ con un gradino ma limitata: fattibile, buona per avviare un asse CNC
+        (``provided that you can accelerate in stepwise form'').
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, y=0.85cm, font=\scriptsize]
+  \foreach \r/\l in {0/\theta^*, 1/\dot\theta^*, 2/\ddot\theta^*} {
+    \node[left] at (-0.25,-\r*0.95) {$\l$};
+    \draw[-{Stealth[length=1.2mm]}] (-0.2,-\r*0.95) -- (2.25,-\r*0.95);
+    \draw[-{Stealth[length=1.2mm]}] (2.75,-\r*0.95) -- (5.2,-\r*0.95);}
+  \node at (1,0.55) {$\sin\omega t$};
+  \node at (4,0.55) {$1-\cos\omega t$};
+  % sin
+  \draw[thick, domain=0:2, samples=40] plot (\x,{0.3*sin(180*\x)});
+  \draw[thick] (-0.2,-0.95) -- (0,-0.95) -- (0,-0.65);
+  \draw[thick, domain=0:2, samples=40] plot (\x,{-0.95+0.3*cos(180*\x)});
+  \draw[thick, -{Stealth[length=1.4mm]}] (0,-1.9) -- (0,-1.45);
+  \draw[thick, domain=0:2, samples=40] plot (\x,{-1.9-0.3*sin(180*\x)});
+  % 1-cos
+  \begin{scope}[xshift=2.85cm]
+    \draw[thick, domain=0:2, samples=40] plot (\x,{0.15*(1-cos(180*\x))});
+    \draw[thick, domain=0:2, samples=40] plot (\x,{-0.95+0.3*sin(180*\x)});
+    \draw[thick] (-0.1,-1.9) -- (0,-1.9) -- (0,-1.6);
+    \draw[thick, domain=0:2, samples=40] plot (\x,{-1.9+0.3*cos(180*\x)});
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Feedforward del motore]
+\begin{equation}
+  V_{a,ff}=\frac{RJ}{k_t}\,\ddot\theta^*+\Big(\frac{BR}{k_t}+k_t\Big)\dot\theta^*
+  =\frac1k\,\ddot\theta^*+\frac pk\,\dot\theta^*,
+  \qquad V_a=V_{a,ff}+V_{a,fb},
+\end{equation}
+con $\theta^*$, $\dot\theta^*$ e $\ddot\theta^*$ limitati.
+\end{soluzione}
+
+\noindent
+Es. ($k=250$, $p=10{,}05$, $k_p=2$, $\theta^*=1-\cos\pi t$): errore massimo $0{,}069$~rad con la sola
+retroazione, $1{,}1\cdot10^{-6}$~rad con feedforward esatto ($V_{a,fb}\approx0$), $0{,}017$~rad con
+$\hat k=0{,}8\,k$: la retroazione corregge l'errore di modello.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Riferimenti in quadratura}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{La derivata filtrata.} se il generatore dà solo $\theta^*$, due derivatori $s$ non sono
+realizzabili: uso la versione filtrata della derivata,
+\begin{equation}
+  \tilde{\dot\theta}^*=\frac{s}{s\tau+1}\,\theta^*\simeq\dot\theta^*
+  \qquad\text{se }\theta^*\text{ ha banda }[0,\omega_{max}],\ \ \omega_{max}\ll\frac1\tau .
+\end{equation}
+Nell'identificazione i filtri su ingresso e uscita si compensavano (Unità 7, cap. 11); qui no: resta
+uno sfasamento.
+
+\paragraph{Non in quadratura.} due filtri in cascata e $\theta^*=\sin\omega t$:
+\begin{equation}
+  \tilde{\dot\theta}^*=\omega\cos(\omega t+\varphi_1),\qquad
+  \tilde{\ddot\theta}^*=-\omega^2\sin(\omega t+\varphi_1+\varphi_2),\qquad
+  \varphi_1=\varphi_2=-\arctan(\omega\tau):
+\end{equation}
+posizione, velocità e accelerazione dovrebbero essere sfasate di $90^\circ$ esatti l'una dall'altra, qui
+non lo sono (``not in quadrature'').
+
+\medskip
+\noindent
+\begin{minipage}{0.48\textwidth}
+\textbf{Il generatore in quadratura.} ``a bit tricky but very effective'': due integratori in cascata
+con una retroazione dall'uscita di ciascuno (``more or less a state feedback''). Con $x$ l'uscita del
+secondo integratore, al nodo:
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$\theta^*$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=7mm of s] (i1) {$\frac1s$};
+  \node[block, right=7mm of i1] (i2) {$\frac1s$};
+  \node[block, right=6mm of i2] (k) {$k_1$};
+  \node[right=4mm of k] (y) {$\theta_{out}$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$\ddot x$} (i1);
+  \draw[sig] (i1) -- node[above] {$\dot x$} (i2); \draw[sig] (i2) -- node[above] {$x$} (k);
+  \draw[sig] (k) -- (y);
+  \coordinate (a) at ($(i1.east)!0.5!(i2.west)$);
+  \coordinate (b) at ($(i2.east)!0.5!(k.west)$);
+  \fill (a) circle (1pt); \fill (b) circle (1pt);
+  \node[block] (f2) at ($(i1)+(0,-9mm)$) {$k_2$};
+  \node[block] (f1) at ($(i1)+(0,-17mm)$) {$k_1$};
+  \draw[sig] (a) |- (f2); \draw[sig] (b) |- (f1);
+  \draw[sig] (f2) -| (s); \draw (f1) -| node[pos=0.97, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  s^2X=\Theta^*-k_2\,sX-k_1X
+  \;\freccia\;
+  \frac{\Theta_{out}}{\Theta^*}=\frac{k_1X}{\Theta^*}=\frac{k_1}{s^2+k_2s+k_1}
+  =\frac{\omega_n^2}{s^2+2\zeta\omega_ns+\omega_n^2}.
+\end{equation}
+
+\paragraph{Taratura.} confrontando i denominatori:
+\begin{equation}
+  \omega_n=\sqrt{k_1}\ \ \text{(dove il modulo inizia a scendere)},\qquad
+  \zeta=\frac{k_2}{2\sqrt{k_1}}\ \ \text{(come ci arriva)}:
+\end{equation}
+ottengo il secondo ordine che voglio, per esempio un Butterworth, $\zeta=1/\sqrt2$ (Unità 5, cap. 7).
+Con $\zeta<1/\sqrt2$ c'è risonanza ($|G(j\omega_n)|=\frac{1}{2\zeta}$).
+
+\paragraph{Le tre uscite.} il punto chiave non è il filtro ma i segnali interni: $x=\theta_{out}/k_1$
+all'uscita del secondo integratore, $\dot x$ all'uscita del primo, $\ddot x$ al suo ingresso. Per $k_1$
+danno $\theta_{out}$, $\dot\theta_{out}$, $\ddot\theta_{out}$: una l'esatta derivata dell'altra, perché
+collegate da integratori, ``in relative quadrature, no phase shift''.
+
+\begin{soluzione}[Generatore in quadratura]
+\begin{equation}
+  \frac{\Theta_{out}}{\Theta^*}=\frac{k_1}{s^2+k_2s+k_1},\qquad \omega_n=\sqrt{k_1},\quad
+  \zeta=\frac{k_2}{2\sqrt{k_1}},
+\end{equation}
+$k_1x$, $k_1\dot x$, $k_1\ddot x$ = posizione, velocità e accelerazione, in quadratura esatta: vanno bene
+come riferimento e per il feedforward, con $\theta_{out}\simeq\theta^*$ se $\omega_n\gg\omega_{max}$.
+\end{soluzione}
+
+\noindent
+Es. segnale a 1~Hz: derivatori filtrati con taglio a 20~Hz ritardano di $2{,}86^\circ$ ciascuno -> fra
+velocità e posizione $87{,}1^\circ$ invece di $90^\circ$; con il generatore ($\omega_n=2\pi\cdot20$,
+$\zeta=0{,}707$) $\theta_{out}$ è in ritardo di $4^\circ$ su $\theta^*$, ma i tre segnali sono a $90{,}0^\circ$
+esatti fra loro: stesso ritardo per tutti, quindi coerenti. La derivata filtrata è ``very simple'', il
+generatore ``more rooted'' e corretto.
+
+\paragraph{Riassumendo.} se il feedforward è corretto $\theta\simeq\theta^*$, quindi $e\to0$ e
+$u_{fb}\to0$: il feedforward limita l'intervento della retroazione, che interviene solo se qualcosa
+cambia o se entra un disturbo. Il feedforward chiede di conoscere $P$ e $\theta^*$ con le sue derivate
+(per il motore fino alla seconda). E se $P$ cambia? E con i disturbi? -> cap. 4.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Disturbi: lo schema e la classe 1}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il disturbo o i suoi effetti.} un chihuahua che abbaia di continuo (``I don't insult
+anybody''): per eliminare il disturbo elimino il cane, per eliminarne gli \emph{effetti} compro i tappi
+per le orecchie. Nel controllo di solito si fa la seconda cosa. Per la temperatura dell'aula il disturbo
+è quella esterna: ``unless you are God'' non si cambia, è un ingresso non accessibile.
+
+\medskip
+\noindent
+\begin{minipage}{0.42\textwidth}
+\textbf{Lo schema.} $M$ sull'ingresso del processo, $M'$ sull'uscita, $N$ sulla misura del sensore $S$
+(il prof lo chiama $T$, qui $T$ resta il periodo); $Y_m$ è l'uscita misurata, $E=R-Y_m$.
+\end{minipage}\hfill
+\begin{minipage}{0.55\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=6mm of s] (C) {$C$};
+  \node[sum, right=7mm of C] (sm) {};
+  \node[block, right=5mm of sm] (P) {$P$};
+  \node[sum, right=5mm of P] (smp) {};
+  \node[right=8mm of smp] (y) {$Y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$E$} (C);
+  \draw[sig] (C) -- node[above] {$u$} (sm); \draw[sig] (sm) -- (P);
+  \draw[sig] (P) -- (smp); \draw[sig] (smp) -- (y);
+  \draw[sig] ($(sm)+(0,6mm)$) node[above] {$M$} -- (sm);
+  \draw[sig] ($(smp)+(0,6mm)$) node[above] {$M'$} -- (smp);
+  \coordinate (yb) at ($(smp.east)!0.5!(y.west)$); \fill (yb) circle (1pt);
+  \node[block] (S) at ($(P)+(0,-11mm)$) {$S$};
+  \node[sum] (sn) at ($(C)+(0,-11mm)$) {};
+  \draw[sig] (yb) |- (S); \draw[sig] (S) -- (sn);
+  \draw[sig] ($(sn)+(0,-6mm)$) node[below] {$N$} -- (sn);
+  \draw[sig] (sn) -| node[pos=0.9, left] {$-$} node[pos=0.3, above] {$Y_m$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[I tre disturbi]
+$M$ è un disturbo \emph{matched} (adattato): agisce attraverso lo stesso ingresso del comando. $M'$, sul
+l'uscita, equivale sempre a un matched $M'/P$ (riportato all'ingresso con $1/P$). $N$, di misura,
+equivale a cambiare il riferimento: $E=R-(SY+N)=(R-N)-SY$.
+\end{definizione}
+\noindent
+Rumore $\neq$ disturbo: il rumore (noise) ha una componente casuale; il disturbo è più generale, anche
+una costante.
+
+\paragraph{Classe 1: costanti o lentamente variabili.} \emph{offset} (bias), uno scostamento costante;
+\emph{drift} (deriva), una tendenza che cresce o cala nel tempo. In laboratorio: con una tensione
+sinusoidale la posizione media di alcuni motori si sposta lentamente (asimmetria del driver o
+dell'attrito).
+
+\paragraph{Offset del sensore: la stanza.} stufe comandate da una centralina, $R=20$~°C (``stated by the
+law''), sensore con $N=+1$~°C. A 20~°C veri misura 21, $e=-1$: smette di scaldare. A 19~°C veri misura
+20, $e=0$: è soddisfatto. Porta a 20~°C la temperatura \emph{misurata}; quella vera resta a 19~°C, anche
+con l'azione integrale, che annulla l'errore misurato, non quello vero.
+
+\begin{soluzione}[Errori di misura]
+La retroazione non è robusta agli errori di misura: passano direttamente sull'uscita. Correggerli è
+molto più difficile che correggere problemi del processo o dell'attuazione.
+\end{soluzione}
+
+\noindent
+Il sensore economico: ``what you get is what you get'', fino al $10\%$ dal nominale; quello calibrato ha
+la sua curva; ma va calibrata tutta la catena (acqua e ghiaccio a 0~°C, acqua bollente a circa
+100~°C).
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Drift: la cella di carico.} trave a sbalzo con estensimetri sopra (trazione, $+\Delta R$) e
+sotto (compressione, $-\Delta R$) a ponte di Wheatstone: $V_{out}=E\,\frac{\Delta R}{R}=E\,G_F\,
+\varepsilon$, proporzionale alla deformazione, quindi alla forza. Ma anche la temperatura cambia la
+resistenza, $\frac{\Delta R}{R}=\alpha\,\Delta T$, e il ponte non distingue le due variazioni: dopo un
+gradino di temperatura la componente termica (tratteggio) sale lentamente e si somma all'oscillazione
+dovuta alla forza. Ci sono trucchi (un estensimetro ``dummy'', senza forza, come sensore di
+temperatura), ma dalla sola misura una forza grande e lenta non si distingue da un effetto termico.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.6cm, y=0.6cm, font=\scriptsize]
+  \fill[pattern=north east lines] (-0.3,-0.6) rectangle (0,0.8);
+  \draw[thick] (0,-0.6) -- (0,0.8);
+  \draw[thick] (0,0.2) -- (5,0.2) -- (5,0) -- (0,0);
+  \draw[line width=1.6pt] (1,0.3) -- (2.6,0.3) node[above, midway] {$+\Delta R$};
+  \draw[line width=1.6pt] (1,-0.1) -- (2.6,-0.1) node[below, midway] {$-\Delta R$};
+  \draw[sig] (5,1.3) node[above] {$F$} -- (5,0.25);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=0.85cm, y=0.7cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (4.7,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,2.4) node[left] {$V_{out}$};
+  \draw[densely dashed] (0,0.8) -- (0.8,0.8);
+  \draw[densely dashed, domain=0.8:4.5, samples=60] plot (\x,{0.8+0.9*(1-exp(-(\x-0.8)/1.1))});
+  \draw[thick, domain=0:4.5, samples=200]
+    plot (\x,{0.8+0.3*sin(360*\x/1.1)+(\x>0.8)*0.9*(1-exp(-(\x-0.8)/1.1))});
+  \draw[densely dotted] (0.8,0) -- (0.8,2.2);
+  \node[below right] at (0.45,0) {gradino di temperatura};
+\end{tikzpicture}
+\end{minipage}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Disturbi persistenti e filtraggio selettivo}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Classe 2: non lentamente variabili.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{periodici}: spettro a righe a multipli della fondamentale (onda quadra: armoniche
+        dispari, ampiezza $\frac{4}{\pi n}$);
+  \item \emph{non periodici}: spettro continuo (mandrino di una fresatrice: la coppia di taglio si
+        ripete, ma non periodicamente);
+  \item \emph{rumore di un resistore}: $v=Ri+v_n$, termico e flicker; nessuna armonica, energia
+        soprattutto in alta frequenza;
+  \item \emph{EMI del ponte H} in PWM: a ogni commutazione un picco di corrente che si accoppia con i
+        sensori; righe attorno a $\omega_{PWM}$ (duty cycle modulato);
+  \item \emph{EMI del collettore}: una scintilla a ogni cambio di lamella; picco proporzionale alla
+        velocità (per il numero di lamelle).
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=1cm, y=1cm, font=\scriptsize]
+  \foreach \yy in {0,1.7,3.4} {
+    \draw[-{Stealth[length=1.2mm]}] (0,\yy) -- (3.6,\yy) node[below] {$\omega$};
+    \draw[-{Stealth[length=1.2mm]}] (0,\yy) -- (0,\yy+1.0);}
+  % periodico: armoniche dispari
+  \foreach \n in {1,3,5,7,9} \draw[line width=1.2pt] ({0.33*\n},3.4) -- ({0.33*\n},{3.4+0.85/\n});
+  \node[below] at (0.33,3.4) {$\omega_1$}; \node[below] at (0.99,3.4) {$3\omega_1$};
+  \node[below] at (1.65,3.4) {$5\omega_1$};
+  \node[anchor=north east] at (3.6,4.45) {periodico};
+  % non periodico: spettro continuo
+  \draw[thick, domain=0:3.3, samples=60] plot (\x,{1.7+0.75*exp(-(\x-0.6)*(\x-0.6)/0.5)+0.12});
+  \node[anchor=north east] at (3.6,2.75) {non periodico};
+  % EMI: collettore e PWM
+  \draw[line width=1.2pt] (0.9,0) -- (0.9,0.5);
+  \foreach \d/\h in {0/0.75, 0.15/0.4, -0.15/0.4, 0.3/0.18, -0.3/0.18}
+    \draw[line width=1.2pt] ({2.5+\d},0) -- ({2.5+\d},\h);
+  \node[below] at (0.9,0) {$\propto\omega_{mec}$};
+  \node[below] at (2.5,0) {$\omega_{PWM}$};
+  \node[anchor=north east] at (3.6,1.05) {EMI};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[Disturbi persistenti]
+Il rumore del resistore e le due EMI ci sono sempre, non in istanti particolari, anche se la loro
+ampiezza può cambiare: sono \emph{persistenti}. Se ne attenuano gli effetti con tecniche apposite.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Filtraggio selettivo.} un disturbo periodico ha di solito una frequenza precisa $\omega_0$:
+tolgo solo quella componente con un elimina-banda stretto, il notch:
+\begin{equation}
+  N(s)=\frac{s^2+\omega_0^2}{s^2+\frac{\omega_0}{Q}\,s+\omega_0^2}.
+\end{equation}
+Zeri in $\pm j\omega_0$ -> modulo nullo in $\omega_0$; lontano da $\omega_0$ numeratore e
+denominatore si somigliano -> modulo circa $1$; $Q$ fissa la larghezza della banda tolta, circa
+$\omega_0/Q$.
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[x=1.5cm, y=1.3cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.2,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.45);
+  \draw[thick, domain=0:3, samples=300]
+    plot (\x,{abs(1-\x*\x)/sqrt((1-\x*\x)^2+(\x/5)^2)});
+  \draw[densely dashed, domain=0:3, samples=300]
+    plot (\x,{(\x/5)/sqrt((1-\x*\x)^2+(\x/5)^2)});
+  \draw[densely dotted] (1,0) node[below] {$\omega_0$} -- (1,1.1);
+  \node[left] at (0,1) {$1$};
+  \node[above] at (2.4,1.0) {$|N|$};
+  \node[right] at (1.35,0.55) {$|1-N|$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{I nomi del prof.} sono invertiti: chiama ``notch'' il complementare
+$1-N=(\omega_0/Q)\,s/(s^2+(\omega_0/Q)\,s+\omega_0^2)$, un passa-banda stretto (risonante:
+$1$ in $\omega_0$, circa $0$ altrove), e ``inverse notch'' l'elimina-banda $N$, il blocco che toglie il
+disturbo. In letteratura e in MATLAB ``notch'' è di solito l'elimina-banda.
+
+\noindent
+Es. notch a 50~Hz con $Q=5$ (banda a $-3$~dB di 10~Hz): $|N|=0{,}999$ a 10~Hz e $0$ a 50~Hz; ma a
+45~Hz il modulo è già $0{,}73$ e la fase $-43^\circ$, a 55~Hz $0{,}69$ e $+46^\circ$.
+
+\begin{soluzione}[Filtro selettivo]
+Un elimina-banda centrato su $\omega_0$ toglie l'effetto di un disturbo periodico, ma:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item può alterare i margini di stabilità: vicino a $\omega_0$ la fase cambia molto, e se succede
+        vicino all'attraversamento cambia il margine di fase;
+  \item bisogna conoscere $\omega_0$: se cambia (l'EMI del collettore segue la velocità) un filtro fisso
+        non basta.
+\end{enumerate}
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Disturbi non persistenti}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Un campione sbagliato.} molto difficili da prevedere, ma a volte è facile cancellarne
+l'effetto. Un EMI (``someone gets in your room and turns on the neon light'') rende un campione
+completamente sbagliato. Prima dell'A/D conviene un passa-basso, anche una media mobile su pochi
+campioni: un impulso breve e ampio viene molto attenuato, anche se spalmato sui campioni vicini
+(``this course will provide you a Swiss knife of tools'').
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.55cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-0.3,0) -- (6.6,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.2) -- (0,3.3);
+  \foreach \k in {0,...,4,6} \node at (\k,{0.6+0.45*\k-0.03*\k*\k}) {$\times$};
+  \node at (5,3.0) {$\times$}; \node[right] at (5,3.0) {errato};
+  \draw[densely dashed] (3,{0.6+1.35-0.27}) -- (5,{0.6+1.35-0.27+2*(0.45-0.21)});
+  \draw (5,{0.6+1.35-0.27+2*(0.45-0.21)}) circle (3pt);
+  \node[below] at (5,{0.6+1.35-0.27+2*(0.45-0.21)-0.12}) {$\tilde y(k)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Errori nel mondo digitale.} un bit del buffer dell'A/D cambia valore (un telefono vicino che
+riceve una chiamata): se è un bit alto la misura cambia moltissimo. Con 8 bit il secondo bit vale
+$2^6/2^8=25\%$ del fondo scala ($10010011=147$ -> $11010011=211$). Col computer si rilevano e si
+compensano. Criterio per una misura sospetta:
+\begin{equation}
+  |y(k)-y(k-1)|\ \ge\ \Delta y,\qquad \Delta y=\text{massima variazione attesa fra due campioni}.
+\end{equation}
+
+\paragraph{Rimedio 1: tengo il precedente.} $y(k)\leftarrow y(k-1)$: scarto la misura e tengo quella
+affidabile. Con una sequenza di errori non funziona.
+
+\paragraph{Rimedio 2: predizione lineare.} prolungo la retta per gli ultimi due campioni:
+\begin{equation}
+  \tilde y(k)=y(k-1)+\frac{y(k-1)-y(k-2)}{T}\,T=2y(k-1)-y(k-2);
+\end{equation}
+se $|y(k)-\tilde y(k)|>\Delta y_{max}$ uso $\tilde y(k)$. Es. $y(k-2)=0{,}50$, $y(k-1)=0{,}80$ ->
+$\tilde y(k)=1{,}10$; se leggo $y(k)=0$ con $\Delta y_{max}=0{,}1$ uso $1{,}10$. È una predizione a un
+passo (anche con un polinomio di ordine più alto): non tiene conto della dinamica.
+
+\medskip
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Rimedio 3: lo stimatore.} ``better one'': uso il modello del sistema (il prof scrive $A$, $B$ al
+posto di $\Phi$, $\Gamma$), con una copia del modello corretta dalla misura:
+\begin{equation}
+  \hat x(k+1)=\Phi\,\hat x(k)+\Gamma\,u(k)+L\big(y(k)-C\hat x(k)\big).
+\end{equation}
+L'errore $\varepsilon=x-\hat x$ evolve come $\varepsilon(k+1)=(\Phi-LC)\,\varepsilon(k)$: va a zero con
+gli autovalori di $\Phi-LC$ dentro il cerchio (sistema osservabile, $L$ con \texttt{place}).
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u(k)$};
+  \node[block, right=8mm of u] (p) {$P\ (\Phi,\Gamma,C)$};
+  \node[right=6mm of p] (y) {$y(k)$};
+  \node[block, below=7mm of p] (e) {stimatore};
+  \node[below=4mm of e] (xh) {$\hat y(k+1)=C\,\hat x(k+1)$};
+  \draw[sig] (u) -- (p); \draw[sig] (p) -- (y);
+  \coordinate (ub) at ($(u.east)!0.5!(p.west)$); \fill (ub) circle (1pt);
+  \coordinate (yb) at ($(p.east)!0.5!(y.west)$); \fill (yb) circle (1pt);
+  \draw[sig] (ub) |- (e); \draw[sig] (yb) |- (e); \draw[sig] (e) -- (xh);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+Stessa regola: se $|y(k+1)-\hat y(k+1)|>\Delta_{max}$ uso $\hat y$; ora la predizione tiene conto
+della dinamica (ingresso e stato attuale). Diagnostica: troppe sostituzioni -> avviso al livello di
+controllo superiore.
+
+\begin{soluzione}[Campioni anomali]
+Criterio $|y(k)-y(k-1)|\ge\Delta y$, poi al posto della misura sospetta: il campione precedente, la
+predizione lineare $2y(k-1)-y(k-2)$ oppure, meglio, la predizione dello stimatore $C\hat x(k+1)$.
+\end{soluzione}
+
+\noindent
+In simulazione (posizione di un motore con ingresso noto, $T=10$~ms, $\Delta y=3\max|y(k)-y(k-1)|$,
+autovalori di $\Phi-LC$ in $0{,}6$ e $0{,}7$), errore massimo residuo:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccc}
+\hline
+ & (1) precedente & (2) predizione lineare & (3) stimatore \\
+\hline
+un campione errato & $3{,}6\cdot10^{-3}$ & $4{,}9\cdot10^{-4}$ & $5{,}4\cdot10^{-5}$ \\
+tre consecutivi & $1{,}1\cdot10^{-1}$ & $1{,}7\cdot10^{-3}$ & $1{,}2\cdot10^{-4}$ \\
+\hline
+\end{tabular}
+\end{center}
+Con tre errori di fila il rimedio 1 si blocca: dopo tre passi fermo sullo stesso valore, i campioni
+buoni si sono allontanati più di $\Delta y$ e vengono scartati anche loro.
+
+\medskip
+\noindent
+La domanda che apre la lezione successiva: ``what is the response of the feedback system to a
+disturbance?''
+
 \end{document}
