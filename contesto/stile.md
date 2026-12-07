@@ -41,4 +41,6 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
 ## Testo
 - Italiano, frasi brevi in stile appunti.
 - Simboli: `T` periodo di campionamento; `\e`, `\Lap`, `\Zt` dal preambolo.
+- Dove il prof dice che qualcosa serve (o non serve) all'esame: `\peresame{}` dal preambolo, che scrive
+  **Per Esame:** in rosso (unica eccezione al bianco e nero), seguito da ciò che ha detto il prof.
 - Fonte dei contenuti: `Lezioni_complete/`.

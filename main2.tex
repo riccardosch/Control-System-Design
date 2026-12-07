@@ -87,6 +87,9 @@
   before skip=8pt, after skip=8pt
 }
 
+% punti che il prof indica per l'esame
+\newcommand{\peresame}{\textcolor{red}{\textbf{Per Esame:}}}
+
 \tikzset{
   block/.style={draw, rectangle, minimum height=8mm, minimum width=12mm, align=center},
   sum/.style={draw, circle, inner sep=0pt, minimum size=4mm},
@@ -1429,7 +1432,8 @@ $\lambda_{id}=\e^{\lambda_iT}$: la mappa è l'esponenziale.
 
 \subsection{Esempio: il doppio integratore}
 
-Massa unitaria: $x_1$ posizione, $x_2$ velocità, $u$ forza.
+Massa unitaria (``a unity mass under a force''): $x_1$ posizione, $x_2$ velocità, $u$ forza.
+\peresame{} il modello di stato del doppio integratore è dato per scontato.
 
 \noindent
 \begin{minipage}{0.48\textwidth}
@@ -1685,7 +1689,8 @@ $\frac1s\frac{p}{s+p}$ & $1-\e^{-pt}$ & $\frac{(1-\e^{-pT})z^{-1}}{(1-z^{-1})(1-
 \paragraph{MATLAB.} \texttt{c2d(P, T, 'zoh')}: accetta funzioni di trasferimento e variabili di
 stato; con \texttt{'tustin'} e \texttt{'matched'} dà le approssimazioni dell'Unità 1. Il conto a
 mano serve a capire se il computer risponde al problema giusto (un segno sbagliato -> sistema
-instabile). All'esame a mano solo casi semplicissimi.
+instabile). \peresame{} a mano solo funzioni molto semplici, come l'esempio del cap. 5 (``just to
+show me that you understood the process''); per il resto MATLAB e le tavole.
 
 \newpage
 \section{\texorpdfstring{Esempio $10/(s+10)$ e guadagno statico}{Esempio 10/(s+10) e guadagno statico}}
@@ -1783,6 +1788,25 @@ termini di grado zero,
 \end{equation}
 Anche le approssimazioni conservano il guadagno statico (utile per discretizzare un filtro in
 fretta).
+
+\medskip
+\noindent
+\peresame{} come si svolge, secondo il prof:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item orale, 50 minuti -- 1 ora; domande soprattutto sui metodi e sulle soluzioni visti a lezione e
+        applicati in laboratorio;
+  \item nessun esercizio nuovo: ``If you repeat the examples I gave you in classes, it's enough'';
+  \item a mano solo casi semplici come questo: ``why should I cry and sweat on third-order polynomials
+        with multiple poles? The concept is here''; per il resto MATLAB;
+  \item variabili di stato: niente esercizi aperti, modelli al massimo $2\times2$, $3\times3$ solo con i
+        modelli aumentati (variabili in più per i disturbi) e calcoli molto semplici; il doppio
+        integratore è dato per scontato (cap. 2);
+  \item alcuni risultati sono a tempo continuo, con i diagrammi di Bode: servono le basi del controllo
+        classico;
+  \item la risposta in frequenza discreta a mano non viene chiesta (Unità 6, cap. 1);
+  \item relazioni di laboratorio una settimana prima, scritte da ciascuno: l'AI solo per correggere
+        l'inglese, non per i contenuti.
+\end{itemize}
 
 \newpage
 \normalsize % ripristina gli spazi standard attorno alle equazioni
@@ -3259,7 +3283,7 @@ della tenuta (Unità 5, cap. 6). Es. $\frac{10}{s+10}$, $T=0{,}1$~s, $\theta=0{,
 $0{,}903$, fasi $-26{,}6^\circ$ e $-43{,}3^\circ$ (con il ritardo: $-40{,}9^\circ$). Verso Nyquist le
 differenze crescono: nell'identificazione la tenuta va corretta (Unità 7, cap. 9).
 
-\paragraph{Metodo grafico (solo l'idea).} all'esame non viene chiesto. Un Bode per il discreto non
+\paragraph{Metodo grafico (solo l'idea).} \peresame{} non viene chiesto (a mano ``you get crazy''). Un Bode per il discreto non
 c'è (``No''): per disegnare la risposta a mano ``the only tool'' sono i vettori. Esempio
 $G_d(z)=\frac{z+0{,}4}{z-0{,}4}$, zero in $-0{,}4$ e polo in $0{,}4$. In $z=\e^{j\theta}$ numeratore e
 denominatore sono i vettori che vanno dallo zero e dal polo al punto del cerchio ($\vec{AB}=B-A$);
