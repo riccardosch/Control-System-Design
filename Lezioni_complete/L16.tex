@@ -1,0 +1,1169 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\newcommand{\Tc}{\mathcal{T}}
+\newcommand{\Rm}{\mathcal{R}}
+\newcommand{\Om}{\mathcal{O}}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\tikzset{
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4.5mm},
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 16 --- I limiti della retroazione (sensitività, teorema di Bode)\\
+e la retroazione dallo stato: allocazione dei poli e stati di equilibrio}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{1 dicembre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$P(s)$, $C(s)$ & processo e controllore \\
+$L(s)=P(s)C(s)$ & funzione d'anello (il prof scrive $PC$) \\
+$M$, $M'$, $N$ & disturbo sull'ingresso, sull'uscita, di misura (come nella Lezione~15) \\
+$S=1/(1+PC)$ & sensitività (sensitivity function) \\
+$\Tc=PC/(1+PC)$ & sensitività complementare (il prof la chiama $T$) \\
+$\omega_{gc}$ & pulsazione di attraversamento: $|PC(\jj\omega_{gc})|=1$ \\
+$\Ts$, $\Omega_N=\pi/\Ts$ & periodo di campionamento, pulsazione di Nyquist \\
+$x$, $u$, $y$ & stato, ingresso, uscita \\
+$(A,B,C,D)$ o $(F,G,H)$ & matrici del sistema a tempo continuo \\
+$(\Phi,\Gamma)$ & matrici del sistema a tempo discreto equivalente (ZOH) \\
+$K$, $K_d$ & guadagno della retroazione dallo stato (vettore riga) \\
+$\Rm$, $\Om$ & matrici di raggiungibilità e di osservabilità \\
+$\bar x$, $\bar u$, $\bar y$ & valori di equilibrio \\
+$x_r$, $N_x$ & stato di riferimento e matrice che lo ricava da $r$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.}
+\begin{itemize}
+  \item \textbf{$T$ e $\Tc$.} Il prof usa $T$ sia per il periodo di campionamento sia per la sensitività complementare. Come nella Lezione~5, la sensitività complementare qui è $\Tc$ (T calligrafica) e $\Ts$ è sempre il periodo.
+  \item \textbf{$(A,B,C)$ e $(F,G,H)$.} Fino a pag.~8 il prof scrive il sistema continuo come $(A,B,C,D)$. Da pag.~9 passa a $(F,G,H)$, la notazione del libro di Franklin--Powell. Sono la stessa cosa: $F\equiv A$, $G\equiv B$, $H\equiv C$. Seguo il prof sezione per sezione.
+  \item \textbf{Guadagno della retroazione.} Il prof scrive $k$ (minuscolo) sia per il vettore dei guadagni sia per gli scalari degli esempi. Qui il vettore è $K$ (o $K_d$ nel discreto); negli esempi scalari resta $k$.
+  \item \textbf{Uscita del sistema.} Negli schemi del prof l'uscita è $Y$ o $y$; a pag.~1 è scritta $T$, che però è solo l'etichetta del segnale d'uscita.
+\end{itemize}
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Ricavare come il rumore di misura e i disturbi passano attraverso l'anello: sensitività $S$ e sensitività complementare $\Tc$, con $S+\Tc=1$.
+  \item Capire perché $S$ e $\Tc$ non possono essere piccole insieme e che cosa succede quando si alza la pulsazione di attraversamento.
+  \item Conoscere il teorema integrale di Bode, nel continuo e nel discreto, e l'effetto ``materasso ad acqua''.
+  \item Ricordare lo schema feedforward + retroazione come linea guida del progetto.
+  \item Capire perché il corso usa la retroazione dallo stato: vantaggi e limite (sposta i poli, non gli zeri).
+  \item Sapere quando l'allocazione dei poli resta possibile dopo il campionamento.
+  \item Passare dal ``portare lo stato a zero'' alla regolazione $y\to r$, partendo dagli stati di equilibrio, con l'esempio dell'integratore e della massa.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+La Lezione~15 si era chiusa con lo schema di controllo con i disturbi $M$, $M'$, $N$ e con una domanda: come risponde il sistema in retroazione a un disturbo? Questa lezione risponde e poi cambia argomento. Il filo logico è questo.
+\begin{enumerate}
+  \item \textbf{I limiti della retroazione classica.} Il rumore di misura passa attraverso $\Tc$, i disturbi in uscita attraverso $S$. Siccome $S+\Tc=1$, non posso attenuare tutti e due alla stessa frequenza. Se per attenuare di più i disturbi alzo la pulsazione di attraversamento, il teorema integrale di Bode mi presenta il conto: l'amplificazione si sposta su altre frequenze. Nel discreto va peggio.
+  \item \textbf{Il ponte.} Allargare la banda non basta. Servono il feedforward (Lezione~15), la retroazione e la stima dei disturbi. In questo corso la retroazione si fa \emph{dallo stato}.
+  \item \textbf{La retroazione dallo stato.} Con $u=-Kx$ si spostano i poli dove si vuole, ma non gli zeri. Funziona anche dopo il campionamento, purché l'aliasing non rovini la raggiungibilità. Però così lo stato va solo a zero. Per portare l'uscita a un valore $r\neq0$ bisogna prima capire quali stati di equilibrio esistono, e la risposta dipende dal fatto che il sistema abbia integratori.
+\end{enumerate}
+
+Prerequisiti ripassati da zero nel punto in cui servono:
+\begin{itemize}
+  \item anello chiuso e sovrapposizione degli effetti; diagrammi di Bode e margine di fase (richiamo della Lezione~5);
+  \item logaritmo naturale e decibel;
+  \item che cos'è lo stato di un sistema e la sua rappresentazione $\dot x=Ax+Bu$;
+  \item autovalori, autovettori, rango, nucleo, matrice invertibile;
+  \item retroazione dallo stato e allocazione degli autovalori;
+  \item raggiungibilità e osservabilità (criterio del rango di Kalman);
+  \item equivalenze fra schemi a blocchi; tipo di un sistema.
+\end{itemize}
+\end{supporto}
+
+% =====================================================================
+\section{La risposta dell'anello ai disturbi: sensitività}
+\label{sec:sensitivita}
+
+\subsection{Lo schema}
+Il prof riparte dallo schema della Lezione~15 (Figura~\ref{fig:anello}). Il riferimento è nullo, $R=0$, perché interessa solo l'effetto dei disturbi. Ci sono tre ingressi indesiderati:
+\begin{itemize}
+  \item $M$: disturbo che entra sull'ingresso del processo (matched);
+  \item $M'$: disturbo che si somma all'uscita;
+  \item $N$: rumore di misura, che si somma all'uscita nel sensore.
+\end{itemize}
+Il prof sposta $N$ dal ramo di retroazione all'ingresso del sommatore, con segno meno (``$-N$'' in rosso negli appunti). È lo stesso: il sommatore calcola $R-(Y+N)=(R-N)-Y$, quindi il rumore di misura equivale a un riferimento $-N$. Lo avevamo visto nella Lezione~15.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=9mm]
+  \node (r) {$R=0$};
+  \node[sum, right=of r] (s1) {};
+  \node[block, right=of s1] (c) {$C$};
+  \node[sum, right=of c] (s2) {};
+  \node[block, right=of s2] (p) {$P$};
+  \node[sum, right=of p] (s3) {};
+  \node[right=of s3] (y) {$Y$};
+  \node[sum, below=12mm of s3] (s4) {};
+  \draw[sig] (r) -- node[pos=0.85,above]{\scriptsize$+$} (s1);
+  \draw[sig] (s1) -- (c); \draw[sig] (c) -- (s2); \draw[sig] (s2) -- (p); \draw[sig] (p) -- (s3);
+  \draw[sig] (s3) -- coordinate[pos=0.4](out) (y);
+  \draw[sig] (out) |- (s4);
+  \draw[sig] (s4) -| node[pos=0.95,left]{\scriptsize$-$} (s1);
+  \draw[sig] ($(s2)+(0,0.9)$) node[above]{$M$} -- (s2);
+  \draw[sig] ($(s3)+(0,0.9)$) node[above]{$M'$} -- (s3);
+  \draw[sig] ($(s4)+(0,-0.9)$) node[below]{$N$} -- (s4);
+\end{tikzpicture}
+\caption{L'anello con i tre disturbi (pag.~1). Il rumore di misura $N$ entra nel sommatore del sensore; il prof lo riporta all'ingresso come $-N$.}
+\label{fig:anello}
+\end{figure}
+
+\subsection{Ripasso: come si calcola l'effetto di ciascun ingresso}
+\begin{supporto}
+Il sistema è lineare, quindi vale la \emph{sovrapposizione degli effetti}: l'uscita è la somma delle uscite dovute a ciascun ingresso preso da solo, con gli altri a zero. Per ogni ingresso si scrive un'equazione ``segui il segnale lungo l'anello''.
+
+\textbf{Effetto di $M'$} ($M=N=0$). L'uscita è $Y=PU+M'$ e il controllore riceve $E=-Y$, quindi $U=-CY$. Sostituendo:
+\[
+  Y=P(-CY)+M' \;\Rightarrow\; Y(1+PC)=M' \;\Rightarrow\; \frac{Y}{M'}=\frac{1}{1+PC}.
+\]
+
+\textbf{Effetto di $M$} ($M'=N=0$). Il processo riceve $U+M$, con $U=-CY$:
+\[
+  Y=P(-CY+M) \;\Rightarrow\; Y(1+PC)=PM \;\Rightarrow\; \frac{Y}{M}=\frac{P}{1+PC}.
+\]
+
+\textbf{Effetto di $N$} ($M=M'=0$). Il controllore riceve $E=-(Y+N)$, quindi $U=-C(Y+N)$:
+\[
+  Y=-PC(Y+N) \;\Rightarrow\; Y(1+PC)=-PC\,N \;\Rightarrow\; \frac{Y}{N}=-\frac{PC}{1+PC}.
+\]
+Il segno meno dice che l'anello ``crede'' che l'uscita sia più alta del vero e la abbassa.
+\end{supporto}
+
+\subsection{Le due funzioni di sensitività}
+Il prof scrive i tre risultati e dà un nome alle due funzioni che compaiono.
+
+\begin{definizione}[Sensitività e sensitività complementare]
+\[
+  S(s)=\frac{1}{1+P(s)C(s)}\quad\text{(sensitività, sensitivity function)},
+\]
+\[
+  \Tc(s)=\frac{P(s)C(s)}{1+P(s)C(s)}\quad\text{(sensitività complementare, complementary sensitivity function)}.
+\]
+\end{definizione}
+
+Con questi nomi:
+\[
+  \frac{Y}{M'}=S,\qquad \frac{Y}{M}=P\,S,\qquad \frac{Y}{N}=-\Tc .
+\]
+$\Tc$ è anche la funzione di trasferimento da $R$ a $Y$ (Lezione~5): la stessa funzione che fa seguire il riferimento fa passare il rumore di misura. Il motivo è quello visto sopra: $N$ entra nello stesso punto di $R$.
+
+\begin{osservazione}[``Note that'']
+Sommando:
+\[
+  \Tc(s)+S(s)=\frac{PC}{1+PC}+\frac{1}{1+PC}=\frac{1+PC}{1+PC}=1 .
+\]
+Per questo $\Tc$ si chiama \emph{complementare}: è ciò che manca a $S$ per fare $1$, a ogni frequenza.
+\end{osservazione}
+
+\subsection{Il problema: non possono essere piccole insieme}
+Leggendo le tre relazioni:
+\begin{itemize}
+  \item per limitare l'effetto di $N$ serve $\Tc$ piccola;
+  \item per limitare l'effetto di $M'$ (e in parte di $M$) serve $S$ piccola.
+\end{itemize}
+``Problem: they can't be small at the same time.''
+
+Il prof lo mostra nel piano complesso (Figura~\ref{fig:vettori}). A una data $\omega$, $\Tc(\jj\omega)$ e $S(\jj\omega)$ sono numeri complessi, cioè vettori. Sommati devono dare il vettore $1$, sull'asse reale. Due vettori corti non possono arrivare fino a $1$: se uno è corto, l'altro è lungo circa $1$. Possono invece essere grandi tutti e due (per esempio con modulo maggiore di $1$ e fasi quasi opposte): è il caso del picco di risonanza che vedremo fra poco.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/vettori_TS.pdf}
+\caption{A sinistra: $\Tc(\jj\omega)$ e $S(\jj\omega)$ come vettori che sommati danno $1$. A destra: due vettori entrambi corti non arrivano a $1$; il prof barra questa situazione (pag.~1).}
+\label{fig:vettori}
+\end{figure}
+
+\begin{altreparole}
+Pensa a un bilancio fisso di $1$ da dividere fra due voci. Se dai quasi tutto a $\Tc$ (inseguimento del riferimento, ma anche rumore di misura che passa), a $S$ (disturbi in uscita) resta quasi nulla, e viceversa. A una data frequenza devi scegliere che cosa privilegiare.
+\end{altreparole}
+
+% =====================================================================
+\section{Sensitività sul diagramma di Bode}
+\label{sec:bodeST}
+
+\subsection{Ripasso: diagramma di Bode e attraversamento}
+\begin{supporto}
+Il diagramma di Bode del modulo riporta $20\log_{10}|L(\jj\omega)|$ in decibel contro $\omega$ su scala logaritmica. $0$~dB vuol dire modulo $1$; $+20$~dB modulo $10$; $-20$~dB modulo $0{,}1$.
+
+Il progetto classico parte dalla funzione d'anello $L=PC$: guadagno alto alle basse frequenze (per inseguire bene e respingere i disturbi lenti), guadagno basso alle alte (per non eccitare dinamiche non modellate e il rumore). La frequenza dove $|L|$ passa per $0$~dB è la \emph{pulsazione di attraversamento} $\omega_{gc}$ (gain crossover). Il \emph{margine di fase} $\varphi_m=180^\circ+\angle L(\jj\omega_{gc})$ misura quanto il sistema è lontano dall'instabilità: più è piccolo, più l'anello chiuso è oscillante. Li abbiamo visti nella Lezione~5.
+\end{supporto}
+
+\subsection{Le approssimazioni lontano dall'attraversamento}
+Il prof disegna $|PC|$ e ricava $|\Tc|$ e $|S|$ con due approssimazioni (pag.~2).
+
+\textbf{Basse frequenze: $|PC|\gg1$.} Nel denominatore $1+PC\approx PC$, quindi
+\[
+  \Tc=\frac{PC}{1+PC}\approx\frac{PC}{PC}=1,\qquad S=\frac{1}{1+PC}\approx\frac{1}{PC}.
+\]
+In dB: $|\Tc|\approx0$~dB e $|S|$ è lo specchio di $|PC|$ rispetto all'asse $0$~dB.
+
+\textbf{Alte frequenze: $|PC|\ll1$.} Nel denominatore $1+PC\approx1$, quindi
+\[
+  \Tc\approx PC,\qquad S\approx1 .
+\]
+In dB: $|\Tc|$ segue $|PC|$ e $|S|\approx0$~dB.
+
+\textbf{Al centro, vicino a $\omega_{gc}$,} nessuna approssimazione vale: $|PC|\approx1$ e il denominatore $1+PC$ dipende dalla fase. Se il margine di fase è piccolo, $PC(\jj\omega_{gc})$ è vicino a $-1$, il denominatore è piccolo e sia $|S|$ sia $|\Tc|$ hanno un picco. Il risultato è in Figura~\ref{fig:bodeST}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/bode_ST.pdf}
+\caption{$|PC|$, $|\Tc|$ e $|S|$ per $PC=1/[s(s+1)(0{,}1s+1)]$ (pag.~2, in alto). Sotto $\omega_{gc}$: $\Tc\approx1$, $S\approx1/PC$. Sopra: $\Tc\approx PC$, $S\approx1$. Funzione d'anello scelta da me come esempio.}
+\label{fig:bodeST}
+\end{figure}
+
+\begin{oprof}
+Per questo il prof dice di solito che la pulsazione di attraversamento è anche, circa, la banda del sistema ad anello chiuso: fino a $\omega_{gc}$ si ha $\Tc\approx1$, cioè l'uscita segue il riferimento; oltre, $\Tc$ cala come $|PC|$.
+\end{oprof}
+
+\subsection{Spingere l'attraversamento più in alto}
+Se voglio una reiezione migliore di un disturbo in uscita a una certa frequenza, devo rendere $|S|$ più piccola lì. Siccome $S\approx1/PC$, basta alzare il guadagno: $|PC|$ sale e l'attraversamento si sposta a $\omega_{gc}'>\omega_{gc}$ (Figura~\ref{fig:spingere}). Alla stessa frequenza, $|S|$ è più piccola: il disturbo è attenuato di più.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/spingere_wc.pdf}
+\caption{Alzando il guadagno l'attraversamento passa da $\omega_{gc}$ a $\omega_{gc}'$ (pag.~2, al centro). In bassa frequenza $|S|$ scende (più reiezione), ma compare un picco di $|S|$ e di $|\Tc|$ vicino al nuovo attraversamento. Esempio: $K=1$ e $K=5$ con la funzione d'anello della Figura~\ref{fig:bodeST}.}
+\label{fig:spingere}
+\end{figure}
+
+\begin{oprof}
+Negli appunti: ``pushing the crossing freq at higher values `seems' ok but it brings some problems''. A voce: uno è tentato di migliorare la reiezione dei disturbi spostando in alto l'attraversamento, e i valori sembrano a posto. Il problema lo esprime il teorema di Bode, ``something that is obscure but very useful in terms of application''.
+\end{oprof}
+
+% =====================================================================
+\section{Il teorema integrale di Bode}
+\label{sec:bode}
+
+\subsection{Ripasso: il logaritmo naturale di un modulo}
+\begin{supporto}
+Il teorema usa $\ln|S|$, il logaritmo naturale (base $\e$) del modulo. Il segno è ciò che conta:
+\begin{itemize}
+  \item $|S|<1$ (attenuazione del disturbo) $\Rightarrow$ $\ln|S|<0$;
+  \item $|S|=1$ (il disturbo passa invariato) $\Rightarrow$ $\ln|S|=0$;
+  \item $|S|>1$ (il disturbo è amplificato) $\Rightarrow$ $\ln|S|>0$.
+\end{itemize}
+Il legame con i decibel è solo un fattore di scala: $20\log_{10}|S|=\frac{20}{\ln10}\ln|S|\approx8{,}69\,\ln|S|$. Quindi il diagramma di Bode di $|S|$ in dB è, a meno della scala, il grafico di $\ln|S|$: sopra lo zero amplifica, sotto attenua.
+\end{supporto}
+
+\subsection{L'enunciato}
+\begin{teorema}[Teorema integrale di Bode, tempo continuo]
+Sia l'anello chiuso stabile e la funzione d'anello $L=PC$ di grado relativo almeno $2$. Allora
+\[
+  \int_0^{\infty}\ln|S(\jj\omega)|\,d\omega=
+  \begin{cases}
+    0 & \text{se $PC$ non ha poli con $\mathrm{Re}[s]>0$},\\[1mm]
+    \pi\displaystyle\sum_i \mathrm{Re}[p_i] & \text{se $PC$ ha poli $p_i$ con $\mathrm{Re}[p_i]>0$.}
+  \end{cases}
+\]
+\end{teorema}
+
+\begin{notafonti}
+Negli appunti (pag.~2) c'è ``if PC has no \emph{roots} in $\mathrm{Re}[s]>0$'' e, nel secondo caso, ``$\pi(p_i)$, $\mathrm{Re}[p_i]>0$''. Nel teorema contano i \emph{poli} di $PC$ (le radici del denominatore), e il secondo caso è $\pi$ per la \emph{somma} delle parti reali dei poli instabili. Ho scritto la forma standard. Ho aggiunto anche l'ipotesi del grado relativo $\geq2$ (cioè $PC$ cala almeno di $40$~dB/decade in alta frequenza), che il prof non scrive ma che serve: per grado relativo $1$ compare un termine in più. Per i processi reali, con il controllore e la tenuta, è quasi sempre verificata.
+\end{notafonti}
+
+\subsection{Che cosa vuol dire: il bilancio delle aree}
+Prendiamo il caso più comune: processo e controllore stabili, quindi l'integrale vale zero. Il prof disegna $\ln|S|$ (pag.~2, in basso):
+\begin{itemize}
+  \item in bassa frequenza $|S|\ll1$: il grafico sta sotto lo zero, l'area è \emph{negativa} (zona tratteggiata in rosso negli appunti);
+  \item l'integrale totale deve essere zero, quindi da qualche parte deve esserci un'area \emph{positiva} uguale: dopo l'attraversamento $|S|>1$, cioè i disturbi in quella banda sono \emph{amplificati} (zona ``$>0$~dB'' negli appunti);
+  \item in alta frequenza $|S|\to1$, $\ln|S|\to0$.
+\end{itemize}
+
+Se spingo l'attraversamento più in alto, l'area negativa diventa più grande (attenuo di più e su una banda più larga). Allora deve crescere anche l'area positiva: il picco sale (Figura~\ref{fig:bodeint}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/bode_integrale.pdf}
+\caption{$\ln|S(\jj\omega)|$ per $K=1$ (grigio) e $K=5$ (rosso), con la funzione d'anello della Figura~\ref{fig:bodeST}. Per $K=5$ sono colorate l'area negativa (blu) e quella positiva (rossa): su asse $\omega$ lineare (sinistra) sono uguali, come dice il teorema. Su asse logaritmico (destra), come lo disegna il prof, l'area negativa sembra molto più grande. Ho verificato numericamente che l'integrale vale zero per entrambi i $K$.}
+\label{fig:bodeint}
+\end{figure}
+
+\begin{notafonti}
+Il prof disegna il teorema su un asse ``$\log\omega$''. L'integrale però è in $d\omega$, quindi l'uguaglianza delle aree si vede solo su asse $\omega$ \emph{lineare}. Su asse logaritmico la parte in bassa frequenza è ``allargata'' e quella in alta ``compressa'', e le aree disegnate non sembrano uguali. Il ragionamento qualitativo del prof resta corretto. Nella Figura~\ref{fig:bodeint} ho messo entrambe le versioni.
+\end{notafonti}
+
+\begin{oprof}
+Due conseguenze, dette a voce.
+\begin{itemize}
+  \item ``Trying to improve the performance by widening the bandwidth may have side effects'': se i disturbi vivono nella banda dove $|S|>1$, li amplifichi.
+  \item Nel continuo, però, il danno è di solito piccolo: l'area positiva si può spalmare su tutte le frequenze fino all'infinito. È come versare un cucchiaio d'acqua nell'oceano: il livello sale, ma pochissimo. Negli appunti: ``increasing the crossing freq may lead to a (small) increase in disturbance amplification after $\omega_c$''.
+\end{itemize}
+\end{oprof}
+
+\subsection{Nel tempo discreto va peggio: l'effetto materasso ad acqua}
+``Things are even worse in D.T.'' Nel tempo discreto la risposta in frequenza esiste solo fino alla pulsazione di Nyquist $\Omega_N=\pi/\Ts$ (Lezione~8). Il teorema diventa:
+
+\begin{teorema}[Teorema integrale di Bode, tempo discreto]
+Sia l'anello chiuso discreto stabile e la funzione d'anello $L(z)$ strettamente propria. Allora
+\[
+  \int_0^{\Omega_N}\ln\bigl|S(\e^{\jj\omega\Ts})\bigr|\,d\omega=
+  \begin{cases}
+    0 & \text{se tutti i poli $p_{d,i}$ di $L(z)$ hanno $|p_{d,i}|\le1$},\\[1mm]
+    \dfrac{\pi}{\Ts}\displaystyle\sum_i \ln|p_{d,i}| & \text{sommando sui poli con $|p_{d,i}|>1$.}
+  \end{cases}
+\]
+\end{teorema}
+
+\begin{notafonti}
+Negli appunti (pag.~3) il secondo caso è $\sum\ln|p_{d,i}|$, senza il fattore $\pi/\Ts$. Con la variabile $\omega$ da $0$ a $\Omega_N$, il fattore serve: la forma senza fattore vale se si integra in $\theta=\omega\Ts$ e si divide per $\pi$, cioè $\frac1\pi\int_0^{\pi}\ln|S(\e^{\jj\theta})|\,d\theta=\sum\ln|p_{d,i}|$. Il prof scrive ``$0$ if $|p_{d,i}|<1$ (stable)''; ho incluso anche i poli sul cerchio unitario (come un integratore discreto, polo in $z=1$), che danno $\ln1=0$. Il messaggio del prof non cambia. L'ipotesi ``strettamente propria'' è sempre vera con la tenuta di ordine zero (ZOH) e il ritardo di calcolo.
+\end{notafonti}
+
+La differenza decisiva è l'intervallo: nel continuo si integra fino a $\infty$, nel discreto solo fino a $\Omega_N$. L'area positiva non può più spalmarsi all'infinito. Se spingo l'attraversamento verso $\Omega_N$, l'area negativa cresce e quella positiva deve stare tutta nel poco spazio che resta prima di $\Omega_N$: il picco diventa altissimo (Figura~\ref{fig:waterbed}).
+
+\begin{definizione}[Effetto materasso ad acqua (waterbed effect)]
+Se si abbassa $|S|$ in una banda di frequenze, $|S|$ sale da qualche altra parte, come l'acqua in un materasso ad acqua: spingi da un lato e l'altro lato si solleva. Nel discreto, con la banda limitata a $\Omega_N$, l'effetto è particolarmente forte.
+\end{definizione}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{fig_it/waterbed_dt.pdf}
+\caption{$\ln|S(\e^{\jj\omega\Ts})|$ per l'anello discreto con $L(z)$ equivalente ZOH di $K/s$, $\Ts=0{,}1$~s, $\Omega_N=31{,}4$~rad/s, per tre guadagni (pag.~3: curve nera, blu e rossa). Più l'attraversamento si avvicina a $\Omega_N$, più l'area positiva si concentra sotto $\Omega_N$: con $K=17$, $|S|$ arriva a circa $6{,}7$ ($+16{,}5$~dB). Esempio scelto da me.}
+\label{fig:waterbed}
+\end{figure}
+
+\begin{oprof}
+Negli appunti: ``you may have huge disturbance amplification''. A voce: ``widening the bandwidth of the closed loop system has some side effects that are not easy to predict''. Se spingi l'attraversamento molto vicino alla frequenza di Nyquist, puoi avere un'amplificazione enorme dei disturbi.
+\end{oprof}
+
+\begin{labesame}
+All'orale è un ottimo argomento di ragionamento: perché non basta alzare il guadagno per respingere meglio i disturbi? Risposta in tre passi: $S+\Tc=1$; il teorema di Bode (bilancio delle aree di $\ln|S|$); nel discreto l'intervallo finito $[0,\Omega_N]$ rende l'effetto materasso ad acqua molto più forte.
+\end{labesame}
+
+% =====================================================================
+\section{Allora che cosa si fa? Feedforward più retroazione}
+\label{sec:mantra}
+
+Se allargare la banda dell'anello chiuso ha effetti collaterali, servono altre strade per migliorare le prestazioni (di solito si vuole sia seguire il riferimento con precisione sia respingere i disturbi). Il prof ne elenca tre, da combinare:
+\begin{enumerate}
+  \item \textbf{feedforward}: un comando calcolato dal riferimento, con l'inversa del processo (Lezione~15);
+  \item \textbf{retroazione}: corregge la differenza fra il comportamento atteso e quello reale;
+  \item \textbf{stima e compensazione dei disturbi}: si stima il disturbo e lo si cancella con un'azione in avanti, che non passa per la retroazione.
+\end{enumerate}
+
+Lo schema feedforward più retroazione è in Figura~\ref{fig:fffb}. Il processo riceve due comandi: $u_{ff}$, generato dal riferimento attraverso l'inversa del processo, e $u_{fb}$, generato dal controllore.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=9mm]
+  \node (r) {$R$};
+  \node[sum, right=12mm of r] (s1) {};
+  \node[block, right=of s1] (c) {$C$};
+  \node[sum, right=of c] (s2) {};
+  \node[block, right=of s2] (p) {$P$};
+  \node[right=12mm of p] (y) {$Y$};
+  \node[block, above=8mm of c] (pinv) {$P^{-1}$};
+  \draw[sig] (r) -- coordinate[pos=0.4](br) node[pos=0.9,above]{\scriptsize$+$} (s1);
+  \draw[sig] (br) |- (pinv);
+  \draw[sig] (pinv) -| node[pos=0.2,above]{$u_{ff}$} node[pos=0.95,left]{\scriptsize$+$} (s2);
+  \draw[sig] (s1) -- (c); \draw[sig] (c) -- node[above]{$u_{fb}$} node[pos=0.85,below]{\scriptsize$+$} (s2);
+  \draw[sig] (s2) -- (p); \draw[sig] (p) -- coordinate[pos=0.5](o) (y);
+  \draw[sig] (o) -- ++(0,-1.1) -| node[pos=0.95,left]{\scriptsize$-$} (s1);
+\end{tikzpicture}
+\caption{Feedforward più retroazione (pag.~3). Il percorso rosso negli appunti è quello del feedforward, quello blu della retroazione.}
+\label{fig:fffb}
+\end{figure}
+
+Il prof calcola l'uscita con la sovrapposizione degli effetti.
+\begin{itemize}
+  \item \textbf{Percorso del feedforward.} $u_{ff}=P^{-1}R$ entra nel punto dove entrava $M$, quindi passa attraverso $Y/M=P/(1+PC)$:
+  \[ Y_1=R\,P^{-1}\cdot\frac{P}{1+PC}=R\,\frac{1}{1+PC}. \]
+  \item \textbf{Percorso della retroazione.} $R$ entra nel sommatore e passa attraverso $Y/R=\Tc$:
+  \[ Y_2=R\,\frac{CP}{1+CP}. \]
+\end{itemize}
+Sommando:
+\[
+  Y=Y_1+Y_2=R\left(\frac{1}{1+CP}+\frac{CP}{1+CP}\right)=R\,\frac{1+CP}{1+CP}=R .
+\]
+
+Con un modello perfetto l'uscita è esattamente il riferimento, a ogni frequenza, \emph{qualunque} sia il controllore. Le due azioni si dividono i compiti: il feedforward fa l'inseguimento, la retroazione stabilizza e corregge gli errori di modello e i disturbi. Così non serve una banda enorme dell'anello per seguire bene il riferimento, e si evita il problema del teorema di Bode.
+
+\begin{oprof}
+Il prof lo chiama ``the mantra'', la linea guida per progettare qualunque sistema di controllo: feedforward per l'inseguimento, retroazione per la stabilizzazione, e quando possibile stima e compensazione dei disturbi.
+\end{oprof}
+
+\begin{altreparole}
+Nota che nella somma $\frac{1}{1+CP}+\frac{CP}{1+CP}$ ritrovi $S+\Tc=1$: il feedforward ``riempie'' esattamente la parte $S$ che la retroazione da sola non riesce a seguire.
+\end{altreparole}
+
+% =====================================================================
+\section{In questo corso: la retroazione dallo stato}
+\label{sec:statofb}
+
+``In this course $\Rightarrow$ state feedback.'' Il prof annuncia che si estenderà quanto visto nel corso di Teoria dei sistemi alla \emph{regolazione}, cioè a portare il sistema a un valore desiderato. Prima di andare avanti servono alcune basi.
+
+\subsection{Ripasso: che cos'è lo stato}
+\begin{supporto}
+Lo \emph{stato} di un sistema è l'insieme minimo di grandezze che, insieme all'ingresso futuro, basta per prevedere tutto il comportamento futuro. Per una massa spinta da una forza servono posizione e velocità: sapendo dove è e quanto va veloce, e conoscendo la forza da ora in poi, so dove sarà. Ogni grandezza ``che ha memoria'' (la carica di un condensatore, la corrente in un induttore, la posizione e la velocità di un'inerzia) è una variabile di stato.
+
+Le variabili di stato si raccolgono in un vettore $x$ e il sistema si scrive come
+\[
+  \dot x(t)=A\,x(t)+B\,u(t),\qquad y(t)=C\,x(t)+D\,u(t).
+\]
+La prima equazione dice come cambia lo stato; la seconda come si legge l'uscita. Con $n$ stati, un ingresso e un'uscita: $A$ è $n\times n$, $B$ è $n\times1$, $C$ è $1\times n$, $D$ è uno scalare (quasi sempre $0$).
+
+Il legame con la funzione di trasferimento (Lezione~6):
+\[
+  W(s)=C\,(sI-A)^{-1}B+D .
+\]
+I poli di $W(s)$ sono gli autovalori di $A$ (salvo cancellazioni, Sezione~\ref{sec:eqct}). Nel tempo discreto, con lo ZOH:
+\[
+  x(k+1)=\Phi\,x(k)+\Gamma\,u(k),\qquad \Phi=\e^{A\Ts},\quad \Gamma=\int_0^{\Ts}\e^{A\sigma}d\sigma\,B .
+\]
+\end{supporto}
+
+\subsection{Ripasso: autovalori, rango, nucleo, inversa}
+\begin{supporto}
+Servono per tutto il resto della lezione. Esempi con matrici $2\times2$.
+\begin{itemize}
+  \item \textbf{Autovalore e autovettore.} $\lambda$ è autovalore di $A$ se esiste un vettore $v\neq0$ con $Av=\lambda v$: in quella direzione $A$ si comporta come una moltiplicazione per $\lambda$. Gli autovalori sono le radici del polinomio caratteristico $\det(\lambda I-A)=0$. Esempio: $A=\begin{bmatrix}0&1\\-2&-3\end{bmatrix}$ ha $\det(\lambda I-A)=\lambda^2+3\lambda+2=(\lambda+1)(\lambda+2)$, autovalori $-1$ e $-2$.
+  \item \textbf{Rango.} Il numero di righe (o colonne) linearmente indipendenti. Una matrice $n\times n$ ha \emph{rango pieno} se il rango è $n$, cioè se $\det\neq0$. Esempio: $\begin{bmatrix}1&2\\2&4\end{bmatrix}$ ha la seconda riga doppia della prima, rango $1$, determinante $0$.
+  \item \textbf{Nucleo.} L'insieme dei vettori $v$ con $Av=0$. Se c'è un $v\neq0$ nel nucleo, allora $Av=0\cdot v$: $0$ è un autovalore.
+  \item \textbf{Inversa.} $A^{-1}$ esiste se e solo se $\det A\neq0$, cioè se e solo se $0$ non è autovalore. Per una $2\times2$:
+  \[ \begin{bmatrix}a&b\\c&d\end{bmatrix}^{-1}=\frac{1}{ad-bc}\begin{bmatrix}d&-b\\-c&a\end{bmatrix}=\frac{\mathrm{Adj}}{\det}. \]
+\end{itemize}
+Riassunto da ricordare: \emph{$A$ ha un autovalore in $0$ $\Leftrightarrow$ $\det A=0$ $\Leftrightarrow$ $A$ non è invertibile $\Leftrightarrow$ esiste $v\neq0$ con $Av=0$.}
+\end{supporto}
+
+\subsection{Ripasso: la retroazione dallo stato}
+\begin{supporto}
+Se si misurano (o si stimano) tutte le variabili di stato, si può usare come comando una loro combinazione lineare:
+\[
+  u(t)=-K\,x(t),\qquad K=[k_1\;k_2\;\cdots\;k_n].
+\]
+È una retroazione \emph{statica} (solo guadagni, nessuna dinamica nel controllore). Sostituendo nell'equazione di stato:
+\[
+  \dot x=Ax+B(-Kx)=(A-BK)\,x .
+\]
+Il sistema ad anello chiuso ha matrice $A-BK$. I suoi autovalori sono i poli ad anello chiuso, e cambiano con $K$. \emph{Allocare i poli} (pole placement) vuol dire scegliere $K$ in modo che $A-BK$ abbia gli autovalori che vogliamo. Senza altri ingressi, se tutti hanno parte reale negativa, lo stato va a zero.
+\end{supporto}
+
+\subsection{Perché la retroazione dallo stato: vantaggi e svantaggio}
+Il prof elenca i vantaggi (pag.~3):
+\begin{itemize}
+  \item \textbf{sistemi multivariabili}: lo stesso formalismo vale con più ingressi e più uscite, mentre i metodi con le funzioni di trasferimento diventano scomodi;
+  \item \textbf{controllo ottimo}: si può scegliere $K$ minimizzando un costo (lo vedremo);
+  \item \textbf{stimatori}: quando lo stato non si misura tutto, lo si ricostruisce con uno stimatore (Lezione~15). A voce il prof anticipa che il concetto di stimatore verrà esteso anche alla reiezione dei disturbi.
+\end{itemize}
+
+E lo svantaggio: ``we can set the closed loop poles, not the zeros''. Con una retroazione statica dallo stato si spostano i poli, ma gli zeri restano dove sono. A voce: in alcune applicazioni può essere un problema, ma si risolve facilmente.
+
+% =====================================================================
+\section{Un esempio: si spostano i poli, non gli zeri}
+\label{sec:esempiozeri}
+
+Il prof racconta: il capo arriva alla scrivania e dice ``devi controllare questo sistema e cambiarne poli e zeri''. Il sistema è
+\[
+  G(s)=\frac{Y(s)}{U(s)}=\frac{k_3s+1}{s^2+k_2s+k_1}.
+\]
+
+\subsection{Una realizzazione con due integratori}
+Il prof la disegna come catena di integratori con retroazioni (Figura~\ref{fig:esempiozeri}, parte nera). Gli stati sono le uscite degli integratori: $x_1$ e $x_2=\dot x_1$. Leggendo lo schema:
+\[
+  \dot x_1=x_2,\qquad \dot x_2=-k_1x_1-k_2x_2+u,\qquad y=x_1+k_3x_2 .
+\]
+In forma matriciale
+\[
+  \dot x=\underbrace{\begin{bmatrix}0&1\\-k_1&-k_2\end{bmatrix}}_{A}x+\underbrace{\begin{bmatrix}0\\1\end{bmatrix}}_{B}u,\qquad
+  y=\underbrace{\begin{bmatrix}1&k_3\end{bmatrix}}_{C}x .
+\]
+È la forma canonica di controllo della Lezione~6. Il prof dice di non voler scrivere le equazioni (``I don't care about writing down the equations''); le ho scritte per poter fare la verifica.
+
+\begin{supporto}[Verifica: la funzione di trasferimento della realizzazione]
+Con $X_2=sX_1$ (perché $x_2=\dot x_1$), la seconda equazione dà $s^2X_1=-k_1X_1-k_2sX_1+U$, quindi
+\[
+  X_1=\frac{U}{s^2+k_2s+k_1},\qquad Y=X_1+k_3sX_1=\frac{k_3s+1}{s^2+k_2s+k_1}\,U .
+\]
+È proprio $G(s)$: i coefficienti $k_1$, $k_2$ fanno il denominatore, $k_3$ il numeratore.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (us) at (0,0) {$U^*(s)$};
+  \node[block, draw=red, text=red] (pf) at (2.2,0) {$\dfrac{k_4s+1}{k_3s+1}$};
+  \node[sum] (s1) at (4.3,0) {};
+  \node[block] (i1) at (5.8,0) {$\frac1s$};
+  \node[block] (i2) at (8.2,0) {$\frac1s$};
+  \node[sum] (so) at (10.6,0) {};
+  \node (y) at (11.9,0) {$Y(s)$};
+  \draw[sig,red] (us) -- (pf);
+  \draw[sig] (pf) -- node[above]{$U$} node[pos=0.85,above]{\scriptsize$+$} (s1);
+  \draw[sig] (s1) -- node[above]{$\dot x_2$} (i1);
+  \draw[sig] (i1) -- node[above]{$x_2$} (i2);
+  \draw[sig] (i2) -- node[above]{$x_1$} (so);
+  \draw[sig] (so) -- (y);
+  \coordinate (px2) at (7.0,0); \coordinate (px1) at (9.4,0);
+  \fill (px2) circle (1.2pt); \fill (px1) circle (1.2pt);
+  % k3 to output
+  \node[block] (k3) at (9.4,1.3) {$k_3$};
+  \draw[sig] (px2) |- (k3); \draw[sig] (k3) -| node[pos=0.9,right]{\scriptsize$+$} (so);
+  % feedback blocks
+  \node[block] (k2) at (5.8,-1.2) {$k_2$};
+  \node[block] (k1) at (5.8,-2.2) {$k_1$};
+  \node[block, dashed, draw=red, text=red] (k2c) at (5.8,-3.2) {$k_{2c}$};
+  \node[block, dashed, draw=red, text=red] (k1c) at (5.8,-4.2) {$k_{1c}$};
+  \draw[sig] (px2) |- (k2);
+  \draw (px2) -- (7.0,-1.2);
+  \draw[sig,red,dashed] (7.0,-1.2) |- (k2c);
+  \draw[sig] (px1) |- (k1);
+  \draw[sig,red,dashed] (9.4,-2.2) |- (k1c);
+  \draw (k2.west) -- (4.3,-1.2); \draw (k1.west) -- (4.3,-2.2);
+  \draw[red,dashed] (k2c.west) -- (4.3,-3.2); \draw[red,dashed] (k1c.west) -- (4.3,-4.2);
+  \draw[sig] (4.3,-4.2) -- node[pos=0.93,left]{\scriptsize$-$} (s1);
+\end{tikzpicture}
+\caption{Realizzazione di $G(s)$ con due integratori (nero), retroazione dallo stato aggiunta $k_{1c}$, $k_{2c}$ (rosso tratteggiato) e prefiltro che sostituisce lo zero (rosso), pag.~4. Tutte le retroazioni si sommano e si sottraggono all'ingresso del primo integratore.}
+\label{fig:esempiozeri}
+\end{figure}
+
+\subsection{Aggiungere la retroazione dallo stato}
+Se ho accesso alle variabili di stato, aggiungo altre due retroazioni, $k_{1c}$ da $x_1$ e $k_{2c}$ da $x_2$ (in rosso tratteggiato): è il mio progetto, $u=U-k_{1c}x_1-k_{2c}x_2$. Si sommano a quelle ``naturali'' del sistema, quindi
+\[
+  \dot x_2=-(k_1+k_{1c})\,x_1-(k_2+k_{2c})\,x_2+U ,
+\]
+e ripetendo la verifica di prima:
+\[
+  G'(s)=\frac{Y(s)}{U(s)}=\frac{k_3s+1}{s^2+(k_2+k_{2c})\,s+(k_1+k_{1c})}.
+\]
+Scegliendo $k_{1c}$ e $k_{2c}$ porto i coefficienti del denominatore dove voglio: i due poli si possono mettere in qualunque posizione. Il numeratore $k_3s+1$ invece non è cambiato. Lo zero (in $s=-1/k_3$) resta dov'era, qualunque guadagno io scelga. Negli appunti il prof cerchia in verde il numeratore e lo barra accanto ai guadagni $k_{1c}$, $k_{2c}$ per dire che non lo toccano.
+
+\begin{altreparole}
+La retroazione dallo stato agisce sull'ingresso dell'ultima catena di integratori, cioè sul ``motore'' della dinamica: cambia come si muovono gli stati (i poli). Lo zero invece nasce da come l'uscita \emph{legge} gli stati ($y=x_1+k_3x_2$), e quella lettura la retroazione non la tocca.
+\end{altreparole}
+
+\subsection{Il trucco per lo zero: il prefiltro (``WD40 shot'')}
+Se voglio cambiare anche lo zero, aggiungo prima del sistema un prefiltro (in rosso in Figura~\ref{fig:esempiozeri})
+\[
+  \frac{U(s)}{U^*(s)}=\frac{k_4s+1}{k_3s+1}.
+\]
+Il suo polo $-1/k_3$ cancella lo zero del sistema; il suo zero $-1/k_4$ è quello che voglio. Il risultato:
+\[
+  \frac{Y(s)}{U^*(s)}=\frac{k_4s+1}{k_3s+1}\cdot\frac{k_3s+1}{s^2+(k_2+k_{2c})s+(k_1+k_{1c})}
+  =\frac{k_4s+1}{s^2+(k_2+k_{2c})s+(k_1+k_{1c})}.
+\]
+
+Due condizioni:
+\begin{itemize}
+  \item lo zero da cancellare deve essere \emph{stabile} ($k_3>0$, zero a parte reale negativa). Il prefiltro ha come polo lo zero del processo: se lo zero fosse instabile, il prefiltro sarebbe instabile (è il tema degli zeri instabili delle lezioni precedenti);
+  \item il prefiltro non è più una retroazione statica dallo stato: aggiunge un pezzo dinamico. A voce: ``it goes out of the standard state feedback, I have to add some dynamic part''.
+\end{itemize}
+
+\begin{oprof}
+Il prof lo chiama ``WD40 shot (Svitol)'': come una spruzzata di sbloccante, un trucco veloce che risolve. Si controllano i poli con la retroazione dallo stato e lo zero con il prefiltro.
+\end{oprof}
+
+% =====================================================================
+\section{Quando si possono allocare i poli nel tempo discreto?}
+\label{sec:allocazione}
+
+\subsection{Il punto di partenza}
+Il sistema continuo $\Sigma$ si discretizza con lo ZOH e diventa il sistema discreto equivalente $\Sigma_{de}$:
+\[
+  \Sigma:\;\begin{cases}\dot x(t)=Ax(t)+Bu(t)\\ y(t)=Cx(t)+Du(t)\end{cases}
+  \quad\xrightarrow{\ \text{ZOH}\ }\quad
+  \Sigma_{de}:\;\begin{cases}x_d(k+1)=\Phi x_d(k)+\Gamma u_d(k)\\ y_d(k)=Cx_d(k)+Du_d(k)\end{cases}
+\]
+
+\subsection{Ripasso: raggiungibilità e osservabilità}
+\begin{supporto}
+\textbf{Raggiungibilità} (reachability). Un sistema è raggiungibile se con l'ingresso posso portare lo stato da zero a \emph{qualunque} punto. Se non lo è, c'è una parte dello stato (un ``modo'') che l'ingresso non riesce a muovere. Il test (criterio del rango di Kalman): la matrice di raggiungibilità
+\[
+  \Rm=[\,B,\;AB,\;\dots,\;A^{n-1}B\,]
+\]
+deve avere rango pieno $n$. Nel discreto: $\Rm_d=[\,\Gamma,\;\Phi\Gamma,\;\dots,\;\Phi^{n-1}\Gamma\,]$.
+
+Esempio: il sistema della Sezione~\ref{sec:esempiozeri} ha $B=\begin{bmatrix}0\\1\end{bmatrix}$, $AB=\begin{bmatrix}1\\-k_2\end{bmatrix}$, quindi $\Rm=\begin{bmatrix}0&1\\1&-k_2\end{bmatrix}$ con $\det\Rm=-1\neq0$: raggiungibile, per qualunque $k_1,k_2$.
+
+\textbf{Perché conta.} Il risultato fondamentale di Teoria dei sistemi: \emph{con $u=-Kx$ si possono assegnare arbitrariamente tutti gli autovalori di $A-BK$ se e solo se il sistema è raggiungibile}. Se un modo non è raggiungibile, l'ingresso non lo vede e il suo autovalore non si sposta.
+
+\textbf{Osservabilità} (observability). Un sistema è osservabile se dall'uscita misurata posso ricostruire tutto lo stato. Il test: $\Om=\begin{bmatrix}C\\CA\\\vdots\\CA^{n-1}\end{bmatrix}$ deve avere rango pieno. Serve per gli stimatori: si può stimare lo stato, e scegliere i poli dello stimatore, se e solo se il sistema è osservabile.
+\end{supporto}
+
+\subsection{Nel continuo e la domanda}
+``C.T.: with $u(t)=-Kx(t)$ we can allocate arbitrarily the closed-loop eigenvalues of the feedback system $\dot x(t)=(A-BK)x(t)$ if $\Rm=[B,AB,\dots,A^{n-1}B]$ has full rank.''
+
+La domanda (fatta in aula, e il prof risponde ``that's a good question''): \emph{vale ancora per il sistema discreto equivalente?} Se il continuo è raggiungibile, è garantito che lo sia anche il discreto?
+
+\subsection{Che cosa fa il campionamento agli autovalori}
+Se gli autovalori di $A$ sono $\lambda_1,\dots,\lambda_n$, quelli di $\Phi=\e^{A\Ts}$ sono
+\[
+  \mathrm{eig}(\Phi)=\{\e^{\lambda_1\Ts},\;\dots,\;\e^{\lambda_n\Ts}\}.
+\]
+Lo abbiamo visto nella Lezione~8 (mappa $z=\e^{s\Ts}$). Il problema è che la mappa non è uno a uno: due punti di $s$ che differiscono di $\jj\,2\pi/\Ts=\jj\Omega_s$ (in verticale) finiscono nello stesso punto di $z$, perché $\e^{\jj2\pi}=1$.
+
+Il prof lo disegna (Figura~\ref{fig:mappa}). I poli in $\pm\jj\Omega_N/2$ (rossi) vanno in $\e^{\pm\jj\pi/2}=\pm\jj$, sul cerchio unitario. I poli in $\pm\jj\,3\Omega_N/2$ (verdi) vanno in $\e^{\pm\jj3\pi/2}=\mp\jj$: \emph{gli stessi due punti}, con i ruoli scambiati. Il polo $+\jj\Omega_N/2$ e il polo $-\jj\,3\Omega_N/2$ distano $2\Omega_N=\Omega_s$, quindi coincidono dopo il campionamento.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{fig_it/mappa_poli.pdf}
+\caption{Poli diversi nel continuo ($\pm\jj\Omega_N/2$ in rosso, $\pm\jj\,3\Omega_N/2$ in verde) finiscono negli stessi punti $\pm\jj$ del piano $z$ (pag.~5).}
+\label{fig:mappa}
+\end{figure}
+
+``Different poles in C.T. may be mapped into the same position in D.T.'' È l'aliasing. E ``aliasing may destroy reachability and observability of the C.T. system, when discretized'': due modi distinti diventano lo stesso autovalore discreto, e l'ingresso non riesce più a muoverli in modo indipendente. Lo avevamo visto con un esempio numerico nella Lezione~8.
+
+\subsection{I due teoremi}
+\begin{teorema}[Teorema 1, raggiungibilità dopo il campionamento]
+Sia $(A,B)$ raggiungibile e $\Ts$ il periodo di campionamento. Il sistema discreto equivalente è raggiungibile se, per ogni coppia di autovalori $\lambda_i,\lambda_j$ di $A$ con la stessa parte reale, vale
+\[
+  \mathrm{Im}(\lambda_i-\lambda_j)\neq\frac{2k\pi}{\Ts},\qquad k=\pm1,\pm2,\dots
+\]
+\end{teorema}
+
+\begin{teorema}[Teorema 2, osservabilità dopo il campionamento]
+Sia $(A,C)$ osservabile e $\Ts$ il periodo di campionamento. Il sistema discreto equivalente $\Sigma_{de}$ è osservabile se, per ogni coppia di autovalori $(\lambda_i,\lambda_j)$ con la stessa parte reale, vale $\mathrm{Im}(\lambda_i-\lambda_j)\neq2k\pi/\Ts$, $k=\pm1,\pm2,\dots$
+\end{teorema}
+
+Che cosa dice la condizione: due autovalori con la stessa parte reale hanno lo stesso modulo dopo il campionamento ($|\e^{\lambda\Ts}|=\e^{\mathrm{Re}(\lambda)\Ts}$, il raggio $\rho=\e^{\sigma\Ts}$ del disegno accanto al teorema). Se in più la differenza delle parti immaginarie è un multiplo di $2\pi/\Ts=\Omega_s$, hanno anche lo stesso angolo: coincidono. Il teorema dice che è l'unico modo in cui il campionamento può rompere la raggiungibilità (o l'osservabilità).
+
+\begin{esempio}[Un oscillatore]
+Un oscillatore non smorzato ha autovalori $\pm\jj\omega_0$: stessa parte reale ($0$), differenza delle parti immaginarie $2\omega_0$. La condizione si rompe se $2\omega_0=2k\pi/\Ts$, cioè $\omega_0=k\,\pi/\Ts=k\,\Omega_N$. Campionando un oscillatore esattamente alla sua frequenza di Nyquist (o a un multiplo), $\Phi=-I$ (per $k$ dispari) e il sistema discreto perde raggiungibilità e osservabilità: è il caso della Lezione~8.
+\end{esempio}
+
+\begin{notafonti}
+Negli appunti i due teoremi sono enunciati con ``iff'' (se e solo se). La condizione è necessaria e sufficiente quando c'è \emph{un solo ingresso} (Teorema~1) o \emph{una sola uscita} (Teorema~2), che è il caso del corso. Con più ingressi è solo sufficiente: l'aliasing di due modi si può ``rimediare'' se gli ingressi sono abbastanza da muoverli separatamente. Ho scritto ``se'' e segnalo qui il caso a ingresso singolo.
+\end{notafonti}
+
+\begin{oprof}
+A voce il prof precisa un punto importante: il teorema non dice che non si possono controllare modi con frequenza oltre Nyquist. Se un sistema oscilla molto velocemente e voglio smorzare l'oscillazione, non serve agire a ogni picco: posso agire ogni tre o quattro picchi e riesco comunque a smorzarla. Il moto sarà meno regolare, ma il sistema funziona. Il problema nasce solo nelle coincidenze esatte del teorema.
+\end{oprof}
+
+\subsection{L'avvertenza e l'ipotesi di lavoro}
+\textbf{Warning.} Può succedere che $\Rm$ abbia rango pieno ma
+\[
+  \Rm_d=[\,\Gamma,\;\Phi\Gamma,\;\dots,\;\Phi^{n-1}\Gamma\,]
+\]
+non lo abbia. A voce: il sistema continuo è completamente raggiungibile e osservabile, ma se si trascura questo aspetto, il sistema discreto perde il controllo di qualche modo.
+
+\textbf{Ipotesi (da qui in poi).} $\Ts$ è scelto in modo che, se $\Rm$ e $\Om$ hanno rango pieno, anche $\Rm_d$ e $\Om_d$ lo abbiano. ``It's a simple trick, but you have to know that there is this possibility.''
+
+\begin{labesame}
+Nella scelta di $\Ts$ c'è quindi un vincolo in più, oltre a quelli delle lezioni precedenti: controllare che nessuna coppia di poli del processo sia ``alias'' dell'altra. In pratica basta che $\Omega_N$ stia ben sopra le frequenze di oscillazione dei poli del processo; e si può sempre verificare con \matlab{rank(ctrb(Phi,Gamma))} e \matlab{rank(obsv(Phi,C))}.
+\end{labesame}
+
+\subsection{L'allocazione dei poli nel discreto}
+Se $\Sigma_{de}$ è raggiungibile, esiste $K_d$ tale che la legge di retroazione
+\[
+  u_d(k)=-K_d\,x_d(k)
+\]
+assegna gli autovalori di
+\[
+  x_d(k+1)=(\Phi-\Gamma K_d)\,x_d(k)
+\]
+in posizioni arbitrarie. Per la stabilità devono stare dentro il cerchio unitario: $|\lambda_{d,i}|<1$. Lo schema è in Figura~\ref{fig:fbstato}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=10mm]
+  \node (r) {$r=0$};
+  \node[sum, right=of r] (s) {};
+  \node[block, right=14mm of s] (sys) {$\Sigma$};
+  \node[right=14mm of sys] (y) {$y_d(k)$};
+  \node[block, below=10mm of sys] (k) {$K_d$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above]{$u_d(k)$} (sys); \draw[sig] (sys) -- (y);
+  \draw[sig] ($(sys.south)+(0.3,0)$) -- ++(0,-0.3) -- ++(1.2,0) |- node[pos=0.75,below]{$x_d(k)$} (k);
+  \draw[sig] (k) -| node[pos=0.95,left]{\scriptsize$-$} (s);
+  \draw[-{Stealth},thick] ($(k.south west)+(-0.25,-0.2)$) -- ($(k.north east)+(0.25,0.2)$);
+\end{tikzpicture}
+\caption{Retroazione dallo stato nel discreto (pag.~6). La freccia obliqua sul blocco indica che $K_d$ si sceglie (è il progetto). Il riferimento è $r=0$; il prof aggiunge in verde ``$r\neq0$'', che apre la Sezione~\ref{sec:regolazione}.}
+\label{fig:fbstato}
+\end{figure}
+
+\subsection{Perché basta \texorpdfstring{$|\lambda|<1$}{|lambda|<1}}
+Chiamiamo $\Phi^*=\Phi-\Gamma K_d$. Senza ingressi esterni
+\[
+  x_d(k+1)=\Phi^*x_d(k)\;\Rightarrow\;x_d(k)=(\Phi^*)^k\,x_d(0).
+\]
+Le potenze di $\Phi^*$ contengono termini del tipo $\lambda_{d,i}^k$ e, se un autovalore è multiplo, anche $k^q\lambda_{d,i}^k$ (con $q$ minore della molteplicità). Se $|\lambda_{d,i}|<1$ entrambi vanno a zero per $k\to\infty$: l'esponenziale decrescente vince sempre sul polinomio (Figura~\ref{fig:decadimento}). Quindi $x_d(k)\to0$ da qualunque stato iniziale.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.65\textwidth]{fig_it/decadimento.pdf}
+\caption{$|\lambda|^k$ e $k^2|\lambda|^k$ con $\lambda=0{,}8$ (pag.~6, a destra). Il secondo cresce all'inizio ma poi va comunque a zero.}
+\label{fig:decadimento}
+\end{figure}
+
+% =====================================================================
+\section{Dal portare a zero alla regolazione}
+\label{sec:regolazione}
+
+\subsection{Che cosa fa la retroazione dallo stato ``di Teoria dei sistemi''}
+$\bar x=0$ è lo stato di equilibrio, raggiunto per $k\to\infty$. All'equilibrio
+\[
+  \bar u=-K_d\,\bar x=0,\qquad \bar y=C\bar x+D\bar u=0 .
+\]
+``We drive the state to the origin.'' A voce il prof lo descrive così: in Teoria dei sistemi si controlla un sistema \emph{autonomo} (senza ingresso esterno), che parte da uno stato iniziale e converge a zero con una velocità decisa dalla posizione degli autovalori. ``This control loop is aimed at turning off your system'': è un anello che spegne il sistema.
+
+Utile, ma non basta. Un riferimento $r\neq0$ sommato all'ingresso sposterebbe il punto di equilibrio, ma in generale non sappiamo di quanto (``how?'').
+
+\subsection{Regolazione e inseguimento}
+Serve estendere la retroazione dallo stato a due problemi:
+\begin{definizione}[Regolazione e inseguimento]
+\begin{itemize}
+  \item \textbf{Regolazione} (regulation): portare il sistema a uno stato di equilibrio costante diverso dall'origine, $\bar x=\text{cost}\neq0$.
+  \item \textbf{Inseguimento} (tracking): lo stato desiderato non è costante ma è una traiettoria, $x^*=x(t)$.
+\end{itemize}
+\end{definizione}
+
+\subsection{Esempio: l'integratore}
+``Just to understand what we are doing'', il prof parte dal sistema più semplice (Figura~\ref{fig:integratore}a):
+\[
+  \dot x=u,\qquad y=x,\qquad \lambda_{\text{orig}}=0 .
+\]
+
+\textbf{Passo 1: retroazione dallo stato.} Con $u=-kx$:
+\[
+  \dot x=-kx,\qquad y=x,\qquad \lambda_{\text{new}}=-k .
+\]
+L'equilibrio è dove $\dot x=0$: $0=-k\bar x$, quindi $\bar x=0$. Il polo si è spostato, ma il sistema va solo a zero.
+
+\textbf{Passo 2: aggiungo un ingresso.} Sommo un nuovo ingresso $u'$ nel nodo (in verde negli appunti):
+\[
+  \Sigma'':\;\dot x=-kx+u',\qquad y=x,\qquad \lambda_{\text{new}}=-k .
+\]
+Il polo non cambia (dipende solo da $k$). All'equilibrio $\dot x=0$; con $u'=\bar u'$ costante:
+\[
+  0=-k\bar x+\bar u'\;\Rightarrow\;\bar x=\frac{\bar u'}{k}.
+\]
+L'equilibrio si è spostato. Con le matrici $A''=-k$, $B''=1$, $C''=1$, $D''=0$:
+\[
+  W(s)=\frac{Y(s)}{U'(s)}=C''(sI-A'')^{-1}B''=\frac{1}{s+k}.
+\]
+$W(s)$ è stabile BIBO per ogni $k>0$, e il suo guadagno statico è $W(0)=1/k$.
+
+\textbf{Il problema.} Se $u'$ è costante, $y$ non sarà mai uguale a $u'$, a meno che siano entrambi zero oppure $k=1$. Infatti $\bar y=\bar u'/k$. Ma $k$ lo voglio scegliere per la dinamica (il polo $-k$), non per far tornare il guadagno.
+
+\textbf{Passo 3: correggo il guadagno.} Metto un guadagno $k$ anche prima del nodo (Figura~\ref{fig:integratore}b):
+\[
+  W''(s)=\frac{Y(s)}{U''(s)}=k\cdot\frac{1}{s+k}=\frac{k}{s+k},\qquad W''(0)=1 .
+\]
+Ora all'equilibrio $\bar y=\bar u''$, per qualunque $k$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=8mm]
+  \node (a) {(a)};
+  \node[right=4mm of a] (u1) {$u'$};
+  \node[sum, right=of u1] (s1) {};
+  \node[block, right=of s1] (i1) {$\frac1s$};
+  \node[right=10mm of i1] (x1) {$x$};
+  \node[block, below=6mm of i1] (k1) {$k$};
+  \draw[sig] (u1) -- node[pos=0.8,above]{\scriptsize$+$} (s1); \draw[sig] (s1) -- node[above]{$u$} (i1); \draw[sig] (i1) -- coordinate[pos=0.4](o1) (x1);
+  \draw[sig] (o1) |- (k1); \draw[sig] (k1) -| node[pos=0.9,left]{\scriptsize$-$} (s1);
+  % b
+  \node[below=26mm of a] (b) {(b)};
+  \node[right=4mm of b] (u2) {$u''$};
+  \node[block, right=6mm of u2] (kb) {$k$};
+  \node[sum, right=of kb] (s2) {};
+  \node[block, right=of s2] (i2) {$\frac1s$};
+  \node[right=10mm of i2] (x2) {$y$};
+  \node[block, below=6mm of i2] (k2) {$k$};
+  \draw[sig] (u2) -- (kb); \draw[sig] (kb) -- node[above]{$u'$} (s2); \draw[sig] (s2) -- (i2); \draw[sig] (i2) -- coordinate[pos=0.4](o2) (x2);
+  \draw[sig] (o2) |- (k2); \draw[sig] (k2) -| node[pos=0.9,left]{\scriptsize$-$} (s2);
+  % c
+  \node[below=26mm of b] (c) {(c)};
+  \node[right=4mm of c] (u3) {$u''=x^*$};
+  \node[sum, right=6mm of u3] (s3) {};
+  \node[block, right=of s3] (kc) {$k$};
+  \node[block, right=of kc] (i3) {$\frac1s$};
+  \node[right=10mm of i3] (x3) {$x$};
+  \draw[sig] (u3) -- node[pos=0.8,above]{\scriptsize$+$} (s3); \draw[sig] (s3) -- (kc); \draw[sig] (kc) -- node[above]{$u$} (i3); \draw[sig] (i3) -- coordinate[pos=0.4](o3) (x3);
+  \draw[sig] (o3) -- ++(0,-0.9) -| node[pos=0.95,left]{\scriptsize$-$} (s3);
+\end{tikzpicture}
+\caption{L'esempio dell'integratore (pag.~7--8). (a) Retroazione $k$ con un ingresso aggiunto $u'$: guadagno statico $1/k$. (b) Con un guadagno $k$ anche in ingresso: guadagno statico $1$. (c) Lo stesso schema dopo aver spostato il blocco $k$ dopo il nodo: retroazione unitaria sull'errore $x^*-x$.}
+\label{fig:integratore}
+\end{figure}
+
+\subsection{Ripasso: spostare un blocco dopo un nodo sommatore}
+\begin{supporto}[Equivalenza fra schemi a blocchi]
+Il prof usa una regola di algebra degli schemi a blocchi (Figura~\ref{fig:equivalenza}). Se lo \emph{stesso} blocco $G_1$ sta sul ramo d'ingresso e sul ramo di retroazione di un nodo sommatore, si può portarlo dopo il nodo:
+\[
+  G_1\,a-G_1\,b=G_1\,(a-b).
+\]
+È la proprietà distributiva: moltiplicare prima e poi sottrarre dà lo stesso risultato che sottrarre prima e poi moltiplicare.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=7mm]
+  \node (a) {$a$};
+  \node[block, right=of a] (g1) {$G_1$};
+  \node[sum, right=of g1] (s) {};
+  \node[right=of s] (o) {};
+  \node[block, below=6mm of s] (g2) {$G_1$};
+  \node[below=6mm of g2] (b) {$b$};
+  \draw[sig] (a) -- (g1); \draw[sig] (g1) -- node[pos=0.8,above]{\scriptsize$+$} (s); \draw[sig] (s) -- (o);
+  \draw[sig] (b) -- (g2); \draw[sig] (g2) -- node[pos=0.8,right]{\scriptsize$-$} (s);
+  \node[right=2mm of o] (eq) {$\equiv$};
+  \node[right=2mm of eq] (a2) {$a$};
+  \node[sum, right=of a2] (s2) {};
+  \node[block, right=of s2] (g3) {$G_1$};
+  \node[right=of g3] (o2) {};
+  \node[below=8mm of s2] (b2) {$b$};
+  \draw[sig] (a2) -- node[pos=0.8,above]{\scriptsize$+$} (s2); \draw[sig] (s2) -- (g3); \draw[sig] (g3) -- (o2);
+  \draw[sig] (b2) -- node[pos=0.8,right]{\scriptsize$-$} (s2);
+\end{tikzpicture}
+\caption{Un blocco uguale sui due rami d'ingresso di un nodo si può portare dopo il nodo (pag.~8).}
+\label{fig:equivalenza}
+\end{figure}
+
+Applicata alla Figura~\ref{fig:integratore}b, la regola dà la Figura~\ref{fig:integratore}c: il riferimento $u''=x^*$ si confronta direttamente con lo stato, e l'errore $x^*-x$ passa per il guadagno $k$.
+
+\subsection{Il risultato}
+All'equilibrio $x=x^*=\bar x$, quindi $\dot x=0$. E $\bar u=k(\bar x^*-\bar x)=0$ solo se $\bar x^*-\bar x=0$, cioè se $\bar x^*=\bar x$: lo stato si ferma proprio sul riferimento.
+
+Conclusione negli appunti: ``I can `regulate' the state/output of the system at a desired value $\neq0$, while maintaining the full control of dynamics, through $k$''. Il riferimento decide \emph{dove} si ferma il sistema; $k$ decide \emph{quanto velocemente} ci arriva (il polo $-k$). A voce: questo esempio introduce la soluzione che si adotta con la retroazione dallo stato per fare la regolazione in modo efficace.
+
+\begin{altreparole}
+Nel caso (a) il sistema si fermava dove la retroazione $-kx$ bilanciava l'ingresso $u'$: in $\bar x=u'/k$, che dipende da $k$. Nel caso (c) la retroazione agisce sulla \emph{differenza} fra dove voglio essere e dove sono: si spegne solo quando la differenza è zero. Per questo il punto d'arrivo non dipende più da $k$.
+\end{altreparole}
+
+% =====================================================================
+\section{Retroazione dallo stato e regolazione}
+\label{sec:schemareg}
+
+\textbf{L'idea di base.} Abbiamo un riferimento costante $r$ e vogliamo portare l'uscita $y\to r$ all'equilibrio. A voce il prof dice che tutta questa teoria è nei capitoli del libro che ha caricato all'inizio del corso.
+
+\textbf{Primo passo: convertire $r$ in uno stato.} Generalizzando l'esempio dell'integratore, dove il riferimento era direttamente lo stato desiderato, qui il riferimento $r$ è un'uscita. Bisogna trasformarlo in uno \emph{stato di riferimento} $x_r$ che porti l'uscita a $\bar y=r$. Lo schema è in Figura~\ref{fig:schemareg}: una matrice $N_x$ converte $r$ in $x_r$, che si confronta con lo stato $x$; l'errore passa per il guadagno $K$ ed entra nel sistema; l'uscita è $y=H_rx$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=9mm]
+  \node (r) {$r$};
+  \node[block, right=of r] (nx) {$N_x$};
+  \node[sum, right=of nx] (s) {};
+  \node[block, right=of s] (k) {$K$};
+  \node[block, right=of k] (sys) {$\Sigma$};
+  \node[block, right=14mm of sys] (hr) {$H_r$};
+  \node[right=of hr] (y) {$y$};
+  \draw[sig] (r) -- (nx); \draw[sig] (nx) -- node[above]{$x_r$} node[pos=0.85,below]{\scriptsize$+$} (s);
+  \draw[sig] (s) -- (k); \draw[sig] (k) -- (sys); \draw[sig] (sys) -- node[above]{$x$} coordinate[pos=0.5](px) (hr); \draw[sig] (hr) -- (y);
+  \draw[sig] (px) -- ++(0,-1) -| node[pos=0.95,left]{\scriptsize$-$} node[pos=0.6,below]{$x$} (s);
+\end{tikzpicture}
+\caption{Lo schema di regolazione (pag.~9): $r$ diventa uno stato di riferimento $x_r=N_xr$; la retroazione dallo stato agisce sull'errore $x_r-x$.}
+\label{fig:schemareg}
+\end{figure}
+
+\textbf{Che cosa si vuole.} $r=y=H_rx$ per uno stato di \emph{equilibrio}. A voce: ``remember that $\bar x$ is an equilibrium state: there's no motion, it stays there''.
+
+\textbf{Che cos'è uno stato di equilibrio.} $\bar x$ è di equilibrio, con l'ingresso costante $\bar u$, se lo stato non cambia più:
+\[
+  0=\dot x=F\bar x+G\bar u\quad\text{(tempo continuo)},\qquad
+  \bar x=\Phi\bar x+\Gamma\bar u\quad\text{(tempo discreto)}.
+\]
+Nel discreto ``non cambia'' vuol dire che il campione successivo è uguale al precedente.
+
+\textbf{Ipotesi.} $r=\text{cost}\neq0$ (se $r$ variasse saremmo nel problema dell'inseguimento). Si chiede
+\[
+  r=y=H_r\,x_r,\qquad x_r=N_x\,r ,
+\]
+dove $x_r$ deve essere uno stato di equilibrio. A voce: ``it's a long chain of connections''. Per capire quali $x_r$ si possono usare bisogna sapere quali stati di equilibrio esistono, e con quale ingresso: è quello che fa il resto della lezione.
+
+\begin{supporto}[Perché gli stati di equilibrio sono la chiave]
+Nello schema della Figura~\ref{fig:schemareg}, quando $x=x_r$ il comando è $u=K(x_r-x)=0$. Quindi lo schema da solo funziona solo se $x_r$ è un equilibrio \emph{con ingresso nullo}. Se invece per stare in $x_r$ servisse un ingresso $\bar u\neq0$ (per esempio una tensione costante per tenere fermo un sistema contro una forza), il solo schema non basterebbe. Ecco perché il prof si chiede subito quando esistono equilibri con $\bar u=0$ e quando con $\bar u\neq0$.
+\end{supporto}
+
+\begin{notafonti}
+Da qui il prof passa alla notazione $(F,G,H)$ invece di $(A,B,C)$, e chiama $H_r$ la matrice che lega lo stato all'uscita da regolare. Sono la stessa cosa di prima: $F\equiv A$, $G\equiv B$, $H\equiv C$ (e $H_r$ è la $H$ dell'uscita che vogliamo portare a $r$).
+\end{notafonti}
+
+% =====================================================================
+\section{Un esempio: la massa su un piano senza attrito}
+\label{sec:massa}
+
+Il prof prende ``dal cassetto'' l'esempio più classico, la massa su una superficie senza attrito, e lo usa per tutto il resto della lezione.
+
+\subsection{Il modello in tempo continuo}
+\begin{supporto}[Ripasso: dalla legge di Newton allo stato]
+Una massa $M$ spinta da una forza $F(t)$ su un piano senza attrito obbedisce alla seconda legge di Newton: forza uguale a massa per accelerazione,
+\[
+  M\,\ddot p(t)=F(t),
+\]
+dove $p$ è la posizione. Non c'è attrito, quindi nessun'altra forza. È un sistema del secondo ordine: per prevederne il moto servono posizione e velocità, che sono le variabili di stato.
+\end{supporto}
+
+Con $M=1$~kg (Figura~\ref{fig:massa}): $\ddot p(t)=F(t)$, ingresso $u(t)=F(t)$, uscita $y(t)=p(t)$. Scegliendo
+\[
+  x_1=p,\qquad x_2=\dot p ,
+\]
+si ottiene una catena di due integratori: $u=\ddot p=\dot x_2$, poi $x_2=\dot x_1$, poi $y=x_1$. Le equazioni di stato:
+\[
+  \dot x_1=x_2,\qquad \dot x_2=u,\qquad y=x_1 ,
+\]
+e in forma matriciale
+\[
+  \begin{bmatrix}\dot x_1\\\dot x_2\end{bmatrix}=
+  \underbrace{\begin{bmatrix}0&1\\0&0\end{bmatrix}}_{F}\begin{bmatrix}x_1\\x_2\end{bmatrix}+
+  \underbrace{\begin{bmatrix}0\\1\end{bmatrix}}_{G}u,\qquad
+  y=\underbrace{\begin{bmatrix}1&0\end{bmatrix}}_{H}\begin{bmatrix}x_1\\x_2\end{bmatrix}.
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[pattern=north east lines] (0,-0.2) rectangle (4,0);
+  \draw[thick] (0,0) -- (4,0);
+  \draw[thick,fill=gray!15] (1.5,0) rectangle (2.7,1) node[midway] {$M=1$};
+  \draw[sig,thick] (0.4,0.5) node[left]{$F$} -- (1.5,0.5);
+  \draw (1.5,-0.2) -- (1.5,-0.6); \draw[sig] (1.5,-0.5) -- node[below]{$p$} (2.3,-0.5);
+  \begin{scope}[xshift=6cm,yshift=0.4cm,node distance=8mm]
+    \node (u) {$u$};
+    \node[block, right=of u] (i1) {$\frac1s$};
+    \node[block, right=12mm of i1] (i2) {$\frac1s$};
+    \node[right=of i2] (y) {$y=x_1$};
+    \draw[sig] (u) -- node[above]{\scriptsize$\dot x_2=\ddot p$} (i1);
+    \draw[sig] (i1) -- node[above]{\scriptsize$x_2=\dot x_1$} (i2);
+    \draw[sig] (i2) -- (y);
+  \end{scope}
+\end{tikzpicture}
+\caption{La massa su un piano senza attrito e la sua catena di integratori (pag.~9).}
+\label{fig:massa}
+\end{figure}
+
+\begin{notafonti}
+Negli appunti (pag.~9) l'uscita è scritta $y=[1\;\;0]\begin{bmatrix}x_1\\x_1\end{bmatrix}$: il secondo $x_1$ è un refuso per $x_2$.
+\end{notafonti}
+
+\begin{labesame}
+Il modello in variabili di stato del doppio integratore (la massa sotto una forza) il prof lo dà per scontato all'esame: va saputo scrivere subito, con $F$, $G$, $H$ e il discreto qui sotto.
+\end{labesame}
+
+\subsection{Il modello in tempo discreto (ZOH)}
+Il sistema discreto equivalente è
+\[
+  x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k),\qquad y_d(k)=H\,x_d(k).
+\]
+
+\textbf{Calcolo di $\Phi$.} $\Phi=\e^{F\Ts}=I+F\Ts+\frac{F^2\Ts^2}{2!}+\cdots$ (serie dell'esponenziale di matrice, Lezione~6). Qui $F$ è \emph{nilpotente}:
+\[
+  F^2=\begin{bmatrix}0&1\\0&0\end{bmatrix}\begin{bmatrix}0&1\\0&0\end{bmatrix}=\begin{bmatrix}0&0\\0&0\end{bmatrix},
+\]
+quindi tutti i termini da $F^2$ in poi sono nulli e la serie si ferma al primo ordine, esattamente:
+\[
+  \Phi=I+F\Ts=\begin{bmatrix}1&\Ts\\0&1\end{bmatrix}.
+\]
+
+\textbf{Calcolo di $\Gamma$.} Con lo stesso ragionamento $\e^{F\sigma}=I+F\sigma=\begin{bmatrix}1&\sigma\\0&1\end{bmatrix}$, quindi
+\[
+  \Gamma=\int_0^{\Ts}\e^{F\sigma}G\,d\sigma=\int_0^{\Ts}\begin{bmatrix}1&\sigma\\0&1\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}d\sigma
+  =\int_0^{\Ts}\begin{bmatrix}\sigma\\1\end{bmatrix}d\sigma=\begin{bmatrix}\Ts^2/2\\\Ts\end{bmatrix}.
+\]
+
+\begin{altreparole}
+Leggi le due righe come fisica elementare con forza costante $u$ per un periodo $\Ts$: la velocità aumenta di $u\Ts$; la posizione aumenta di $v\Ts$ (velocità iniziale per il tempo) più $u\Ts^2/2$ (il termine dell'accelerazione costante). È esattamente $x_d(k+1)=\Phi x_d(k)+\Gamma u_d(k)$.
+\end{altreparole}
+
+\begin{supporto}[Esempio: allocazione dei poli sulla massa discreta]
+Il prof non l'ha svolto, ma collega la Sezione~\ref{sec:allocazione} a questo modello. Con $K_d=[k_1\;k_2]$:
+\[
+  \Phi-\Gamma K_d=\begin{bmatrix}1-k_1\Ts^2/2 & \Ts-k_2\Ts^2/2\\ -k_1\Ts & 1-k_2\Ts\end{bmatrix}.
+\]
+Traccia e determinante danno il polinomio caratteristico $z^2-(\text{tr})z+\det$:
+\[
+  \text{tr}=2-\frac{k_1\Ts^2}{2}-k_2\Ts,\qquad
+  \det=\Bigl(1-\frac{k_1\Ts^2}{2}\Bigr)(1-k_2\Ts)+k_1\Ts\Bigl(\Ts-\frac{k_2\Ts^2}{2}\Bigr)=1-k_2\Ts+\frac{k_1\Ts^2}{2}.
+\]
+Se voglio i poli in $p_1,p_2$, il polinomio deve essere $z^2-(p_1+p_2)z+p_1p_2$. Uguagliando:
+\[
+  \frac{k_1\Ts^2}{2}+k_2\Ts=2-(p_1+p_2),\qquad \frac{k_1\Ts^2}{2}-k_2\Ts=p_1p_2-1 .
+\]
+Sommando e sottraendo:
+\[
+  k_1=\frac{(1-p_1)(1-p_2)}{\Ts^2},\qquad k_2=\frac{3-p_1-p_2-p_1p_2}{2\Ts}.
+\]
+Per esempio con entrambi i poli in $0$ (risposta ``dead-beat'', lo stato va a zero in due passi): $k_1=1/\Ts^2$, $k_2=3/(2\Ts)$. Due equazioni, due incognite, sempre risolubili: è la raggiungibilità ($\det\Rm_d=-\Ts^2\neq0$).
+\end{supporto}
+
+% =====================================================================
+\section{Gli stati di equilibrio}
+\label{sec:equilibrio}
+
+\subsection{Tempo continuo}
+\label{sec:eqct}
+Le condizioni di equilibrio (``Eq.\ states''):
+\[
+  \text{C.T.:}\;\;0=F\bar x+G\bar u,\qquad\qquad \text{D.T.:}\;\;\bar x=\Phi\bar x+\Gamma\bar u .
+\]
+Nel continuo, se $F$ è invertibile, si ricava $\bar x$ in tre passi:
+\[
+  -F\bar x=G\bar u\;\Rightarrow\;-F^{-1}F\bar x=F^{-1}G\bar u\;\Rightarrow\;\bar x=-F^{-1}G\bar u .
+\]
+
+\textbf{Domanda 1: equilibri con ingresso nullo.} Con $\bar u=0$, $\bar x=0$ è sempre una soluzione. Esiste anche un $\bar x\neq0$ quando $\bar u=0$? Serve $F\bar x=0$ con $\bar x\neq0$, cioè un vettore non nullo nel nucleo di $F$. Questo succede \emph{se e solo se $F$ ha un autovalore in $0$}: allora esiste $x^*$ con $Fx^*=0$, e $\bar x=x^*$ è un equilibrio.
+
+\textbf{Domanda 2: equilibri con ingresso non nullo.} Ci sono altre coppie $\{\bar u,\bar x\}$ con $\bar u\neq0$? Se sì, $\bar x=-F^{-1}G\bar u$, ma solo se $F^{-1}$ esiste. Se $F$ ha uno o più autovalori in zero, $F$ non è invertibile (Ripasso della Sezione~\ref{sec:statofb}).
+
+\textbf{La massa.} $F=\begin{bmatrix}0&1\\0&0\end{bmatrix}$ ha $\det(\lambda I-F)=\lambda^2$: due autovalori in $0$, non invertibile. Facciamo il conto direttamente:
+\[
+  F\bar x+G\bar u=\begin{bmatrix}\bar x_2\\\bar u\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}\;\Rightarrow\;\bar x_2=0,\quad\bar u=0,\quad\bar x_1\text{ qualunque}.
+\]
+\begin{altreparole}
+Fisicamente è ovvio: una massa senza attrito sta ferma solo se la velocità è zero e non la spinge nessuna forza; in quel caso può stare ferma in \emph{qualunque} posizione. Con una forza costante $\bar u\neq0$ accelera per sempre: nessun equilibrio. Quindi per la massa ogni posizione è un equilibrio, ma solo con $\bar u=0$.
+\end{altreparole}
+
+\subsection{Autovalori in zero, poli in zero, tipo}
+Il legame con la funzione di trasferimento:
+\[
+  W(s)=\frac{Y(s)}{U(s)}=H(sI-F)^{-1}G=H\,\frac{\mathrm{Adj}(sI-F)}{\det(sI-F)}\,G ,
+\]
+dove $\det(sI-F)$ è il polinomio caratteristico di $F$. Quindi:
+\[
+  \mathrm{eig}[F]\;\Leftrightarrow\;\text{poli di }W(s),
+\]
+\[
+  \mu\bigl[\text{autovalori di }F\text{ in }0\bigr]\;\Leftrightarrow\;\mu\bigl[\text{poli in }0\text{ di }W(s)\bigr],\qquad W(s)=\frac{1}{s^\mu}\,W^*(s),
+\]
+dove $\mu$ è la molteplicità e $W^*(s)$ non ha poli in zero. $\mu$ è il \emph{tipo} della funzione di trasferimento.
+
+\begin{supporto}[Ripasso: il tipo]
+Il tipo di una funzione di trasferimento è il numero di poli nell'origine, cioè di integratori puri. Tipo $0$: nessun integratore (esempio $1/(s+1)$). Tipo $1$: un integratore (il motore in posizione, $k/[s(s+p)]$). Tipo $2$: due integratori (la massa, $1/s^2$).
+\end{supporto}
+
+\begin{notafonti}
+L'equivalenza ``autovalori di $F$ $=$ poli di $W(s)$'' vale se nella frazione $\mathrm{Adj}/\det$ non ci sono cancellazioni, cioè se il sistema è raggiungibile e osservabile (realizzazione minima). Il prof la usa senza dirlo; con l'ipotesi di lavoro della Sezione~\ref{sec:allocazione} è soddisfatta.
+\end{notafonti}
+
+\textbf{La conclusione.} Se il tipo di $W(s)$ è $\geq1$ (almeno un polo nell'origine per $W(s)$, cioè almeno un autovalore in $0$ per $F$), allora:
+\begin{itemize}
+  \item l'equilibrio non si mantiene se $\bar u\neq0$;
+  \item l'equilibrio si raggiunge con $\bar u=0$.
+\end{itemize}
+``That's very important.''
+
+\begin{supporto}[Perché serve proprio $\bar u=0$]
+Che $F$ non sia invertibile non basta, da solo, a escludere ogni equilibrio con $\bar u\neq0$: bisogna che $G\bar u$ non si possa ``compensare'' con $F\bar x$. Lo garantisce la raggiungibilità. Intuitivamente: un integratore raggiungibile riceve, in qualche misura, l'ingresso; se l'ingresso è costante e non nullo, l'integratore integra per sempre e il suo stato cresce senza fermarsi. Nella massa lo abbiamo visto direttamente: la seconda riga dà $\bar u=0$.
+
+Al contrario, un sistema di tipo $0$ ha $F$ invertibile, e per ogni $\bar u$ c'è uno e un solo equilibrio $\bar x=-F^{-1}G\bar u$. Esempio: $\dot x=-x+u$ ($W=1/(s+1)$) ha $\bar x=\bar u$: per tenere l'uscita a $1$ serve un ingresso costante $1$.
+\end{supporto}
+
+\subsection{Tempo discreto}
+Dall'equazione di equilibrio:
+\[
+  \bar x=\Phi\bar x+\Gamma\bar u\;\Rightarrow\;(I-\Phi)\bar x=\Gamma\bar u\;\Rightarrow\;\bar x=(I-\Phi)^{-1}\Gamma\bar u ,
+\]
+se $I-\Phi$ è invertibile.
+
+Se $\Phi$ ha almeno un autovalore in $1$, esiste $\tilde x\neq0$ con
+\[
+  \Phi\tilde x=\lambda\tilde x=\tilde x .
+\]
+Allora $(I-\Phi)\tilde x=0$: $I-\Phi$ ha un autovalore in $0$ e non è invertibile. Quindi (come nel continuo, con la raggiungibilità) non ci sono coppie $(\bar x,\bar u)$ con $\bar u\neq0$.
+
+\textbf{La massa discreta.} $I-\Phi=\begin{bmatrix}0&-\Ts\\0&0\end{bmatrix}$, singolare. Dall'equazione di equilibrio:
+\[
+  (I-\Phi)\bar x=\Gamma\bar u\;\Rightarrow\;\begin{bmatrix}-\Ts\bar x_2\\0\end{bmatrix}=\begin{bmatrix}\Ts^2\bar u/2\\\Ts\bar u\end{bmatrix}\;\Rightarrow\;\bar u=0,\;\bar x_2=0,
+\]
+lo stesso risultato del continuo.
+
+\textbf{Il legame con la funzione di trasferimento discreta.} Se $\Phi$ ha un autovalore in $1$, la funzione di trasferimento ha un polo in $1$:
+\[
+  W_d(z)=H(zI-\Phi)^{-1}\Gamma=H\,\frac{\mathrm{Adj}(zI-\Phi)}{\det(zI-\Phi)}\,\Gamma .
+\]
+Il polo in $z=1$ nel discreto è l'equivalente dell'integratore $1/s$ nel continuo (Figura~\ref{fig:integratore_dt}). È la mappa $z=\e^{s\Ts}$: $s=0$ va in $z=\e^0=1$. Quindi $W_d(z)$ è di tipo $\geq1$ se ha uno o più poli in $1$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=8mm]
+  \node (a) {};
+  \node[block, right=of a] (c) {$\dfrac1s$};
+  \node[right=of c] (b) {};
+  \node[right=4mm of b] (eq) {$\Longleftrightarrow$};
+  \node[right=4mm of eq] (a2) {};
+  \node[block, right=of a2] (d) {$\dfrac{\Ts}{z-1}$};
+  \node[right=of d] (b2) {};
+  \draw[sig] (a) -- (c); \draw[sig] (c) -- (b); \draw[sig] (a2) -- (d); \draw[sig] (d) -- (b2);
+\end{tikzpicture}
+\caption{L'integratore continuo e il suo equivalente ZOH, con polo in $z=1$ (pag.~12).}
+\label{fig:integratore_dt}
+\end{figure}
+
+\begin{notafonti}
+A pag.~12 il numeratore del blocco discreto non è leggibile con certezza (sembra $1$ o $\lambda$). L'equivalente ZOH esatto di $1/s$ è $\Ts/(z-1)$ (Lezione~9), e ho scritto quello. Per il ragionamento del prof conta solo il polo in $z=1$.
+\end{notafonti}
+
+\begin{oprof}
+La conclusione detta a voce: se un sistema continuo ha uno o più integratori, il suo equivalente discreto è di tipo $\geq1$, cioè ha uno o più poli in $1$. Per la regolazione con la retroazione dallo stato ci saranno quindi due soluzioni diverse: una per i sistemi \emph{con} integratori e una per i sistemi \emph{senza}. Le vedremo nella prossima lezione.
+\end{oprof}
+
+\begin{labesame}
+Il motore del laboratorio in posizione, $k/[s(s+p)]$, ha un integratore: è di tipo $1$, come la massa. Ogni posizione è un equilibrio con tensione nulla. In velocità, $k/(s+p)$, è di tipo $0$: per tenere una velocità costante serve una tensione costante non nulla. Sono proprio i due casi che il prof distinguerà.
+\end{labesame}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Nella retroazione classica il rumore di misura passa attraverso $\Tc=PC/(1+PC)$ e i disturbi in uscita attraverso $S=1/(1+PC)$, con $S+\Tc=1$, e il teorema integrale di Bode ($\int\ln|S|\,d\omega=0$ per anelli stabili, solo fino a $\Omega_N$ nel discreto) dice che alzare l'attraversamento per attenuare di più i disturbi li amplifica altrove (effetto materasso ad acqua), per cui conviene combinare feedforward, retroazione e stima dei disturbi, con una retroazione dallo stato che sposta i poli ma non gli zeri (corretti con un prefiltro) e che resta possibile dopo il campionamento se nessuna coppia di autovalori con la stessa parte reale differisce in parte immaginaria di un multiplo di $2\pi/\Ts$. Per passare dal portare lo stato a zero alla regolazione $y\to r$ si confronta lo stato con uno stato di riferimento $x_r=N_xr$, che deve essere di equilibrio: nei sistemi con integratori (tipo $\geq1$, $F$ con autovalori in $0$, $\Phi$ con autovalori in $1$) gli equilibri esistono solo con $\bar u=0$, come mostra la massa senza attrito, e questo distingue le due soluzioni della prossima lezione.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Definisci $S$ e $\Tc$. Da quale disturbo a $Y$ è ciascuna delle due? Perché $\Tc$ si chiama complementare?
+  \item \emph{(Derivazione)} Ricava con la sovrapposizione degli effetti $Y/M'$, $Y/M$ e $Y/N$ per l'anello della Figura~\ref{fig:anello}.
+  \item \emph{(Perché succede)} Perché alzare l'attraversamento migliora la reiezione dei disturbi in bassa frequenza ma può peggiorarla altrove? Rispondi con il teorema di Bode e spiega perché nel discreto è peggio.
+  \item \emph{(Derivazione)} Mostra che con feedforward $P^{-1}$ e retroazione $C$ si ha $Y=R$. Che ruolo ha ciascuna delle due azioni?
+  \item \emph{(Applicazione)} Per $G(s)=(k_3s+1)/(s^2+k_2s+k_1)$ con retroazione dallo stato $k_{1c}$, $k_{2c}$, scrivi $G'(s)$. Come cambieresti anche lo zero, e a quale condizione?
+  \item \emph{(Applicazione numerica)} Un processo ha i poli $-1\pm\jj\,100$~rad/s. Per quali periodi di campionamento il sistema discreto perde la raggiungibilità (Teorema~1)? Qual è il più piccolo?
+  \item \emph{(Derivazione)} Ricava $\Phi$ e $\Gamma$ della massa unitaria. Perché la serie dell'esponenziale si ferma al primo ordine?
+  \item \emph{(Errore tipico)} Nell'esempio dell'integratore con $u=-kx+u'$, uno studente dice: ``con $u'=1$ l'uscita va a $1$''. Che cosa sbaglia e come si corregge lo schema?
+  \item \emph{(Perché succede)} Perché un sistema di tipo $\geq1$ può stare in equilibrio solo con $\bar u=0$? Fai l'esempio della massa e spiega che cosa cambia per $W(s)=1/(s+1)$.
+  \item \emph{(Legame con i laboratori)} Il motore del QUBE ha $\Theta/V_a=k/[s(s+p)]$. Quali stati di equilibrio ha in posizione, e con quale tensione? E se l'uscita da regolare fosse la velocità?
+\end{enumerate}
+
+\end{document}

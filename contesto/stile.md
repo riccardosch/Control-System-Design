@@ -6,6 +6,7 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
 ## Struttura
 - `\part{...}` = unità; intestazione su una sola riga: "Unità N: Titolo".
 - `\section{...}` = capitolo; la numerazione riparte da 1 a ogni unità.
+- Dopo ogni `\section{...}`: `\lezione{L16}` con le lezioni da cui viene il capitolo (compare in alto a destra).
 - `\paragraph{...}` = passi interni al capitolo.
 - Ogni capitolo su un metodo inizia in una pagina nuova (`\newpage`) e, se possibile, sta in una pagina.
 - Intestazione compatta con `center` (niente `\maketitle`).

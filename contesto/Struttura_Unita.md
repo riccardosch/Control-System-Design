@@ -68,3 +68,14 @@
 4. Disturbi: lo schema e la classe 1 — M (matched), M′, N; offset del sensore (la stanza), la retroazione non è robusta agli errori di misura; drift della cella di carico *(L15)*
 5. Disturbi persistenti e filtraggio selettivo — classe 2 (periodici, non periodici, resistore, EMI), notch N(s) e i nomi del prof, i due problemi *(L15)*
 6. Disturbi non persistenti — campione errato, bit alterato, criterio Δy, tre rimedi (precedente, predizione lineare, stimatore) *(L15)*
+7. Sensitività e disturbi — schema con R = 0 e −N, sovrapposizione degli effetti, S = 1/(1+PC) e W = PC/(1+PC) (il prof la chiama T), S + W = 1 (vettori), Bode lontano da ω_gc e picco, ω_gc ≈ banda *(L16)*
+8. Il teorema integrale di Bode — spingere l'attraversamento, ∫ ln|S| dω = 0 (π Σ Re p_i con poli instabili), bilancio delle aree su asse lineare, discreto fino a Ω_N, effetto materasso ad acqua *(L16)*
+9. Feedforward + retroazione: il mantra — feedforward, retroazione, stima dei disturbi; Y = R(S + W) = R con il modello perfetto *(L16)*
+
+## Unità 9 — Retroazione dallo stato e regolazione
+1. La retroazione dallo stato — richiami (stato, u = −Kx, A − BK, allocazione dei poli), vantaggi (MIMO, ottimo, stimatori), svantaggio: poli sì, zeri no *(L16)*
+2. Poli sì, zeri no: il prefiltro — G(s) = (k₃s+1)/(s²+k₂s+k₁) con due integratori, k₁c e k₂c spostano solo il denominatore, prefiltro "WD40" (k₄s+1)/(k₃s+1) e le sue due condizioni *(L16)*
+3. Allocazione dei poli nel discreto — raggiungibilità e osservabilità (rango di Kalman), aliasing degli autovalori, teoremi Im(λᵢ − λⱼ) ≠ 2kπ/T, ipotesi su T, u_d = −K_d x_d con |λ| < 1 *(L16)*
+4. Dal portare a zero alla regolazione — la retroazione di Teoria dei sistemi "spegne" il sistema, regolazione e inseguimento, integratore in tre passi, blocco dopo il nodo *(L16)*
+5. Lo schema di regolazione e la massa — x_r = N_x r e H_r, stato di equilibrio, massa senza attrito (F, G, H, Φ, Γ; Per Esame), allocazione dead-beat *(L16)*
+6. Gli stati di equilibrio — autovalore in 0 ⇔ F non invertibile, massa, tipo, con integratori equilibri solo con ū = 0, discreto (autovalore e polo in 1), due soluzioni nella prossima lezione *(L16)*
