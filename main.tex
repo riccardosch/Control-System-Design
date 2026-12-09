@@ -9,7 +9,7 @@
 \usepackage{geometry}
 \geometry{margin=2.5cm}
 \usepackage{tikz}
-\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing}
+\usetikzlibrary{arrows.meta,positioning,calc,patterns,decorations.pathreplacing,decorations.pathmorphing}
 \usepackage[hidelinks]{hyperref}
 
 % codice (pseudocodice e MATLAB): bianco e nero, cornice come i riquadri
@@ -24,10 +24,12 @@
 % indice su due colonne, per farlo stare nella prima pagina
 \usepackage{multicol}
 \setlength{\cftbeforesecskip}{0pt}
-\setlength{\cftbeforepartskip}{4pt plus 2pt minus 1pt}
+\setlength{\cftbeforepartskip}{3pt plus 2pt minus 1pt}
+\renewcommand{\cftpartfont}{\normalsize\bfseries}
+\renewcommand{\cftpartpagefont}{\normalsize\bfseries}
 \cftsetrmarg{2.55em plus 1fil} % righe a bandiera: niente spazi dilatati nelle colonne strette
 \makeatletter
-\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\@starttoc{toc}\end{multicols}}
+\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\small\@starttoc{toc}\end{multicols}}
 \makeatother
 \makeatletter
 \AtBeginDocument{%
@@ -6124,6 +6126,83 @@ che rende l'effetto materasso ad acqua molto più forte.
 
 \newpage
 \normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Lettura: Respect the Unstable}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+G.~Stein, \emph{Respect the Unstable}, IEEE Control Systems Magazine, agosto 2003: il testo della
+prima Bode Lecture (1989). È arrivato con i materiali della lezione 17, ma a lezione il prof non lo
+cita: è l'approfondimento del cap.~8.
+
+\paragraph{Il messaggio.} il controllo non è solo matematica astratta: contano le conseguenze
+fisiche, e i sistemi pericolosi sono spesso instabili ad anello aperto. Su di essi valgono tre fatti:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item sono fondamentalmente, e in modo quantificabile, più difficili da controllare di quelli
+        stabili;
+  \item il controllore è critico per il funzionamento: se si guasta, il sistema diverge;
+  \item l'anello chiuso è stabile solo \emph{localmente}: con un attuatore limitato in ampiezza o in
+        velocità, un disturbo o un comando troppo grande lo fanno divergere.
+\end{enumerate}
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{La conservazione della terra.} Stein legge il teorema di Bode come una legge di
+conservazione: l'integrale di $\ln|S|$ è lo stesso qualunque controllore si usi. Chiama questa
+quantità ``dirt'' (terra): il progettista è come chi scava un fosso, sposta la terra da un punto
+all'altro ma non la elimina mai. Con il processo stabile il totale è zero; con poli instabili è
+$\pi\sum_i\mathrm{Re}[p_i]>0$: più amplificazione che attenuazione.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.78cm, y=0.62cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) -- plot coordinates {(0.00,-2.400) (0.09,-2.068) (0.18,-1.777) (0.28,-1.520) (0.37,-1.292) (0.46,-1.088) (0.55,-0.905) (0.65,-0.740) (0.74,-0.590) (0.83,-0.453) (0.92,-0.327) (1.01,-0.210) (1.11,-0.102) (1.20,-0.002)} -- cycle;
+  \fill[pattern=dots] plot coordinates {(1.20,-0.002) (1.31,0.107) (1.41,0.207) (1.52,0.299) (1.63,0.384) (1.74,0.461) (1.85,0.531) (1.95,0.594) (2.06,0.649) (2.17,0.696) (2.28,0.736) (2.38,0.769) (2.49,0.793) (2.60,0.810) (2.71,0.818) (2.81,0.820) (2.92,0.813) (3.03,0.800) (3.14,0.780) (3.25,0.754) (3.35,0.722) (3.46,0.685) (3.57,0.643) (3.68,0.597) (3.78,0.549) (3.89,0.498) (4.00,0.446) (4.11,0.393) (4.22,0.341) (4.32,0.290) (4.43,0.241) (4.54,0.195) (4.65,0.152) (4.75,0.113) (4.86,0.080) (4.97,0.051) (5.08,0.029) (5.18,0.013) (5.29,0.003) (5.40,-0.000)} -- cycle;
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (7.4,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-2.5) -- (0,1.4) node[above] {$\ln|S|$};
+  \draw[thick] plot coordinates {(0.00,-2.400) (0.10,-2.042) (0.20,-1.731) (0.30,-1.459) (0.40,-1.220) (0.50,-1.008) (0.60,-0.820) (0.70,-0.650) (0.80,-0.496) (0.90,-0.356) (1.00,-0.228) (1.10,-0.110) (1.20,-0.001) (1.30,0.100) (1.40,0.194) (1.50,0.281) (1.60,0.361) (1.70,0.435) (1.80,0.503) (1.90,0.564) (2.00,0.619) (2.10,0.667) (2.20,0.709) (2.30,0.744) (2.40,0.773) (2.50,0.795) (2.60,0.810) (2.70,0.818) (2.80,0.820) (2.90,0.815) (3.00,0.805) (3.10,0.788) (3.20,0.766) (3.30,0.738) (3.40,0.706) (3.50,0.670) (3.60,0.630) (3.70,0.587) (3.80,0.541) (3.90,0.494) (4.00,0.446) (4.10,0.397) (4.20,0.348) (4.30,0.301) (4.40,0.255) (4.50,0.211) (4.60,0.170) (4.70,0.132) (4.80,0.098) (4.90,0.069) (5.00,0.044) (5.10,0.025) (5.20,0.011) (5.30,0.002) (5.40,-0.000) (6.00,-0.000) (7.00,-0.000)};
+  \draw[densely dashed] (5.75,-1.6) -- (5.75,1.1) node[above] {$\Omega_a$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Schizzo qualitativo con poli instabili: l'area a puntini (amplificazione) supera
+quella tratteggiata (attenuazione) e deve stare prima di $\Omega_a$.\par}
+\end{minipage}
+
+\begin{definizione}[Banda disponibile]
+La frequenza $\Omega_a$ oltre la quale il sistema reale non è più noto con precisione: modi
+strutturali, campionamento, attuatori, non linearità. Oltre $\Omega_a$ l'anello deve avere guadagno
+basso, quindi $|S|\simeq1$ e $\ln|S|\simeq0$: gli integrali di Bode vanno di fatto da $0$ a
+$\Omega_a$, come in discreto fino a $\Omega_N$. Il cucchiaio d'acqua nell'oceano (cap.~8) non
+funziona davvero: l'effetto materasso ad acqua è inevitabile.
+\end{definizione}
+
+\paragraph{Gli esempi.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{manico di scopa in equilibrio}: polo instabile circa $\sqrt{g/L}$; più il bastone è
+        corto, più è veloce rispetto alla banda di una persona (circa 2~Hz): sotto il mezzo metro è
+        impossibile;
+  \item \emph{aereo sperimentale X-29}: polo instabile a $6$~rad/s contro una banda disponibile di
+        circa $40$~rad/s (modo strutturale della fusoliera, campionamento a 80~Hz). Bode dava una
+        sensitività minima di circa $1{,}75$, incompatibile con i margini richiesti: nessun gruppo di
+        progetto riuscì a fare meglio;
+  \item \emph{Gripen JAS-39} (incidente del 1989) e \emph{Chernobyl} (1986): stabilità solo locale,
+        con attuatori limitati in velocità (superfici di comando dell'aereo, barre di controllo del
+        reattore) e, a Chernobyl, sicurezze disattivate dagli operatori.
+\end{itemize}
+
+\begin{soluzione}[Respect the unstable]
+Con poli instabili $p_i$ la terra da spostare è $\pi\sum_i\mathrm{Re}[p_i]$, e va sistemata tutta
+sotto la banda disponibile $\Omega_a$. Regola pratica dell'articolo: $\Omega_a$ almeno dieci volte il
+polo instabile.
+\end{soluzione}
+\noindent
+Due immagini utili per raccontare il teorema di Bode: la terra che si sposta e non sparisce, la
+banda disponibile che limita dove metterla.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
 \part{Retroazione dallo stato e regolazione}
 
 \section{La retroazione dallo stato}
@@ -6167,7 +6246,8 @@ parte reale negativa lo stato va a zero.
   \item \emph{sistemi multivariabili}: lo stesso formalismo vale con più ingressi e più uscite, mentre
         con le funzioni di trasferimento diventa scomodo;
   \item \emph{controllo ottimo}: $K$ si può scegliere minimizzando un costo (lo vedremo);
-  \item \emph{stimatori}: lo stato che non si misura si ricostruisce (Unità 8, cap.~6); a voce il prof
+  \item \emph{stimatori}: lo stato che non si misura si ricostruisce (Unità 8, cap.~6, e Unità 10,
+        cap.~3); a voce il prof
         anticipa che lo stimatore verrà esteso anche alla reiezione dei disturbi.
 \end{itemize}
 
@@ -6652,11 +6732,857 @@ conta il polo). Tipo $\geq1$ in discreto = poli in $1$.
 \begin{soluzione}[Conclusione del prof]
 Se un sistema continuo ha uno o più integratori, il suo equivalente discreto è di tipo $\geq1$ (poli
 in $1$). Per la regolazione con la retroazione dallo stato ci saranno due soluzioni diverse: una per
-i sistemi \emph{con} integratori e una per quelli \emph{senza} (prossima lezione).
+i sistemi \emph{con} integratori e una per quelli \emph{senza} (cap.~7--12).
 \end{soluzione}
 \noindent
 Il motore del laboratorio: in posizione, $\frac{k}{s(s+p)}$, è di tipo $1$ come la massa (ogni
 posizione è un equilibrio con tensione nulla); in velocità, $\frac{k}{s+p}$, è di tipo $0$ (per tenere
 una velocità costante serve una tensione costante): sono proprio i due casi.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Gli equilibri come nucleo}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Le due soluzioni.} dalla conclusione del cap.~6, la regolazione con la retroazione dallo
+stato si fa in due modi, a seconda del tipo:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{(A) tipo $\geq1$}: ci sono integratori, $F$ ha autovalori in $0$ ($\Phi$ in $1$);
+  \item \emph{(B) tipo $0$}: nessun integratore (cap.~9).
+\end{itemize}
+
+\paragraph{Caso (A).} all'equilibrio $\bar u=0$ (cap.~6), quindi l'equazione di equilibrio perde
+l'ingresso:
+\begin{equation}
+  0=\dot x=F\bar x \;\freccia\; \bar x\in\ker(F),
+  \qquad
+  \bar x=\Phi\bar x \;\freccia\; \bar x\in\ker(I-\Phi),
+\end{equation}
+e all'equilibrio l'uscita è costante, $\bar y=H\bar x$.
+
+\begin{definizione}[Nucleo e span]
+Il \emph{nucleo} (kernel) di $A$ è l'insieme dei vettori che $A$ manda in zero,
+$\ker(A)=\{x:\ Ax=0\}$: contiene sempre $x=0$, e altri vettori solo se $A$ non è invertibile
+(cap.~6). Lo \emph{span} di $v$ è l'insieme dei suoi multipli,
+$\mathrm{span}\{v\}=\{\alpha v:\ \alpha\in\mathbb R\}$: la retta per l'origine nella direzione di $v$.
+Trovare gli equilibri vuol dire risolvere il sistema lineare $F\bar x=0$.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{La massa unitaria} (cap.~5): $u=\dot x_2=\ddot x_1$, $x_2=\dot x_1$ la velocità, $x_1=p$ la
+posizione, $F=\left[\begin{smallmatrix}0&1\\0&0\end{smallmatrix}\right]$. Il prof osserva:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{tipo 2}: $F$ è triangolare, gli autovalori sono sulla diagonale: due in $0$;
+  \item \emph{forma di Jordan}: l'autovalore $0$ è doppio ma c'è un solo autovettore,
+        $[1\ \ 0]^\top$: ecco l'$1$ sopra la diagonale. I modi sono $1$ e $t$ (moto a velocità
+        costante);
+  \item $F$ non è invertibile.
+\end{itemize}
+Con uno stato generico $x=[\alpha\ \ \beta]^\top$:
+\begin{equation}
+  Fx=\begin{bmatrix}0&1\\0&0\end{bmatrix}\begin{bmatrix}\alpha\\\beta\end{bmatrix}
+  =\begin{bmatrix}\beta\\0\end{bmatrix}=0
+  \;\freccia\;
+  \beta=0,
+\end{equation}
+con $\alpha$ qualunque.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.85cm, y=0.85cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-2.2,0) -- (2.4,0) node[below] {$x_1=p$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.4) -- (0,1.5) node[left] {$x_2=v$};
+  \draw[line width=1.6pt] (-2.1,0) -- (2.1,0);
+  \foreach \v/\l in {0.5/0.5, 1/1} {
+    \draw[-{Stealth[length=1.5mm]}] (-1.7,\v) -- ++(\l,0);
+    \draw[-{Stealth[length=1.5mm]}] (0.6,\v) -- ++(\l,0);
+    \draw[-{Stealth[length=1.5mm]}] (1.7,-\v) -- ++(-\l,0);
+    \draw[-{Stealth[length=1.5mm]}] (-0.6,-\v) -- ++(-\l,0);}
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Con $u=0$: $\dot x_1=x_2$, $\dot x_2=0$. Fuori dall'asse la massa scorre a velocità
+costante; ferma solo sull'asse $v=0$ (spesso).\par}
+\end{minipage}
+
+\paragraph{In discreto} (``What for the DTE?''). $\Phi=\left[\begin{smallmatrix}1&T\\0&1
+\end{smallmatrix}\right]$ è triangolare con l'autovalore $1$ doppio: $(I-\Phi)^{-1}$ non esiste e serve
+$\bar u=0$. Con $\tilde x=[\alpha\ \ \beta]^\top$:
+\begin{equation}
+  (I-\Phi)\,\tilde x=\begin{bmatrix}0&-T\\0&0\end{bmatrix}\begin{bmatrix}\alpha\\\beta\end{bmatrix}
+  =\begin{bmatrix}-\beta T\\0\end{bmatrix}=0
+  \;\freccia\;
+  \beta=0:
+\end{equation}
+$I-\Phi$ ha la stessa struttura di $F$, e il risultato è identico.
+
+\begin{soluzione}[Equilibri con integratori]
+Tipo $\geq1$: $\bar u=0$ e $\bar x\in\ker(F)$ in continuo, $\bar x\in\ker(I-\Phi)$ in discreto. Per
+la massa, in continuo e in discreto,
+\begin{equation}
+  \bar x\in\mathrm{span}\left\{\begin{bmatrix}1\\0\end{bmatrix}\right\}:
+\end{equation}
+posizione qualunque, velocità zero.
+\end{soluzione}
+\noindent
+A voce: ``sposto la massa da qui a lì; adesso resta lì'', finché forza e velocità sono zero. E con
+queste forme chiuse si calcolano analiticamente tutti gli equilibri possibili, per il tipo $0$ e per
+il tipo $\geq1$, per qualunque sistema.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Lo stato di riferimento \texorpdfstring{$N_x$}{Nx}}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{L'obiettivo.} riferimento costante $r$, voglio $y\to r$ per $t\to\infty$: devo portare il
+sistema in un equilibrio in cui $y=r$. Primo passo: convertire $r$ in uno stato di equilibrio
+\begin{equation}
+  x_r=N_x\,r,\qquad H_r\,x_r=y=r .
+\end{equation}
+Perché il libro scrive $H_r$ e non $H$: le uscite possono essere molte, $H_r$ seleziona quella da
+portare al livello del riferimento.
+
+\paragraph{La massa.} $r$ è la posizione voluta, e l'unico equilibrio è con velocità zero (cap.~7):
+\begin{equation}
+  x_{1r}=r,\quad x_{2r}=0
+  \;\freccia\;
+  N_x=\begin{bmatrix}1\\0\end{bmatrix},\qquad H_rN_x=[1\ \ 0]\begin{bmatrix}1\\0\end{bmatrix}=1 .
+\end{equation}
+Il prof disegna $N_x$ come un blocco con due uscite, $x_{1r}=r$ e $x_{2r}=0$. A voce: lo so perché
+conosco la struttura degli equilibri; per un sistema più complesso, intuizione o studio analitico.
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Due volani e una molla torsionale.} inerzie $J_1$ e $J_2$ unite da una molla di rigidezza
+$k$; la coppia $\tau$ agisce su $J_1$, $J_2$ è libero. Il prof ragiona a intuito (``potete
+verificarlo voi''):
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item tipo 2, per le proprietà inerziali, come la massa;
+  \item equilibrio con coppia zero e molla scarica, $\Delta\vartheta=\vartheta_1-\vartheta_2=0$:
+        altrimenti la molla riallinea i volani.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.82, font=\scriptsize]
+  \draw[thick, fill=white] (0,0.5) -- (1.4,0.5) arc (90:-90:0.25 and 0.5) -- (0,-0.5);
+  \draw[thick, fill=white] (0,0) ellipse (0.25 and 0.5);
+  \node at (0.7,-0.8) {$J_1$};
+  \draw[thick] (1.65,0) -- (1.95,0);
+  \draw[thick, decorate, decoration={coil, aspect=0.5, segment length=2.2mm, amplitude=1.8mm}]
+    (1.95,0) -- (3.2,0);
+  \node at (2.58,0.5) {$k$};
+  \draw[thick] (3.2,0) -- (3.55,0);
+  \draw[thick, fill=white] (3.8,0.5) -- (5.2,0.5) arc (90:-90:0.25 and 0.5) -- (3.8,-0.5);
+  \draw[thick, fill=white] (3.8,0) ellipse (0.25 and 0.5);
+  \node at (4.5,-0.8) {$J_2$};
+  \node at (0.7,0.8) {$\vartheta_1$}; \node at (4.5,0.8) {$\vartheta_2$};
+  \draw (-1.1,0) -- (-0.25,0);
+  \draw[-{Stealth[length=1.6mm]}] (-0.75,-0.33) arc (-120:120:0.38);
+  \node at (-1.25,0.5) {$\tau$};
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  x=\begin{bmatrix}\vartheta_1\\\dot\vartheta_1\\\vartheta_2\\\dot\vartheta_2\end{bmatrix}
+  \;\freccia\;
+  \bar x=\begin{bmatrix}\alpha\\0\\\alpha\\0\end{bmatrix},\ \
+  N_x=\begin{bmatrix}1\\0\\1\\0\end{bmatrix};
+  \qquad
+  x'=\begin{bmatrix}\vartheta_1\\\dot\vartheta_1\\\Delta\vartheta\\\Delta\dot\vartheta\end{bmatrix}
+  \;\freccia\;
+  N_x'=\begin{bmatrix}1\\0\\0\\0\end{bmatrix}.
+\end{equation}
+Volani ruotati dello stesso angolo, fermi, senza torsione. Con $x'$ (la torsione al posto di
+$\vartheta_2$, solo algebra) l'equilibrio è $[\alpha\ 0\ 0\ 0]^\top$. In tutti i casi il riferimento
+per l'uscita diventa lo stato di equilibrio che corrisponde a quella uscita. Negli appunti lo stato è
+$[\vartheta_1\ \dot\vartheta_1\ \vartheta_2\ \vartheta_1]^\top$: l'ultimo è un refuso per
+$\dot\vartheta_2$.
+
+\paragraph{Verifica con il modello fisico} (non svolta dal prof). Newton per le rotazioni; la molla
+dà la coppia $k\,\Delta\vartheta$, che frena $J_1$ e trascina $J_2$:
+\begin{equation}
+  \begin{gathered}
+    J_1\ddot\vartheta_1=\tau-k(\vartheta_1-\vartheta_2)\\
+    J_2\ddot\vartheta_2=k(\vartheta_1-\vartheta_2)
+  \end{gathered}
+  \;\freccia\;
+  F=\begin{bmatrix}0&1&0&0\\-k/J_1&0&k/J_1&0\\0&0&0&1\\k/J_2&0&-k/J_2&0\end{bmatrix}.
+\end{equation}
+$F\bar x=0$: le righe 1 e 3 danno $\bar x_2=\bar x_4=0$ (fermi), la 2 dà $\bar x_1=\bar x_3$ (molla
+scarica): confermato. Autovalori: $0$ doppio (il tipo 2) e $\pm j\sqrt{k(1/J_1+1/J_2)}$ (i volani
+oscillano uno contro l'altro). Uscita $\vartheta_2$: $H_r=[0\ 0\ 1\ 0]$ e $H_rN_x=1$.
+
+\peresame{} il prof chiede al massimo modelli $2\times2$ (o $3\times3$ aumentati): i volani servono
+per il ragionamento, non per i conti.
+
+\begin{soluzione}[Lo stato di riferimento]
+$x_r=N_x\,r$, con $x_r$ di equilibrio e $H_rN_x=I$, così $y=H_rx_r=r$. Massa:
+$N_x=[1\ \ 0]^\top$; due volani: $N_x=[1\ 0\ 1\ 0]^\top$.
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Tipo 0: il feedforward \texorpdfstring{$N_u$}{Nu}}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Tipo $\geq1$: basta la retroazione.} con lo schema del cap.~5: $r$ passa per $N_x$,
+l'errore $e=x_r-x$ (un vettore) passa per $K$, $y=H_rx$. In tre passi: il tipo è $\geq1$ ->
+all'equilibrio $\bar u=0$; ma $\bar u=K(x_r-x_{ss})$ -> errore nullo, $x_{ss}=x_r$; quindi
+$y=H_rx_{ss}=H_rx_r=r$ per $t\to\infty$ ($k\to\infty$ in discreto). A voce: funziona \emph{solo
+perché} il tipo è $\geq1$: l'unico equilibrio possibile è quello con lo stato uguale allo stato di
+riferimento, scelto di equilibrio. Ma solo a regime: se $r$ passa da $r_1$ a $r_2$ c'è un transitorio
+fra i due equilibri, con la dinamica decisa da $K$.
+
+\paragraph{Tipo 0: la retroazione non basta.} per avere $\bar x\neq0$ serve $\bar u\neq0$ (con
+ingresso nullo tutto si ferma in zero). Con il solo schema del cap.~5:
+\begin{equation}
+  \bar u=K\,(x_r-x_{ss})\neq0
+  \;\freccia\;
+  x_{ss}\neq x_r
+  \;\freccia\;
+  y=H_rx_{ss}\neq r .
+\end{equation}
+È l'errore a regime del proporzionale su un processo senza integratori (Controlli automatici): il
+controllore dà un comando solo se c'è un errore, e il processo ha bisogno di un comando costante per
+stare fermo lontano da zero. È anche l'integratore del cap.~4, con $\bar x=\bar u'/k$.
+
+\noindent
+\begin{minipage}{0.44\textwidth}
+\textbf{La soluzione: un'azione in avanti.} un feedforward che dà direttamente l'ingresso di regime,
+calcolato dal riferimento:
+\begin{equation}
+  u_{ss}=N_u\,r,\qquad u=u_{ss}+u_{fb}.
+\end{equation}
+A regime $x\to x_r$, quindi $u_{fb}=K(x_r-x)\to0$ e tutto l'ingresso lo dà $u_{ss}$.
+\end{minipage}\hfill
+\begin{minipage}{0.53\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$r$};
+  \node[block, right=4mm of r] (nx) {$N_x$};
+  \node[sum, right=5mm of nx] (s) {};
+  \node[block, right=4mm of s] (k) {$K$};
+  \node[sum, right=7mm of k] (s2) {};
+  \node[block, right=5mm of s2] (sys) {$\Sigma$};
+  \node[block, right=7mm of sys] (hr) {$H_r$};
+  \node[right=3mm of hr] (y) {$y$};
+  \node[block] (nu) at ($(k)+(0,9mm)$) {$N_u$};
+  \coordinate (br) at ($(r.east)!0.5!(nx.west)$); \fill (br) circle (1pt);
+  \draw[sig] (r) -- (nx); \draw[sig] (nx) -- node[above] {$x_r$} (s);
+  \draw[sig] (br) |- (nu); \draw[sig] (nu) -| node[pos=0.25, above] {$u_{ss}$} (s2);
+  \draw[sig] (s) -- (k); \draw[sig] (k) -- node[below] {$u_{fb}$} (s2);
+  \draw[sig] (s2) -- node[above] {$u$} (sys);
+  \draw[sig] (sys) -- node[above] {$x$} coordinate[pos=0.35] (px) (hr); \fill (px) circle (1pt);
+  \draw[sig] (hr) -- (y);
+  \draw[sig] (px) -- ++(0,-8mm) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Con lo stato stimato.} funziona anche se lo stato non è misurato: $K$ moltiplica
+$x_r-\hat x$, con $\hat x$ dallo stimatore, che riceve l'ingresso e l'uscita del sistema (Unità 10,
+cap.~3). Il prof dice ``optical estimator'': stimatore ottimo o osservatore. Il progetto degli
+stimatori verrà più avanti.
+
+\begin{soluzione}[Lo schema generale di regolazione]
+\begin{equation}
+  u=N_u\,r+K\,(N_x\,r-x)\qquad(\text{oppure }\hat x\text{ al posto di }x):
+\end{equation}
+$N_x$ dà lo stato di riferimento, $N_u$ il feedforward di regime, $K$ la dinamica. È la struttura
+più generale per la regolazione con la retroazione dallo stato (riquadrata dal prof). Per il tipo
+$\geq1$, $N_u=0$ e non serve metterlo.
+\end{soluzione}
+\noindent
+A voce: calcolare $N_u$ è facile nei casi semplici, non in quelli complicati: serve una formula
+(cap.~10).
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Il calcolo di \texorpdfstring{$N_x$ e $N_u$}{Nx e Nu}}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Condizione 1: l'uscita vale $r$.} voglio $x_{ss}=x_r$, così a regime $K(x_r-x_{ss})=0$ e
+$u_{ss}$ da solo porta $y\to r$:
+\begin{equation}
+  x_{ss}=x_r=N_x\,r,\quad H_r\,x_{ss}=r
+  \;\freccia\;
+  H_rN_x\,r=r\ \ \forall r
+  \iff
+  H_rN_x=I .
+\end{equation}
+A voce: come un guadagno statico fra riferimento e uscita, uguale all'identità.
+
+\paragraph{Condizione 2: $x_r$ di equilibrio con l'ingresso $u_{ss}$.} a regime c'è solo $u_{ss}$
+(la retroazione è nulla); con $x_{ss}=x_r=N_xr$ e $u_{ss}=N_ur$:
+\begin{equation}
+  x_{ss}=\Phi x_{ss}+\Gamma u_{ss}
+  \;\freccia\;
+  (\Phi-I)\,N_x\,r+\Gamma N_u\,r=0\ \ \forall r
+  \iff
+  (\Phi-I)N_x+\Gamma N_u=0 .
+\end{equation}
+
+\begin{soluzione}[Calcolo di $N_x$ e $N_u$]
+Le due condizioni, una sopra l'altra:
+\begin{equation}
+  \begin{bmatrix}\Phi-I&\Gamma\\H_r&0\end{bmatrix}\begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}0\\I\end{bmatrix}
+  \;\freccia\;
+  \begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}\Phi-I&\Gamma\\H_r&0\end{bmatrix}^{-1}\begin{bmatrix}0\\I\end{bmatrix}.
+\end{equation}
+\end{soluzione}
+\noindent
+Serve che la matrice sia invertibile (il prof non lo dice): quadrata (tante uscite regolate quanti
+ingressi: nel corso uno e uno) e senza zeri del sistema in $z=1$ ($s=0$ in continuo); con uno zero in
+$1$ il guadagno statico è nullo e nessun ingresso costante porta $y$ a $r\neq0$.
+
+\paragraph{Verifica sulla massa} (non svolta dal prof).
+\begin{equation}
+  \begin{bmatrix}0&T&T^2/2\\0&0&T\\1&0&0\end{bmatrix}
+  \begin{bmatrix}N_{x1}\\N_{x2}\\N_u\end{bmatrix}=\begin{bmatrix}0\\0\\1\end{bmatrix}
+  \;\freccia\;
+  N_x=\begin{bmatrix}1\\0\end{bmatrix},\quad N_u=0:
+\end{equation}
+la terza riga dà $N_{x1}=1$, la seconda $N_u=0$, la prima $N_{x2}=0$. Come a intuito; e la matrice a
+blocchi è invertibile anche se $\Phi-I$ non lo è.
+
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{Un esempio di tipo 0.} $\frac1s$ con retroazione $p$, la ZOH in ingresso e il campionatore
+in uscita:
+\begin{equation}
+  P(s)=\frac{1/s}{1+p/s}=\frac{1}{s+p},\qquad P(0)=\frac1p ,
+\end{equation}
+cioè $F=-p$, $G=H=1$; con la ZOH (Unità 3, cap.~2)
+\begin{equation}
+  \Phi=\e^{-pT},\qquad \Gamma=\int_0^T\e^{-p\sigma}d\sigma=\frac{1-\e^{-pT}}{p}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.37\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (u) {$u_d$};
+  \node[block, right=3mm of u] (h0) {$H_0$};
+  \node[sum, right=5mm of h0] (s) {};
+  \node[block, right=4mm of s] (i) {$\frac1s$};
+  \node[right=7mm of i] (y) {$y_d$};
+  \node[block] (p) at ($(i)+(0,-9mm)$) {$p$};
+  \draw[sig] (u) -- (h0); \draw[sig] (h0) -- node[above] {$u$} (s); \draw[sig] (s) -- (i);
+  \draw[sig] (i) -- node[above] {$x$} coordinate[pos=0.35] (px) (y); \fill (px) circle (1pt);
+  \draw[sig] (px) |- (p); \draw[sig] (p) -| node[pos=0.9, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\noindent
+Il prof usa l'inversa della $2\times2$ ($\mathrm{adj}/\det$, con $\det=\frac1p[\e^{-pT}-1]$):
+\begin{equation}
+  \begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}\e^{-pT}-1&\frac{1-\e^{-pT}}{p}\\1&0\end{bmatrix}^{-1}\begin{bmatrix}0\\1\end{bmatrix}
+  =\begin{bmatrix}1\\p\end{bmatrix}
+\end{equation}
+(più in fretta: la seconda riga dà $N_x=1$, la prima $N_u=(1-\Phi)/\Gamma=p$).
+
+\paragraph{Il significato.} $N_u=p$ compensa il guadagno statico $P(0)=\frac1p$: dal riferimento
+all'uscita il guadagno vale $1$ (per tenere l'uscita a $1$ serve l'ingresso $p$). In un sistema
+semplice si vede subito; in uno complicato ``non salta fuori gratis'', ma la formula dà sempre la
+strada. È il feedforward per inversione (Unità 8, cap.~1) fatto solo per la parte statica,
+$u_{ss}=P(0)^{-1}r$.
+
+\paragraph{Il problema: il modello non è mai esatto.} $p$ lo conosco solo come stima $\hat p$: con
+$p\neq\hat p$ il guadagno dal riferimento all'uscita non è più $1$, $y\neq r$, e la retroazione non si
+spegne ($u_{fb}\neq0$); con $\hat p=1{,}6$ invece di $p=2$ l'uscita si ferma a $0{,}915$ (cap.~12).
+Soluzione: ``add an integral action'', come in Controlli automatici (cap.~11).
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{L'azione integrale e lo stato aumentato}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{L'idea.} un integratore accumula il suo ingresso; se l'ingresso va a zero, da lì in poi
+l'uscita resta costante. Si integra l'errore fra riferimento e \emph{uscita} (``voglio portare
+l'uscita al riferimento, dello stato non mi importa''): un anello esterno alla retroazione dallo
+stato, che dà un contributo costante quando $y=r$. Il prof usa i simboli del libro (``così non vi
+perdete''), con l'errore di segno cambiato:
+\begin{equation}
+  e=-(r-y)=y-r
+  \;\freccia\;
+  u_I=-K_I\int_0^t e(\sigma)\,d\sigma\ \to\ \text{costante se } e=0 .
+\end{equation}
+Il meno è quello del blocco $-K_I$ dello schema: $u_I=K_I\int(r-y)$, il solito integrale dell'errore.
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Perché risolve l'errore di modello.} a regime tutto è costante, anche $u_I$; ma $u_I$ è
+costante solo se il suo ingresso è nullo. Quindi a regime $e=0$ \emph{per forza}, qualunque sia il $p$
+vero: l'integratore ``trova da solo'' l'ingresso giusto, e $N_u$ non serve più.
+
+\medskip
+\textbf{In discreto: la somma cumulata} (cumulated sum), l'errore sommato all'uscita ritardata:
+\begin{equation}
+  x_I(k+1)=x_I(k)+e(k)
+  \;\freccia[\Zt]\;
+  X_I(z)=\frac{E(z)}{z-1}:
+\end{equation}
+il polo in $z=1$ è l'integratore (cap.~6). È un integrale pesato: Eulero somma rettangoli di base
+$T$, $I(k+1)=I(k)+T\,e(k)$, quindi $x_I=I/T$, e la costante finisce in $K_I$.
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[x=0.68cm, y=1cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) -- plot coordinates {(0.000,1.300) (0.049,1.276) (0.098,1.249) (0.148,1.218) (0.197,1.185) (0.246,1.149) (0.295,1.111) (0.345,1.070) (0.394,1.028) (0.443,0.984) (0.492,0.938) (0.542,0.890) (0.591,0.842) (0.640,0.792) (0.689,0.741) (0.739,0.690) (0.788,0.639) (0.837,0.587) (0.886,0.535) (0.936,0.483) (0.985,0.431) (1.034,0.380) (1.083,0.329) (1.133,0.279) (1.182,0.230) (1.231,0.182) (1.280,0.134) (1.330,0.088) (1.379,0.043) (1.428,0.000)} -- cycle;
+  \fill[pattern=dots] plot coordinates {(1.428,0.000) (1.493,-0.055) (1.558,-0.107) (1.623,-0.157) (1.688,-0.203) (1.753,-0.246) (1.817,-0.286) (1.882,-0.322) (1.947,-0.356) (2.012,-0.385) (2.077,-0.411) (2.142,-0.434) (2.207,-0.454) (2.272,-0.470) (2.337,-0.483) (2.402,-0.492) (2.467,-0.499) (2.531,-0.502) (2.596,-0.503) (2.661,-0.500) (2.726,-0.496) (2.791,-0.488) (2.856,-0.478) (2.921,-0.466) (2.986,-0.453) (3.051,-0.437) (3.116,-0.419) (3.181,-0.400) (3.245,-0.380) (3.310,-0.358) (3.375,-0.336) (3.440,-0.312) (3.505,-0.288) (3.570,-0.263) (3.635,-0.239) (3.700,-0.213) (3.765,-0.188) (3.830,-0.163) (3.895,-0.138) (3.959,-0.114) (4.024,-0.090) (4.089,-0.066) (4.154,-0.043) (4.219,-0.021) (4.284,-0.000)} -- cycle;
+  \fill[pattern=north east lines] plot coordinates {(4.284,-0.000) (4.357,0.023) (4.430,0.044) (4.504,0.064) (4.577,0.083) (4.650,0.100) (4.723,0.116) (4.797,0.130) (4.870,0.142) (4.943,0.153) (5.016,0.162) (5.090,0.170) (5.163,0.176) (5.236,0.180) (5.309,0.183) (5.382,0.185) (5.456,0.185) (5.529,0.184) (5.602,0.182) (5.675,0.178) (5.749,0.174) (5.822,0.168) (5.895,0.162) (5.968,0.155) (6.042,0.147) (6.115,0.138) (6.188,0.129) (6.261,0.120) (6.334,0.110) (6.408,0.100) (6.481,0.089) (6.554,0.079) (6.627,0.068) (6.701,0.058) (6.774,0.048) (6.847,0.037) (6.920,0.028) (6.994,0.018) (7.067,0.009) (7.140,0.000)} -- cycle;
+  \draw[black!55] (0.0,0) rectangle (0.5,1.300);
+  \draw[black!55] (0.5,0) rectangle (1.0,0.930);
+  \draw[black!55] (1.0,0) rectangle (1.5,0.416);
+  \draw[black!55] (1.5,0) rectangle (2.0,-0.061);
+  \draw[black!55] (2.0,0) rectangle (2.5,-0.380);
+  \draw[black!55] (2.5,0) rectangle (3.0,-0.501);
+  \draw[black!55] (3.0,0) rectangle (3.5,-0.449);
+  \draw[black!55] (3.5,0) rectangle (4.0,-0.290);
+  \draw[black!55] (4.0,0) rectangle (4.5,-0.099);
+  \draw[black!55] (4.5,0) rectangle (5.0,0.063);
+  \draw[black!55] (5.0,0) rectangle (5.5,0.160);
+  \draw[black!55] (5.5,0) rectangle (6.0,0.185);
+  \draw[black!55] (6.0,0) rectangle (6.5,0.151);
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (8.4,0) node[below] {$\sigma$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.65) -- (0,1.55) node[left] {$e$};
+  \draw[thick] plot coordinates {(0.000,1.300) (0.050,1.276) (0.100,1.248) (0.150,1.217) (0.200,1.183) (0.250,1.146) (0.300,1.107) (0.350,1.066) (0.400,1.023) (0.450,0.977) (0.500,0.930) (0.550,0.882) (0.600,0.832) (0.650,0.782) (0.700,0.730) (0.750,0.678) (0.800,0.626) (0.850,0.573) (0.900,0.521) (0.950,0.468) (1.000,0.416) (1.050,0.364) (1.100,0.312) (1.150,0.262) (1.200,0.212) (1.250,0.163) (1.300,0.116) (1.350,0.069) (1.400,0.025) (1.450,-0.019) (1.500,-0.061) (1.550,-0.101) (1.600,-0.140) (1.650,-0.176) (1.700,-0.211) (1.750,-0.244) (1.800,-0.275) (1.850,-0.305) (1.900,-0.332) (1.950,-0.357) (2.000,-0.380) (2.050,-0.401) (2.100,-0.420) (2.150,-0.437) (2.200,-0.452) (2.250,-0.465) (2.300,-0.476) (2.350,-0.485) (2.400,-0.492) (2.450,-0.497) (2.500,-0.501) (2.550,-0.503) (2.600,-0.503) (2.650,-0.501) (2.700,-0.498) (2.750,-0.493) (2.800,-0.487) (2.850,-0.479) (2.900,-0.471) (2.950,-0.460) (3.000,-0.449) (3.050,-0.437) (3.100,-0.424) (3.150,-0.409) (3.200,-0.394) (3.250,-0.378) (3.300,-0.362) (3.350,-0.344) (3.400,-0.327) (3.450,-0.309) (3.500,-0.290) (3.550,-0.271) (3.600,-0.252) (3.650,-0.233) (3.700,-0.213) (3.750,-0.194) (3.800,-0.175) (3.850,-0.155) (3.900,-0.136) (3.950,-0.117) (4.000,-0.099) (4.050,-0.080) (4.100,-0.062) (4.150,-0.045) (4.200,-0.028) (4.250,-0.011) (4.300,0.005) (4.350,0.021) (4.400,0.035) (4.450,0.050) (4.500,0.063) (4.550,0.076) (4.600,0.089) (4.650,0.100) (4.700,0.111) (4.750,0.121) (4.800,0.130) (4.850,0.139) (4.900,0.147) (4.950,0.154) (5.000,0.160) (5.050,0.166) (5.100,0.171) (5.150,0.175) (5.200,0.178) (5.250,0.181) (5.300,0.183) (5.350,0.184) (5.400,0.185) (5.450,0.185) (5.500,0.185) (5.550,0.183) (5.600,0.182) (5.650,0.180) (5.700,0.177) (5.750,0.174) (5.800,0.170) (5.850,0.166) (5.900,0.161) (5.950,0.156) (6.000,0.151) (6.050,0.146) (6.100,0.140) (6.150,0.134) (6.200,0.128) (6.250,0.121) (6.300,0.114) (6.350,0.108) (6.400,0.101) (6.450,0.094) (6.500,0.086) (6.550,0.079) (6.600,0.072) (6.650,0.065) (6.700,0.058) (6.750,0.051) (6.800,0.044) (6.850,0.037) (6.900,0.030) (6.950,0.024) (7.000,0.017) (7.050,0.011) (7.100,0.005) (7.150,-0.001) (7.200,-0.007) (7.250,-0.012) (7.300,-0.018) (7.350,-0.023) (7.400,-0.028) (7.450,-0.032) (7.500,-0.036) (7.550,-0.040) (7.600,-0.044) (7.650,-0.048) (7.700,-0.051) (7.750,-0.054) (7.800,-0.056) (7.850,-0.059) (7.900,-0.061) (7.950,-0.063) (8.000,-0.064)};
+  \draw (0,-0.07) -- (0,-0.15) (0.5,-0.07) -- (0.5,-0.15);
+  \node[below] at (0.25,-0.1) {$T$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize L'integrale è la somma delle aree con segno (tratteggio $+$, puntini $-$): se da un
+istante $e=0$, smette di cambiare. Eulero: rettangoli di base $T$.\par}
+\end{minipage}
+
+\noindent
+\begin{minipage}{0.4\textwidth}
+\textbf{Lo schema.} $r$ passa per $N_x$ ($x_r$); l'errore $e=y-r$ passa per $\frac{1}{z-1}$ e per
+$-K_I$ ($u_I$); la retroazione dà $u_{fb}=K(x_r-x)$; $u=u_I+u_{fb}$. Niente $N_u$: tutto l'ingresso di
+regime lo dà l'integrale. Nel tratteggio la dinamica dell'integratore, che si aggiunge a quella del
+sistema.
+\end{minipage}\hfill
+\begin{minipage}{0.57\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) at (0,0) {$r$};
+  \node[sum] (se) at (1.0,0) {};
+  \node[block] (int) at (2.05,0) {$\frac{1}{z-1}$};
+  \node[block] (ki) at (3.35,0) {$-K_I$};
+  \node[sum] (su) at (4.65,0) {};
+  \node[block] (sys) at (5.6,0) {$\Sigma$};
+  \node[block] (h) at (6.75,0) {$H$};
+  \node (y) at (7.7,0) {$y$};
+  \node[block] (nx) at (2.05,-1.2) {$N_x$};
+  \node[sum] (sx) at (3.35,-1.2) {};
+  \node[block] (k) at (4.65,-1.2) {$K$};
+  \coordinate (br) at (0.45,0); \fill (br) circle (1pt);
+  \draw[sig] (r) -- node[pos=0.85, below] {$-$} (se);
+  \draw[sig] (se) -- node[above] {$e$} (int); \draw[sig] (int) -- node[above] {$x_I$} (ki);
+  \draw[sig] (ki) -- node[pos=0.6, above] {$u_I$} (su); \draw[sig] (su) -- node[above] {$u$} (sys);
+  \draw[sig] (sys) -- coordinate[pos=0.5] (px) (h); \fill (px) circle (1pt);
+  \draw[sig] (h) -- coordinate[pos=0.4] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) -- ++(0,0.8) -| node[pos=0.95, left] {$+$} (se);
+  \draw[sig] (br) |- (nx); \draw[sig] (nx) -- node[above] {$x_r$} (sx);
+  \draw[sig] (px) -- ++(0,-1.85) -| node[pos=0.95, left] {$-$} node[pos=0.3, below] {$x$} (sx);
+  \draw[sig] (sx) -- (k); \draw[sig] (k) -- node[right] {$u_{fb}$} (su);
+  \draw[densely dashed] ($(int.north west)+(-0.12,0.22)$) rectangle ($(ki.south east)+(0.08,-0.22)$);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Lo stato aumentato.} due sistemi dinamici, $\Sigma$ ($x\in\mathbb R^n$) e l'integratore
+($x_I$), in un unico stato con l'integratore sopra, $z=[x_I;\ x]\in\mathbb R^{n+1}$. Con $e=Hx-r$ e
+$u=u_I+u_{fb}=-K_Ix_I-Kx+KN_x\,r$:
+\begin{equation}
+  z(k+1)=\underbrace{\begin{bmatrix}1&H\\0&\Phi\end{bmatrix}}_{\Phi^*}z(k)
+  +\underbrace{\begin{bmatrix}0\\\Gamma\end{bmatrix}}_{\Gamma^*}u(k)
+  +\begin{bmatrix}-1\\0\end{bmatrix}r(k),
+  \qquad
+  u(k)=-\underbrace{\begin{bmatrix}K_I&K\end{bmatrix}}_{K^*}z(k)+KN_x\,r .
+\end{equation}
+Prima riga: $x_I(k+1)=x_I(k)+Hx(k)-r(k)$; seconda: $x(k+1)=\Phi x(k)+\Gamma u(k)$.
+
+\begin{soluzione}[Azione integrale con lo stato aumentato]
+\begin{equation}
+  z(k+1)=\big[\Phi^*-\Gamma^*K^*\big]\,z(k)+\begin{bmatrix}-1\\\Gamma KN_x\end{bmatrix}r(k):
+\end{equation}
+è la retroazione dallo stato (cap.~3) sul sistema aumentato. $K^*=[K_I\ \ K]$ con l'allocazione dei
+poli, dando $n+1$ autovalori (la dimensione è cresciuta di uno):
+$K^*=\texttt{acker}(\Phi^*,\Gamma^*,[\lambda_1\ \dots\ \lambda_{n+1}])$.
+\end{soluzione}
+\noindent
+A voce: non si progetta $K$ e poi si tara $K_I$ a parte: azione integrale e retroazione
+interagiscono, quindi si riprogetta tutto sul sistema aumentato.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{\texorpdfstring{$N_u$}{Nu} o azione integrale: l'esempio}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il sistema.} $\frac{1}{s+p}$ del cap.~10 con $p=2$, $T=0{,}1$~s, nello schema del
+cap.~11 con $N_x=1$ e senza $N_u$:
+\begin{equation}
+  \Phi=\e^{-0{,}2}=0{,}8187,\quad \Gamma=\tfrac12\big[1-\e^{-0{,}2}\big]=0{,}0906
+  \;\freccia\;
+  \Phi^*=\begin{bmatrix}1&1\\0&0{,}8187\end{bmatrix},\quad
+  \Gamma^*=\begin{bmatrix}0\\0{,}0906\end{bmatrix}.
+\end{equation}
+Poli voluti in $0{,}9$ e $0{,}9$. In MATLAB (``there is a way to survive through this desert''):
+\begin{lstlisting}
+kkk = acker(Phi_star, Gamma_star, [0.9 0.9]);  KI = kkk(1);  K1 = kkk(2);
+\end{lstlisting}
+
+\paragraph{Lo stesso conto a mano} (non svolto dal prof; all'esame i modelli sono al massimo
+$2\times2$ o $3\times3$ aumentati, cap.~8). Con $K^*=[K_I\ \ K_1]$, il polinomio caratteristico
+$\det(zI-\Phi^*+\Gamma^*K^*)$ è
+\begin{equation}
+  \Phi^*-\Gamma^*K^*=\begin{bmatrix}1&1\\-\Gamma K_I&\Phi-\Gamma K_1\end{bmatrix}
+  \;\freccia\;
+  z^2-(1+\Phi-\Gamma K_1)\,z+\Phi-\Gamma K_1+\Gamma K_I ,
+\end{equation}
+da uguagliare a $(z-0{,}9)^2=z^2-1{,}8z+0{,}81$:
+\begin{equation}
+  K_1=\frac{\Phi-0{,}8}{\Gamma}=0{,}207,\qquad K_I=\frac{0{,}81-0{,}8}{\Gamma}=0{,}110,
+\end{equation}
+gli stessi di \texttt{acker}. Negli appunti (pag.~8) i poli sono $[0{,}2\ \ 0{,}2]$, ma \texttt{acker}
+e la trascrizione usano $0{,}9$ (con $0{,}2$: $K^*\simeq[7{,}06\ \ 15{,}65]$, un anello molto più
+veloce); e il termine in $u(k)$ ha il segno meno, un refuso: a pag.~6 lo stesso $\Gamma$ è positivo.
+
+\noindent
+\begin{minipage}{0.47\textwidth}
+\textbf{Il confronto} (simulazione non mostrata a lezione): processo vero $p=2$, gradino $r=1$.
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{feedforward $N_u$}, polo in $0{,}6$: con il modello esatto $y\to1$; con $\hat p=1{,}6$
+        (errore del 20\%) $y\to0{,}915$;
+  \item \emph{azione integrale}, poli in $0{,}9$: $y\to1$ in entrambi i casi (con $\hat p$ i poli
+        veri diventano $0{,}94$ e $0{,}82$), e $u\to2=p$ anche se il progetto è fatto con $\hat p$.
+\end{itemize}
+Il prezzo: un polo in più e una risposta più lenta (qui anche per i poli in $0{,}9$).
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[x=0.62cm, y=2.5cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (10.9,0) node[right] {$t$ [s]};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.2) node[left] {$y$};
+  \draw[densely dotted] (0,1) -- (10,1); \node[left] at (0,1) {$1$};
+  \foreach \t in {2,4,6,8,10} \draw (\t,0) -- (\t,-0.03) node[below] {$\t$};
+  \draw plot coordinates {(0.0,0.000) (0.1,0.400) (0.2,0.640) (0.3,0.784) (0.4,0.870) (0.5,0.922) (0.6,0.953) (0.7,0.972) (0.8,0.983) (0.9,0.990) (1.0,0.994) (1.1,0.996) (1.2,0.998) (1.3,0.999) (1.4,0.999) (1.5,1.000) (1.6,1.000) (1.7,1.000) (1.8,1.000) (1.9,1.000) (2.0,1.000) (2.1,1.000) (2.2,1.000) (2.3,1.000) (2.4,1.000) (2.5,1.000) (2.6,1.000) (2.7,1.000) (2.8,1.000) (2.9,1.000) (3.0,1.000) (10.0,1.000)};
+  \draw[densely dashed] plot coordinates {(0.0,0.000) (0.1,0.392) (0.2,0.616) (0.3,0.745) (0.4,0.818) (0.5,0.860) (0.6,0.884) (0.7,0.897) (0.8,0.905) (0.9,0.909) (1.0,0.912) (1.1,0.913) (1.2,0.914) (1.3,0.915) (1.4,0.915) (1.5,0.915) (1.6,0.915) (1.7,0.915) (1.8,0.915) (1.9,0.915) (2.0,0.915) (2.1,0.915) (2.2,0.915) (2.3,0.915) (2.4,0.915) (2.5,0.915) (2.6,0.915) (2.7,0.915) (2.8,0.915) (2.9,0.915) (3.0,0.915) (10.0,0.915)};
+  \draw[very thick] plot coordinates {(0.0,0.000) (0.2,0.044) (0.4,0.107) (0.6,0.181) (0.8,0.259) (1.0,0.336) (1.2,0.412) (1.4,0.482) (1.6,0.547) (1.8,0.606) (2.0,0.659) (2.2,0.706) (2.4,0.747) (2.6,0.784) (2.8,0.815) (3.0,0.843) (3.2,0.866) (3.4,0.887) (3.6,0.904) (3.8,0.919) (4.0,0.932) (4.2,0.943) (4.4,0.952) (4.6,0.960) (4.8,0.966) (5.0,0.972) (5.2,0.976) (5.4,0.980) (5.6,0.983) (5.8,0.986) (6.0,0.988) (6.2,0.990) (6.4,0.992) (6.6,0.993) (6.8,0.994) (7.0,0.995) (7.2,0.996) (7.4,0.997) (7.6,0.997) (7.8,0.998) (8.0,0.998) (8.2,0.999) (8.4,0.999) (8.6,0.999) (8.8,0.999) (9.0,0.999) (9.2,0.999) (9.4,1.000) (9.6,1.000) (9.8,1.000) (10.0,1.000)};
+  \draw[very thick, densely dashed] plot coordinates {(0.0,0.000) (0.2,0.100) (0.4,0.192) (0.6,0.276) (0.8,0.351) (1.0,0.420) (1.2,0.481) (1.4,0.536) (1.6,0.586) (1.8,0.630) (2.0,0.670) (2.2,0.705) (2.4,0.737) (2.6,0.765) (2.8,0.790) (3.0,0.813) (3.2,0.833) (3.4,0.851) (3.6,0.867) (3.8,0.881) (4.0,0.894) (4.2,0.906) (4.4,0.916) (4.6,0.925) (4.8,0.933) (5.0,0.940) (5.2,0.947) (5.4,0.952) (5.6,0.957) (5.8,0.962) (6.0,0.966) (6.2,0.970) (6.4,0.973) (6.6,0.976) (6.8,0.979) (7.0,0.981) (7.2,0.983) (7.4,0.985) (7.6,0.986) (7.8,0.988) (8.0,0.989) (8.2,0.990) (8.4,0.991) (8.6,0.992) (8.8,0.993) (9.0,0.994) (9.2,0.995) (9.4,0.995) (9.6,0.996) (9.8,0.996) (10.0,0.997)};
+  \node[below] at (9.3,0.915) {$0{,}915$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Sottile: $N_u$; spessa: azione integrale. Continua: modello esatto; tratteggiata:
+progetto con $\hat p=1{,}6$.\par}
+\end{minipage}
+
+\begin{soluzione}[Riepilogo della regolazione]
+A voce il prof chiude così la regolazione:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item si vuole l'uscita a un livello costante, uguale al riferimento;
+  \item con la retroazione dallo stato il riferimento diventa uno stato di riferimento, confrontato
+        con lo stato vero (anche stimato): un approccio diverso dai Controlli automatici classici;
+  \item tipo $0$: feedforward $N_u$ oppure, per resistere alle incertezze sui parametri, azione
+        integrale;
+  \item l'azione integrale si progetta insieme alla retroazione, sullo stato aumentato.
+\end{itemize}
+\end{soluzione}
+\noindent
+Il motore del laboratorio in velocità, $\frac{k}{s+p}$, è proprio questo sistema di tipo $0$: lo schema
+con lo stato aumentato e \texttt{acker} è quasi certamente quello che si userà. Da saper dire: perché
+il tipo $0$ ha bisogno di $N_u$ o dell'integrale; e da saper scrivere $\Phi^*$ e $\Gamma^*$.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\part{Inseguimento e stima dello stato}
+
+\section{L'inseguimento e il modello interno}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il feedforward puro.} dalla regolazione (riferimento costante, Unità 9) all'inseguimento
+(tracking): l'uscita deve seguire un riferimento che varia, $y^*(t)$. La prima idea è quella
+dell'Unità 8, cap.~1: il riferimento passa per l'inversa del processo,
+\begin{equation}
+  y^*\;\to\;P^{-1}\;\to\;u\;\to\;P\;\to\;y=y^* ,
+\end{equation}
+e l'inseguimento è perfetto \emph{se e solo se} $u$ è realizzabile e $P$ è invertibile. In generale,
+per muovere l'uscita serve $u\neq0$.
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Con la sola retroazione.} se il riferimento varia, per esempio oscilla, per avere un'uscita
+che varia serve un comando che varia, $u\neq0$ e non costante. Ma $C$ produce un comando solo a
+partire dall'errore: serve $e\neq0$, a meno che $C$ sappia generare da sé quel segnale.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$y^*$};
+  \node[sum, right=5mm of r] (s) {};
+  \node[block, right=8mm of s] (c) {$C$};
+  \node[block, right=11mm of c] (p) {$P$};
+  \node[right=6mm of p] (y) {$y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$e\neq0$} (c);
+  \draw[sig] (c) -- node[above] {$u\neq0$} (p);
+  \draw[sig] (p) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) -- ++(0,-7mm) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[Principio del modello interno]
+Con la retroazione non si insegue perfettamente $y^*$, a meno che il controllore $C$ contenga un
+\emph{modello del segnale} da inseguire (internal model principle). In termini di funzioni di
+trasferimento: i poli del segnale da inseguire (o del disturbo da respingere) devono essere poli
+di $C$.
+\end{definizione}
+
+\paragraph{Il riferimento sinusoidale.} con $y^*=\sin(\omega t)$ il controllore deve contenere
+l'oscillatore puro:
+\begin{equation}
+  C(s)=C^*(s)\cdot\frac{\omega}{s^2+\omega^2}:
+\end{equation}
+così $C$ genera un segnale che oscilla a $\omega$ anche quando il suo ingresso, l'errore, va a zero.
+È lo stesso meccanismo del gradino: la sua trasformata è $\frac1s$, e l'integratore nel controllore
+(Unità 9, cap.~11) dà un'uscita costante con errore nullo; $\frac{\omega}{s^2+\omega^2}$ è la
+trasformata di $\sin\omega t$. A voce: è difficile se la frequenza del riferimento cambia o se il
+riferimento ne contiene molte: servirebbe un oscillatore per ciascuna.
+
+\paragraph{La soluzione pratica.} ``Perfect tracking is usually obtained by a combination of FF and
+FBK'': lo schema del mantra (Unità 8, cap.~9), con $Y^*$ che passa per $P^{-1}$ (feedforward) e si
+confronta con l'uscita attraverso $C$ (retroazione). Il prof calcola l'errore con la
+sovrapposizione degli effetti:
+\begin{equation}
+  E=Y^*-Y=Y^*-\frac{P}{1+PC}\,P^{-1}Y^*-\frac{PC}{1+PC}\,Y^*
+  =Y^*-\frac{1+PC}{1+PC}\,Y^*=0\,!
+\end{equation}
+A voce: con un'inversione perfetta l'errore è zero; la retroazione interviene solo quando ci sono
+disturbi o errori di modello.
+
+\begin{soluzione}[Inseguimento]
+Tre strade per far seguire $y^*$ all'uscita:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{feedforward puro}: perfetto se $P$ è invertibile e $u$ realizzabile, ma senza
+        correzioni;
+  \item \emph{sola retroazione}: perfetto solo se $C$ contiene il modello del segnale;
+  \item \emph{in pratica}: feedforward più retroazione, $E=0$ con il modello esatto e la retroazione
+        per il resto.
+\end{itemize}
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Inseguimento con la retroazione dallo stato}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{La massa.} con le variabili di stato il prof riprende il sistema meccatronico di base:
+massa $M=1$ senza attrito, forza $u$, posizione $x_1=y$; una cascata di due integratori,
+$u=\dot x_2$, $x_2=\dot x_1$ (Unità 9, cap.~5).
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Il feedforward.} il comando che fa seguire $y^*$ alla massa è
+\begin{equation}
+  u_{ff}=\ddot y^*\qquad(\text{perché }\ddot y=u):
+\end{equation}
+il riferimento passa per due derivatori $s$, che danno $\dot y^*$ e $\ddot y^*$. Il prof disegna i
+profili: una parabola per la posizione, una rampa per la velocità, un gradino per l'accelerazione.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \xo/\lab in {0/{y^*}, 2/{\dot y^*}, 4/{\ddot y^*}} {
+    \draw[-{Stealth[length=1.2mm]}] (\xo,0) -- (\xo+1.65,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.2mm]}] (\xo,0) -- (\xo,1.15) node[left] {$\lab$};}
+  \draw[thick] (0,0) -- (0.2,0) -- plot[domain=0.2:1.4, samples=25] (\x, {0.6*(\x-0.2)^2});
+  \draw[thick] (2,0) -- (2.2,0) -- (3.4,0.9);
+  \draw[thick] (4,0) -- (4.2,0) -- (4.2,0.6) -- (5.4,0.6);
+\end{tikzpicture}
+\end{minipage}
+
+\noindent
+\begin{minipage}{0.36\textwidth}
+\textbf{La retroazione dallo stato.} gli stati veri $x_1$ e $x_2$ si confrontano con quelli di
+riferimento, con i guadagni $K_1$ e $K_2$. Lo stato di riferimento è
+\begin{equation}
+  x^*(t)=\begin{bmatrix}y^*(t)\\\dot y^*(t)\end{bmatrix}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.62\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) at (0,0) {$y^*$};
+  \node[sum] (s1) at (1.25,0) {};
+  \node[block] (k1) at (2.55,0) {$K_1$};
+  \node[sum] (S) at (3.7,0) {};
+  \node[block] (i1) at (4.75,0) {$\frac1s$};
+  \node[block] (i2) at (6.25,0) {$\frac1s$};
+  \node (y) at (7.6,0) {$x_1=y$};
+  \node[block] (d1) at (1.25,1.05) {$s$};
+  \node[block] (d2) at (2.75,1.05) {$s$};
+  \node[sum] (s4) at (2.75,-0.9) {};
+  \node[block] (k2) at (3.7,-0.9) {$K_2$};
+  \coordinate (br) at (0.55,0); \fill (br) circle (1pt);
+  \draw[sig] (r) -- node[pos=0.85, above] {$+$} (s1);
+  \draw[sig] (br) |- (d1);
+  \draw[sig] (d1) -- node[above] {$\dot y^*$} coordinate[pos=0.45] (pd) (d2); \fill (pd) circle (1pt);
+  \draw[sig] (d2) -| node[pos=0.75, right] {$\ddot y^*=u_{ff}$} (S);
+  \draw[sig] (s1) -- (k1); \draw[sig] (k1) -- (S);
+  \draw[sig] (S) -- node[above] {$u$} (i1);
+  \draw[sig] (i1) -- node[above] {$x_2$} coordinate[pos=0.5] (px2) (i2); \fill (px2) circle (1pt);
+  \draw[sig] (i2) -- coordinate[pos=0.35] (px1) (y); \fill (px1) circle (1pt);
+  \draw[sig] (pd) |- node[pos=0.9, above] {$+$} (s4);
+  \draw[sig] (s4) -- (k2); \draw[sig] (k2) -- (S);
+  \draw[sig] (px2) -- ++(0,-1.45) -| node[pos=0.95, right] {$-$} (s4);
+  \draw[sig] (px1) -- ++(0,-1.9) -| node[pos=0.97, left] {$-$} (s1);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Inseguimento con la retroazione dallo stato]
+\begin{equation}
+  u=\ddot y^*+K_1\,(y^*-x_1)+K_2\,(\dot y^*-x_2):
+\end{equation}
+se il feedforward dà esattamente il comando necessario, gli stati veri coincidono con quelli di
+riferimento e la retroazione dà contributo zero.
+\end{soluzione}
+
+\paragraph{È un PD più un feedforward.} il prof trasforma lo schema: $x_2=s\,x_1$ (in verde negli
+appunti) e $\dot y^*=s\,y^*$, quindi
+\begin{equation}
+  K_2(\dot y^*-x_2)=sK_2\,(y^*-x_1)
+  \;\freccia\;
+  u=\underbrace{\ddot y^*}_{\text{FF}}+\underbrace{K_1(y^*-x_1)}_{\text{P}}
+  +\underbrace{sK_2(y^*-x_1)}_{\text{D}}:
+\end{equation}
+azione proporzionale e derivativa sull'errore di posizione, cioè ``PD control + FF'' (nello schema
+del prof il feedforward diventa il blocco $s^2$ e il processo $\frac{1}{s^2}$).
+
+\paragraph{La dinamica dell'errore} (non svolta dal prof). con $\varepsilon=y^*-x_1$ si ha
+$\dot\varepsilon=\dot y^*-x_2$ e, siccome $\ddot x_1=u$,
+\begin{equation}
+  \ddot\varepsilon=\ddot y^*-u=-K_1\varepsilon-K_2\dot\varepsilon
+  \;\freccia\;
+  \ddot\varepsilon+K_2\dot\varepsilon+K_1\varepsilon=0:
+\end{equation}
+un secondo ordine libero con $\omega_n=\sqrt{K_1}$ e $\zeta=K_2/(2\sqrt{K_1})$, come nell'Unità 8,
+cap.~3. Il feedforward ha tolto il riferimento dall'equazione: qualunque errore iniziale (o dovuto a
+un disturbo) va a zero con la dinamica scelta; senza feedforward resterebbe la forzante $\ddot y^*$.
+
+\noindent
+A voce: il vantaggio delle variabili di stato è che $K_1$ e $K_2$ si possono progettare con il
+controllo ottimo (il prof cita LQR); per sistemi più complessi l'evoluzione degli stati che
+corrisponde al feedforward si trova lavorando a ritroso, dai profili dell'uscita a quelli degli
+stati. È lo schema del motore dell'Unità 8, cap.~2, ora con la retroazione dallo stato: posizione e
+velocità del motore confrontate con $\vartheta^*$ e $\dot\vartheta^*$ del generatore di traiettoria.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Osservabilità e stima dello stato}
+\lezione{L17}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il problema.} tutto quello visto finora ha bisogno delle variabili di stato, ma potremmo
+non averle tutte: per il costo dei sensori, o perché alcune non sono accessibili. Si possono
+stimare, a condizione che il sistema sia \emph{osservabile}. Il sistema discreto è
+\begin{equation}
+  \Sigma=\{\Phi,\Gamma,H\}:\qquad x(k+1)=\Phi x(k)+\Gamma u(k),\qquad y(k)=Hx(k).
+\end{equation}
+
+\begin{definizione}[Sistema duale e osservabilità]
+Il \emph{duale} di $\Sigma$ è $\Sigma_d=\{\Phi^\top,H^\top,\Gamma^\top\}$: si traspone la matrice
+dinamica e si scambiano ingresso e uscita ($H^\top$ diventa la matrice d'ingresso, $\Gamma^\top$
+quella d'uscita). $\Sigma$ è \emph{completamente osservabile} se $\Sigma_d$ è completamente
+raggiungibile, cioè se ha rango pieno
+\begin{equation}
+  \mathcal R_d=\big[H^\top,\ \Phi^\top H^\top,\ \dots,\ (\Phi^\top)^{n-1}H^\top\big].
+\end{equation}
+\end{definizione}
+\noindent
+Trasponendo si ottiene la matrice di osservabilità, con lo stesso rango: è il criterio di Kalman
+(Unità 9, cap.~3),
+\begin{equation}
+  \mathcal O=\big[H;\ H\Phi;\ \dots;\ H\Phi^{n-1}\big]=\mathcal R_d^\top
+  \qquad(\text{righe una sotto l'altra}).
+\end{equation}
+
+\paragraph{Perché $\mathcal O$ dice se lo stato si ricostruisce} (non detto dal prof). senza
+ingresso $y(0)=Hx(0)$, $y(1)=H\Phi x(0)$, \dots, quindi $[y(0);\ \dots;\ y(n-1)]=\mathcal O\,x(0)$:
+con rango pieno il sistema lineare ha una sola soluzione, e dalle misure ricavo $x(0)$ e tutti gli
+stati successivi; altrimenti stati iniziali diversi danno le stesse uscite. Massa discreta (Unità 9,
+cap.~5): se misuro la posizione, $H=[1\ \ 0]$,
+$\mathcal O=\left[\begin{smallmatrix}1&0\\1&T\end{smallmatrix}\right]$, $\det\mathcal O=T\neq0$:
+osservabile (la velocità da due posizioni successive); se misuro solo la velocità, $H=[0\ \ 1]$,
+$\mathcal O=\left[\begin{smallmatrix}0&1\\0&1\end{smallmatrix}\right]$ ha rango $1$: dalla velocità
+non so dove sia la massa.
+
+\paragraph{La catena.} il prof conclude con
+\begin{align}
+  \Sigma\ \text{completamente osservabile}
+  &\iff \Sigma_d\ \text{completamente raggiungibile}\\
+  &\iff \exists\,L^\top:\ \Phi^\top-H^\top L^\top\ \text{ha autovalori arbitrari}:
+\end{align}
+la seconda equivalenza è l'allocazione dei poli (Unità 9, cap.~3) sul duale, con $L^\top$ come
+guadagno. E una matrice e la sua trasposta hanno gli stessi autovalori:
+$\big(\Phi^\top-H^\top L^\top\big)^\top=\Phi-LH$, la matrice che governa l'errore di stima.
+
+\paragraph{Lo stimatore} (Unità 8, cap.~6, dove l'uscita era $C$). una copia del modello, corretta
+dalla differenza fra uscita misurata e uscita stimata; il prof lo chiama predittore (la stima al passo
+$k+1$ con le misure fino a $k$). Con l'errore $\varepsilon=x-\hat x$:
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big]
+  \;\freccia\;
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k):
+\end{equation}
+l'ingresso sparisce e l'errore evolve da solo; con gli autovalori dentro il cerchio unitario
+$\varepsilon\to0$, e se sono vicini all'origine ci va in fretta.
+
+\begin{soluzione}[Stima dello stato]
+$\Sigma$ osservabile -> il duale è raggiungibile -> i poli dello stimatore, gli autovalori di
+$\Phi-LH$, si mettono dove si vuole, e l'errore di stima va a zero rapidamente quanto si desidera.
+La dualità è un trucco di calcolo: allocazione dei poli su $(\Phi^\top,H^\top)$, si trova $L^\top$
+e lo si traspone.
+\end{soluzione}
+\begin{lstlisting}
+L = acker(Phi', H', poli_stimatore)';   % l'apice traspone
+eig(Phi - L*H)                          % verifica: i poli dello stimatore
+\end{lstlisting}
+\noindent
+La regola pratica dei libri (non detta dal prof): poli dello stimatore più veloci di quelli della
+retroazione, così la stima converge prima che il controllo la usi.
 
 \end{document}

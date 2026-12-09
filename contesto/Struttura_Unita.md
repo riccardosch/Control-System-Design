@@ -71,6 +71,7 @@
 7. Sensitività e disturbi — schema con R = 0 e −N, sovrapposizione degli effetti, S = 1/(1+PC) e W = PC/(1+PC) (il prof la chiama T), S + W = 1 (vettori), Bode lontano da ω_gc e picco, ω_gc ≈ banda *(L16)*
 8. Il teorema integrale di Bode — spingere l'attraversamento, ∫ ln|S| dω = 0 (π Σ Re p_i con poli instabili), bilancio delle aree su asse lineare, discreto fino a Ω_N, effetto materasso ad acqua *(L16)*
 9. Feedforward + retroazione: il mantra — feedforward, retroazione, stima dei disturbi; Y = R(S + W) = R con il modello perfetto *(L16)*
+10. Lettura: Respect the Unstable — G. Stein (prima Bode Lecture, 1989), tre fatti sui sistemi instabili, la "terra" di Bode (π Σ Re p_i) da sistemare sotto la banda disponibile Ω_a, scopa, X-29, Gripen e Chernobyl, Ω_a almeno 10 volte il polo instabile *(L17)*
 
 ## Unità 9 — Retroazione dallo stato e regolazione
 1. La retroazione dallo stato — richiami (stato, u = −Kx, A − BK, allocazione dei poli), vantaggi (MIMO, ottimo, stimatori), svantaggio: poli sì, zeri no *(L16)*
@@ -78,4 +79,15 @@
 3. Allocazione dei poli nel discreto — raggiungibilità e osservabilità (rango di Kalman), aliasing degli autovalori, teoremi Im(λᵢ − λⱼ) ≠ 2kπ/T, ipotesi su T, u_d = −K_d x_d con |λ| < 1 *(L16)*
 4. Dal portare a zero alla regolazione — la retroazione di Teoria dei sistemi "spegne" il sistema, regolazione e inseguimento, integratore in tre passi, blocco dopo il nodo *(L16)*
 5. Lo schema di regolazione e la massa — x_r = N_x r e H_r, stato di equilibrio, massa senza attrito (F, G, H, Φ, Γ; Per Esame), allocazione dead-beat *(L16)*
-6. Gli stati di equilibrio — autovalore in 0 ⇔ F non invertibile, massa, tipo, con integratori equilibri solo con ū = 0, discreto (autovalore e polo in 1), due soluzioni nella prossima lezione *(L16)*
+6. Gli stati di equilibrio — autovalore in 0 ⇔ F non invertibile, massa, tipo, con integratori equilibri solo con ū = 0, discreto (autovalore e polo in 1), due soluzioni (cap. 7-12) *(L16)*
+7. Gli equilibri come nucleo — (A) tipo ≥ 1 e (B) tipo 0, x̄ ∈ ker F e ker(I − Φ), nucleo e span, massa (forma di Jordan, x̄ ∈ span{[1 0]ᵀ}) in continuo e in discreto *(L17)*
+8. Lo stato di riferimento N_x — x_r = N_x r con H_r N_x = I, massa N_x = [1 0]ᵀ, due volani e molla torsionale (N_x = [1 0 1 0]ᵀ, verifica con il modello fisico); Per Esame: al massimo modelli 2×2 (o 3×3 aumentati) *(L17)*
+9. Tipo 0: il feedforward N_u — tipo ≥ 1 basta la retroazione, tipo 0 errore a regime, u_ss = N_u r, schema generale u = N_u r + K(N_x r − x), stato stimato *(L17)*
+10. Il calcolo di N_x e N_u — due condizioni, matrice a blocchi [Φ − I, Γ; H_r, 0], invertibilità, verifica sulla massa, esempio 1/(s+p) con N_u = p, il modello non è mai esatto *(L17)*
+11. L'azione integrale e lo stato aumentato — e = y − r, somma cumulata 1/(z − 1), schema, stato aumentato Φ*, Γ*, K* = [K_I K] con acker *(L17)*
+12. N_u o azione integrale: l'esempio — p = 2, T = 0,1 s, poli in 0,9: K_I = 0,110 e K_1 = 0,207 (anche a mano), simulazione N_u contro integrale, riepilogo della regolazione, motore del laboratorio *(L17)*
+
+## Unità 10 — Inseguimento e stima dello stato
+1. L'inseguimento e il modello interno — feedforward puro P⁻¹, principio del modello interno (sinusoide ω/(s² + ω²), gradino e integratore), FF + FBK con E = 0 *(L17)*
+2. Inseguimento con la retroazione dallo stato — massa, u_ff = ÿ*, x* = [y*; ẏ*], u = ÿ* + K₁(y* − x₁) + K₂(ẏ* − x₂), equivalente a PD + FF, dinamica dell'errore *(L17)*
+3. Osservabilità e stima dello stato — sistema duale, O = R_dᵀ, osservabile ⇔ duale raggiungibile ⇔ autovalori di Φ − LH arbitrari, stimatore ed errore (Φ − LH)ε, L = acker(Φ', H', poli)' *(L17)*
