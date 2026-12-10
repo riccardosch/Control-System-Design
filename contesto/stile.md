@@ -47,3 +47,14 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
 - Dove il prof dice che qualcosa serve (o non serve) all'esame: `\peresame{}` dal preambolo, che scrive
   **Per Esame:** in rosso (unica eccezione al bianco e nero), seguito da ciò che ha detto il prof.
 - Fonte dei contenuti: `Lezioni_complete/`.
+
+## Versione studio (`studio.tex`)
+- Concentrato di `main.tex`: stesse unità e stessi capitoli, con gli stessi titoli e la stessa
+  numerazione, così i rimandi "Unità X, cap. Y" valgono in tutti e due i file.
+- Si tengono: titoli (`\paragraph`), passaggi delle dimostrazioni, riquadri `definizione` e
+  `soluzione`, `\peresame{}`, tabelle di risultati, codice.
+- Si tolgono: figure (niente TikZ), aneddoti, citazioni e commenti a voce senza contenuto tecnico;
+  il testo di raccordo si riduce a una riga, con "->".
+- I capitoli scorrono di seguito (niente `\newpage`); ogni unità comincia su una pagina nuova;
+  nessun rientro di paragrafo.
+- A ogni nuova lezione aggiornare anche `studio.tex`, con le stesse regole.

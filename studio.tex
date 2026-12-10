@@ -1,0 +1,2734 @@
+\documentclass[a4paper,11pt]{article}
+% Versione studio di main.tex: solo titoli, passaggi e risultati.
+% Stesse unità e stessi capitoli (stessa numerazione) di main.tex; niente figure.
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{mathtools}
+\mathtoolsset{showonlyrefs} % numera solo le equazioni richiamate con \eqref
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage[hidelinks]{hyperref}
+
+% codice: bianco e nero, cornice come i riquadri
+\usepackage{listings}
+\lstset{basicstyle=\ttfamily\footnotesize, columns=fullflexible, keepspaces=true,
+  frame=single, framerule=0.6pt, xleftmargin=2mm, xrightmargin=2mm,
+  showstringspaces=false, upquote=true, aboveskip=4pt, belowskip=4pt}
+
+% indice: "Unità N" e capitoli rientrati sotto l'unità, su due colonne nella prima pagina
+\usepackage[titles]{tocloft}
+\setlength{\cftsecindent}{1.5em}
+\usepackage{multicol}
+\setlength{\cftbeforesecskip}{0pt}
+\setlength{\cftbeforepartskip}{3pt plus 2pt minus 1pt}
+\renewcommand{\cftpartfont}{\normalsize\bfseries}
+\renewcommand{\cftpartpagefont}{\normalsize\bfseries}
+\cftsetrmarg{2.55em plus 1fil} % righe a bandiera: niente spazi dilatati nelle colonne strette
+\makeatletter
+\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\small\@starttoc{toc}\end{multicols}}
+\makeatother
+\makeatletter
+\AtBeginDocument{%
+  \let\vecchiolpart\l@part
+  \renewcommand*\l@part[2]{\vecchiolpart{\partname~#1}{#2}}}
+\makeatother
+
+\setcounter{secnumdepth}{1} % numera solo le sezioni, non sottosezioni
+\setlength{\parindent}{0pt} % niente rientri: righe brevi, una sotto l'altra
+
+% la numerazione dei capitoli riparte a ogni nuova unità
+\makeatletter
+\@addtoreset{section}{part}
+\makeatother
+\AtBeginDocument{\renewcommand{\theHsection}{\thepart.\arabic{section}}} % link PDF univoci
+
+% \part = unità
+\addto\captionsitalian{\renewcommand{\partname}{Unità}}
+\renewcommand{\thepart}{\arabic{part}}
+
+% intestazione dell'unità su una sola riga: "Unità N: Titolo"
+\usepackage{etoolbox}
+\makeatletter
+\AtBeginDocument{%
+  \patchcmd{\NR@part}{\Large\bfseries}{\LARGE\bfseries}{}{\errmessage{intestazione unità: patch 1 fallita}}%
+  \patchcmd{\NR@part}{\par\nobreak}{:\enskip}{}{\errmessage{intestazione unità: patch 2 fallita}}%
+  \patchcmd{\NR@part}{\huge\bfseries}{}{}{\errmessage{intestazione unità: patch 3 fallita}}%
+  \patchcmd{\NR@part}{\vskip 3ex}{\vskip 2ex}{}{\errmessage{intestazione unità: patch 4 fallita}}}
+\makeatother
+
+% spazi ridotti attorno alle equazioni in tutto il documento
+\makeatletter
+\g@addto@macro\normalsize{%
+  \setlength{\abovedisplayskip}{4pt plus 1pt}\setlength{\belowdisplayskip}{4pt plus 1pt}%
+  \setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{3pt plus 1pt}}
+\makeatother
+
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+% freccia lunga, con eventuale scritta sopra: \freccia oppure \freccia[testo]
+\newcommand{\freccia}[1][]{\mathrel{\makebox[1.4cm]{$\overset{#1}{\Longrightarrow}$}}}
+
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+
+% riquadro attorno a ogni definizione
+\usepackage[most]{tcolorbox}
+\tcolorboxenvironment{definizione}{
+  enhanced, breakable,
+  colback=white, colframe=black,
+  boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm,
+  before skip=6pt, after skip=6pt
+}
+
+% riquadro per il risultato finale di un metodo
+\newtheorem*{soluzione}{Soluzione}
+\tcolorboxenvironment{soluzione}{
+  enhanced, breakable,
+  colback=white, colframe=black,
+  boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm,
+  before skip=6pt, after skip=6pt
+}
+
+% punti che il prof indica per l'esame
+\newcommand{\peresame}{\textcolor{red}{\textbf{Per Esame:}}}
+
+% lezione di riferimento in alto a destra: \lezione{L3} dopo ogni \section
+\NewMarkClass{lezione}
+\newcommand{\lezione}[1]{\InsertMark{lezione}{(#1)}}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\itshape Versione studio}
+\fancyhead[R]{\small\itshape\FirstMark{lezione}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+% intestazione compatta (al posto di \maketitle)
+\begin{center}
+  {\LARGE Control System --- versione studio}\\[4pt]
+  {\large \today}\\[2pt]
+  {\small Concentrato di \texttt{main.tex}: titoli, passaggi e risultati, con le stesse unità e gli
+  stessi capitoli.}
+\end{center}
+
+% indice: unità e capitoli, in una pagina a sé
+\setcounter{tocdepth}{1}
+\indice
+
+
+\newpage
+\part{Approssimazione del controllore discreto}
+
+\section{Il problema}
+\lezione{L3}
+Progetto $C(s)$ in continuo, ma devo implementare un controllore discreto $C_d(z)$.
+\begin{definizione}[Controllore discreto]
+$C_d(z)=\dfrac{\Zt[u_d(k)]}{\Zt[y_d(k)]}=\dfrac{U_d(z)}{Y_d(z)}$, con condizioni iniziali nulle.
+\end{definizione}
+\begin{equation}
+  y(t)\;\freccia[\text{A/D}]\;y_d(k)=y(kT)\;\freccia[C_d(z)]\;u_d(k)
+  \;\freccia[\substack{\text{D/A}\\=\,\text{ZOH}}]\;\tilde u(t)\approx u(t)
+\end{equation}
+ZOH: mantiene il valore per tutto il periodo -> gradini, quindi solo un'approssimazione.
+\paragraph{Approccio semplificato.} (1) progetto $C(s)$ in continuo con i metodi classici;
+(2) approssimo in discreto l'integratore $\frac1s$: $C(s)$ è fatta di potenze di $s$, quindi basta
+una sostituzione $s\leftrightarrow f(z^{-1})$.
+\paragraph{Richiami.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Laplace: $F(s)=\int_0^\infty f(t)\e^{-st}dt$, $\Lap[\dot f]=sF$,
+        $\Lap\big[\int_0^tf\big]=\frac1sF$, $\Lap[\e^{pt}]=\frac{1}{s-p}$;
+  \item Z: $X(z)=\sum_{k\ge0}x(k)z^{-k}$, $\Zt[x(k-n)]=z^{-n}X(z)$, $\Zt[\delta(k)]=1$,
+        $\Zt[p_d^{\,k}]=\frac{1}{1-p_dz^{-1}}$ per $|z|>|p_d|$.
+\end{itemize}
+
+\section{Eulero all'indietro}
+\lezione{L3}
+\paragraph{Rettangoli} (altezza = campione destro).
+\begin{equation}
+  A=\int_0^{t^*}f(\tau)\,d\tau\approx\sum_{j=1}^{8}f(jT)\,T
+  \;\freccia\;
+  i(k)=\sum_{j=1}^{k-1}f(j)\,T+f(k)\,T=i(k-1)+T\,f(k).
+\end{equation}
+\paragraph{Trasformata Z} (linearità; ritardo $\Zt[i(k-1)]=z^{-1}I(z)$).
+\begin{equation}
+  I(z)=z^{-1}I(z)+T\,F(z)
+  \;\freccia\;
+  I(z)\big[1-z^{-1}\big]=T\,F(z)
+  \;\freccia\;
+  I(z)=\frac{T}{1-z^{-1}}\,F(z),
+\end{equation}
+da confrontare con $I(s)=\frac1sF(s)$.
+\begin{soluzione}[Eulero all'indietro]
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{1-z^{-1}}{T}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{1-z^{-1}}{T}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata.}
+\begin{equation}
+  sY(s)\;\to\;\frac{1-z^{-1}}{T}\,Y(z)
+  \;\freccia[\Zt^{-1}]\;
+  \frac{y(k)-y(k-1)}{T}\approx\dot y(kT):
+\end{equation}
+il rapporto incrementale con passo finito $T$, con il campione \emph{precedente} (``all'indietro'');
+migliora al diminuire di $T$.
+
+\section{Tustin (trapezoidale)}
+\lezione{L3}
+\paragraph{Trapezi.}
+\begin{equation}
+  A\approx\sum_{j=1}^{8}\frac{f(jT)+f((j-1)T)}{2}\,T
+  \;\freccia\;
+  i(k)=i(k-1)+\frac{T}{2}\big[f(k)+f(k-1)\big].
+\end{equation}
+\paragraph{Trasformata Z} (ritardo anche su $f$: $\Zt[f(k-1)]=z^{-1}F(z)$).
+\begin{equation}
+  I(z)\big[1-z^{-1}\big]=\frac{T}{2}\big[1+z^{-1}\big]F(z)
+  \;\freccia\;
+  I(z)=\frac{T}{2}\,\frac{1+z^{-1}}{1-z^{-1}}\,F(z).
+\end{equation}
+\begin{soluzione}[Tustin]
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{2}{T}\,\frac{1-z^{-1}}{1+z^{-1}}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{2}{T}\frac{1-z^{-1}}{1+z^{-1}}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata} ($V$ = uscita dell'operatore che sostituisce $s$).
+\begin{equation}
+  \frac{1+z^{-1}}{2}\,V(z)=\frac{1-z^{-1}}{T}\,Y(z)
+  \;\freccia[\Zt^{-1}]\;
+  \frac{v(k)+v(k-1)}{2}=\frac{y(k)-y(k-1)}{T}:
+\end{equation}
+la media di due derivate consecutive è il rapporto incrementale -> più accurato di Eulero, se il
+segnale non varia troppo in un periodo.
+
+\section{Corrispondenza poli-zeri (pole-zero matching)}
+\lezione{L3}
+\paragraph{Risposta all'impulso campionata.}
+\begin{equation}
+  G(s)=\frac{1}{s-p}
+  \;\freccia[\Lap^{-1}]\;
+  y(t)=\e^{pt}
+  \;\freccia\;
+  y_d(k)=\big(\e^{pT}\big)^k=p_d^{\,k},\qquad p_d=\e^{pT}.
+\end{equation}
+\paragraph{Trasformata Z} (serie geometrica $\sum q^i=\frac{1}{1-q}$, $q=p_dz^{-1}$, $|z|>|p_d|$).
+\begin{equation}
+  Y_d(z)=\sum_{i=0}^{\infty}\big(p_d\,z^{-1}\big)^i=\frac{1}{1-p_d\,z^{-1}}=\frac{z}{z-p_d}:
+\end{equation}
+il polo continuo $p$ diventa il polo discreto $\e^{pT}$; il metodo estende la regola agli zeri.
+\begin{soluzione}[Corrispondenza poli-zeri]
+\begin{equation}
+  G(s)=k\,\frac{\prod_i(s-z_i)}{\prod_i(s-p_i)}
+  \;\freccia\;
+  G_{d}(z)=k^*\,\frac{\prod_i(z-\e^{z_iT})}{\prod_i(z-\e^{p_iT})},
+\end{equation}
+con $k^*$ per lo stesso guadagno in continua: $G_d(1)=G(0)$.
+\end{soluzione}
+\paragraph{Stabilità.} con $p_i=\sigma+j\omega$:
+$|\e^{p_iT}|=\e^{\sigma T}|\e^{j\omega T}|=\e^{\sigma T}<1\iff\sigma<0$: la stabilità si conserva.
+
+\section{Confronto}
+\lezione{L3}
+Eulero e Tustin approssimano la derivata -> buoni per $\omega T\ll1$: imitano la risposta nel tempo,
+non quella in frequenza (Tustin sposta picchi e notch verso il basso, il warping; Eulero li smorza).
+Poli-zeri mette poli e zeri esattamente in $\e^{pT}$ -> è il metodo per i \emph{filtri}.
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\hline
+Polo di $\frac{1}{s+a}$ & Eulero all'indietro & Tustin & Poli-zeri \\
+\hline
+in $z$ & $\dfrac{1}{1+aT}$ & $\dfrac{1-aT/2}{1+aT/2}$ & $\e^{-aT}$ \\[1mm]
+$a=1,\ T=0{,}1$ & $0{,}9091$ & $0{,}9048$ & $0{,}9048$ \\
+\hline
+\end{tabular}
+\end{center}
+Per $aT$ piccolo coincidono; le differenze crescono con $T$.
+
+\section{\texorpdfstring{Dal $C_d(z)$ al codice}{Dal Cd(z) al codice}}
+\lezione{L4}
+$C_d(z)$ lega le trasformate -> al computer serve l'\emph{equazione alle differenze}.
+\paragraph{Potenze di $z^{-1}$} (divido per $z^n$ e per $a_0$: denominatore monico, $m\le n$).
+\begin{equation}
+  G_d(z)=\frac{Y_d(z)}{U_d(z)}=\frac{b_0^*z^{m-n}+\dots+b_m^*z^{-n}}{1+a_1^*z^{-1}+\dots+a_n^*z^{-n}}
+  \;\freccia[\Zt^{-1}]\;
+  \sum_{i=0}^{n}a_i^*\,y_d(k-i)=\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j),
+\end{equation}
+moltiplicando in croce, con $z^{-i}Y_d\to y_d(k-i)$ e $a_0^*=1$.
+\begin{soluzione}[Equazione alle differenze (modello ARMA)]
+\begin{equation}
+  y_d(k)=-\sum_{i=1}^{n}a_i^*\,y_d(k-i)+\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j):
+\end{equation}
+AR = uscite passate, MA = media pesata di una finestra di ingressi. Con $m\le n$ servono solo ingressi
+attuali e passati (causale); ogni termine è una MAC, \texttt{acc = acc + c[i]*x[i]}.
+\end{soluzione}
+\paragraph{La rete correttrice con Eulero} (zero $-z_c$, polo $-p_c$; lead se $z_c<p_c$).
+\begin{equation}
+  C(s)=k\,\frac{s+z_c}{s+p_c}
+  \;\freccia\;
+  C_d(z)=\frac{k(1+z_cT)-k\,z^{-1}}{(1+p_cT)-z^{-1}}=\frac{b_0+b_1z^{-1}}{1+a_1z^{-1}},
+\end{equation}
+moltiplicando per $T$ e dividendo per $1+p_cT$, con $b_0=\frac{k(1+z_cT)}{1+p_cT}$,
+$b_1=-\frac{k}{1+p_cT}$, $a_1=-\frac{1}{1+p_cT}$. Moltiplicando in croce e antitrasformando:
+\begin{equation}
+  y_d(k)=-a_1\,y_d(k-1)+b_0\,u_d(k)+b_1\,u_d(k-1).
+\end{equation}
+\begin{soluzione}[Algoritmo ricorsivo]
+Una variabile di memoria per ogni campione passato, inizializzata a $0$:
+\begin{lstlisting}
+u_1 = 0;  y_1 = 0;                 % memoria
+loop: read u;                      % A/D
+      y = -a1*y_1 + b0*u + b1*u_1; % calcolo
+      write y;                     % D/A
+      u_1 = u;  y_1 = y;           % aggiorno, poi goto loop
+\end{lstlisting}
+\end{soluzione}
+Verifica: $k=1$, $z_c=1$, $p_c=10$, $T=0{,}01$ -> $b_0=0{,}918$, $b_1=a_1=-0{,}909$; al gradino
+$y(0)=0{,}918$, $y(1)=0{,}844$, \dots, valore finale $C(0)=0{,}1$.
+
+\newpage
+\part{Segnali, sistemi e conversione}
+
+\section{Segnali}
+\lezione{L3, L4}
+\begin{definizione}[Segnale]
+Funzione (di solito del tempo) che porta informazione: dominio = variabile indipendente, codominio
+= variabile dipendente. Causale: $f(t)=0$ per $t<0$ (nel corso tutti i segnali lo sono).
+\end{definizione}
+\paragraph{Classificazione.} tempo continuo o discreto ($t=kT$)? ampiezza continua o discreta?
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\hline
+ & ampiezza continua & ampiezza discreta \\
+\hline
+tempo continuo & analogico & quantizzato \\
+tempo discreto & campionato & numerico \\
+\hline
+\end{tabular}
+\end{center}
+\begin{definizione}[Segnale numerico]
+Tempo discreto e ampiezza discreta: l'unico che una CPU sa elaborare.
+\end{definizione}
+PWM: due soli valori, ma l'informazione è nel duty cycle $dc=t_{on}/T$, un numero reale.
+
+\section{Proprietà dei sistemi}
+\lezione{L4}
+\paragraph{Orientato} (cause = ingressi, effetti = uscite); \textbf{statico} (legame algebrico
+nello stesso istante, $v_R=Ri$) o \textbf{dinamico} (derivate o integrali, $v_L=L\frac{di}{dt}$).
+\paragraph{Lineare} (solo con condizioni iniziali nulle).
+\begin{equation}
+  u_1\to y_1,\quad u_2\to y_2
+  \;\freccia\;
+  \alpha u_1+\beta u_2\to\alpha y_1+\beta y_2\qquad\forall\,\alpha,\beta\in\mathbb{R}.
+\end{equation}
+\paragraph{Tempo-invariante e causale.} $u(t-\tau)\to y(t-\tau)$; l'uscita dipende solo da
+ingressi attuali e passati.
+\paragraph{Perché $\deg N\le\deg D$.} divido il numeratore per il denominatore:
+\begin{equation}
+  G(s)=\frac{s^3+2s^2+3s+1}{s^2+s+1}=s+\frac{s^2+2s+1}{s^2+s+1}
+  \;\freccia\;
+  y(t)=\frac{du}{dt}+\dots:
+\end{equation}
+il termine $s$ è la derivata $\lim_{dt\to0}\frac{u(t+dt)-u(t)}{dt}$, che richiede $u(t+dt)$: il futuro.
+\begin{soluzione}[Causalità]
+$G(s)=\dfrac{N(s)}{D(s)}$ causale (fisicamente realizzabile) $\iff\deg N\le\deg D$; in discreto
+$m\le n$.
+\end{soluzione}
+\paragraph{Sistemi LTI.}
+\begin{equation}
+  \sum_{i=0}^{n}a_i\,\frac{d^iy}{dt^i}=\sum_{j=0}^{m}b_j\,\frac{d^ju}{dt^j}
+  \;\freccia[\Lap]\;
+  G(s)=\frac{Y(s)}{U(s)}=\frac{N(s)}{D(s)},
+\end{equation}
+oppure le variabili di stato $\dot x=Ax+Bu$, $y=Cx+Du$ (danno anche l'evoluzione libera).
+
+\section{Architettura in tempo reale}
+\lezione{L5}
+Il clock in tempo reale (RTC) dà un interrupt ogni $T$; in ogni periodo: A/D (SC, poi EOC dopo
+$T_{ADC}$) -> calcolo ($T_{CPU}$) -> D/A ($T_{DAC}$) -> tempo libero fino a $(k+1)T$. Da qui in
+poi i tempi di conversione e di calcolo sono nulli.
+\paragraph{Il campionamento distrugge la tempo-invarianza.}
+\begin{equation}
+  \delta_{-1}(t)\;\freccia[T]\;1,1,1,\dots
+  \qquad
+  \delta_{-1}(t-\Delta_1),\ \delta_{-1}(t-\Delta_2)\;\freccia[T]\;0,1,1,\dots
+\end{equation}
+\begin{soluzione}[Campionamento e tempo-invarianza]
+Per ogni $\Delta\in\,]0,T[$: $\delta_{-1}(t-\Delta)\;\freccia[T]\;\delta_{-1}(k-1)$: un ritardo
+$\Delta<T$ dell'ingresso dà sempre un ritardo $T$ dei campioni.
+\end{soluzione}
+
+\section{Convertitore A/D e quantizzazione}
+\lezione{L4, L5}
+Campionatore (affetta il tempo) -> quantizzatore (affetta l'ampiezza) -> $\div q$ = intero.
+\begin{definizione}[Passo di quantizzazione]
+A/D unipolare a $N$ bit su $[0,V_{FS}]$: $q=\dfrac{V_{FS}}{2^N}$.
+\end{definizione}
+\paragraph{Arrotondamento e troncamento.} arrotondamento: $y_q=Mq$ per
+$y_d\in\,]Mq-\frac q2,Mq+\frac q2]$, $e_q\in[-\frac q2,\frac q2]$, media nulla. Troncamento
+(\texttt{floor}): $e_q\in[0,q]$, distorto (media $q/2$) -> integrato si accumula. Quantizzare e
+dividere per $q$ = \texttt{round(v/q)}.
+\paragraph{Esempio a 8 bit} ($V_{FS}=5$~V, $v_i=1{,}72$~V).
+\begin{equation}
+  q=\frac{5}{256}=0{,}01953~\text{V}
+  \;\freccia\;
+  \frac{v_i}{q}=88{,}064
+  \;\freccia\;
+  M=88,\ \ v_q=Mq=1{,}71875~\text{V}.
+\end{equation}
+\begin{soluzione}[Quantizzazione come rumore additivo]
+\begin{equation}
+  v_q(kT)=v_i(kT)+\eta_q,\qquad \eta_q\in\Big]-\frac q2,\,\frac q2\Big]:
+\end{equation}
+caso peggiore, taglio il legame con l'ingresso -> disturbo sulla misura limitato in ampiezza.
+\end{soluzione}
+
+\section{Convertitore D/A e ZOH}
+\lezione{L5}
+Intero $u_I(kT)$ -> $\times q_{DAC}$ -> $u_d(kT)$ -> tenuta $H_0$ -> $u_H(t)$.
+\begin{definizione}[Tenuta di ordine zero (ZOH)]
+$u_H(t)=u_d(kT)$ per $t\in[kT,(k+1)T[$.
+\end{definizione}
+\paragraph{Esempio: $K_P=2$} (8 bit, $V_{FS}=5$~V, $e=1{,}72$~V).
+\begin{equation}
+  \frac{e}{q}=88{,}064\;\freccia\;M=88\;\freccia[\text{CPU}]\;176
+  \;\freccia\;
+  u_H=176\cdot\tfrac{5}{256}=3{,}4375~\text{V}\neq3{,}44~\text{V}.
+\end{equation}
+\begin{soluzione}[Conclusione del prof]
+A/D e D/A approssimano anche con una CPU a bit infiniti -> modello dell'anello: CPU a $\infty$ bit,
+rumore $\eta_{DAC}$ sul comando, rumore $\eta_{ADC}$ sulla misura.
+\end{soluzione}
+
+\section{Quale rumore di quantizzazione conta}
+\lezione{L5}
+Anello come se fosse continuo, $r=0$; il rumore di misura al nodo equivale a un riferimento:
+$r-(y+\lambda_{ADC})=(r-\lambda_{ADC})-y$.
+\paragraph{Conti} ($Y=P(U+\lambda_{DAC})$, $U=C(-Y-\lambda_{ADC})$, sovrapposizione).
+\begin{equation}
+  Y(1+PC)=P\lambda_{DAC}-PC\,\lambda_{ADC}
+  \;\freccia\;
+  \frac{Y}{\lambda_{ADC}}=-W,
+  \qquad
+  \frac{Y}{\lambda_{DAC}}=\frac{P}{1+PC}=\frac{W}{C},
+\end{equation}
+con $W=\frac{PC}{1+PC}$, la sensitività complementare.
+\begin{soluzione}[Investire sull'A/D]
+$|W|\simeq0$~dB in banda -> $\lambda_{ADC}$ passa tutto; $|W/C|_{dB}=|W|_{dB}-|C|_{dB}$ con $|C|$
+grande in bassa frequenza -> $\lambda_{DAC}$ attenuato. ``PUT your ¥, \$, € into the A/D!'': la
+quantizzazione del sensore non si corregge, quella dell'attuatore sì.
+\end{soluzione}
+
+\newpage
+\part{Equivalente discreto del processo}
+
+\section{\texorpdfstring{Definizione di $P_d(z)$}{Definizione di Pd(z)}}
+\lezione{L3}
+\begin{definizione}[Equivalente discreto del processo]
+$P_d(z)$ (DTE) è la funzione di trasferimento fra $u_d(k)$ e $y_d(k)$: l'equivalente della catena
+D/A $+$ $P(s)$ $+$ A/D, vista dal computer. Impulso di Kronecker: $\delta(k)=1$ per $k=0$, $0$
+altrimenti.
+\end{definizione}
+\begin{equation}
+  u_d(k)=\delta(k)\;\freccia\;U_d(z)=1
+  \;\freccia\;
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}=Y_d(z)=\Zt[y_d(k)].
+\end{equation}
+
+\section{\texorpdfstring{$P_d$ in variabili di stato}{Pd in variabili di stato}}
+\lezione{L4, L6}
+Campiono stato e uscita; l'uscita è statica -> stesse $C$ e $D$:
+\begin{equation}
+  \dot x=Ax+Bu,\ \ y=Cx+Du
+  \;\freccia\;
+  x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k),\ \ y_d(k)=Cx_d(k)+Du_d(k).
+\end{equation}
+\paragraph{Lagrange} (premoltiplico per $\e^{-At}$: a sinistra la derivata di un prodotto).
+\begin{equation}
+  \frac{d}{dt}\big[\e^{-At}x(t)\big]=\e^{-At}Bu(t)
+  \;\freccia\;
+  x(t)=\e^{At}x(0)+\int_0^t\e^{A(t-\tau)}Bu(\tau)\,d\tau .
+\end{equation}
+\paragraph{Su un periodo} (ZOH: $u_H=u_d(k)$ costante esce dall'integrale; $\sigma=(k+1)T-\tau$).
+\begin{equation}
+  x_d(k+1)=\e^{AT}x_d(k)+\int_{kT}^{(k+1)T}\!\e^{A[(k+1)T-\tau]}d\tau\,B\,u_d(k)
+  \;\freccia\;
+  \Gamma=\int_0^{T}\e^{A\sigma}d\sigma\,B .
+\end{equation}
+\begin{soluzione}[Equivalente discreto in variabili di stato]
+\begin{equation}
+  \Phi=\e^{AT},\qquad \Gamma=\int_0^{T}\e^{A\sigma}d\sigma\;B:
+\end{equation}
+esatto (fra due campioni l'ingresso è davvero costante). Serie:
+$\Phi=I+AT+\frac{(AT)^2}{2}+\dots$, $\Gamma=\big[IT+\frac{AT^2}{2}+\frac{A^2T^3}{3!}+\dots\big]B$; si
+ferma se $A$ è nilpotente, altrimenti conta $\|AT\|$ piccolo (MATLAB \texttt{expm}).
+\end{soluzione}
+\paragraph{Funzione di trasferimento} ($\Zt[x_d(k+1)]=zX_d$, c.i.\ nulle).
+\begin{equation}
+  zX_d=\Phi X_d+\Gamma U_d
+  \;\freccia\;
+  X_d=(zI-\Phi)^{-1}\Gamma\,U_d
+  \;\freccia\;
+  Y_d=\big[C(zI-\Phi)^{-1}\Gamma+D\big]U_d .
+\end{equation}
+\begin{soluzione}[Funzione di trasferimento del DTE]
+\begin{equation}
+  P_d(z)=C\,(zI-\Phi)^{-1}\Gamma+D=C\,\frac{\mathrm{adj}(zI-\Phi)}{\det(zI-\Phi)}\,\Gamma+D:
+\end{equation}
+poli = autovalori di $\Phi$, $\lambda_{id}=\e^{\lambda_iT}$; i modi $t^j\e^{\lambda_it}$ diventano
+$k^j\lambda_{id}^{\,k}$.
+\end{soluzione}
+\paragraph{Esempio: il doppio integratore.} \peresame{} il modello di stato del doppio integratore
+è dato per scontato.
+\begin{equation}
+  A=\begin{bmatrix}0&1\\0&0\end{bmatrix},\ B=\begin{bmatrix}0\\1\end{bmatrix},\ C=[1\ \ 0]
+  \;\freccia[A^2=0]\;
+  \Phi=I+AT=\begin{bmatrix}1&T\\0&1\end{bmatrix},\quad
+  \Gamma=\begin{bmatrix}T^2/2\\T\end{bmatrix},
+\end{equation}
+con $\Gamma=\big(IT+A\frac{T^2}{2}\big)B$; poi
+\begin{equation}
+  \det(zI-\Phi)=(z-1)^2,\quad
+  C\,\mathrm{adj}(zI-\Phi)\,\Gamma=[z-1\ \ T]\begin{bmatrix}T^2/2\\T\end{bmatrix}=\frac{T^2}{2}(z+1).
+\end{equation}
+\begin{soluzione}[Doppio integratore campionato]
+\begin{equation}
+  \frac{1}{s^2}\;\freccia\;P_d(z)=\frac{T^2}{2}\,\frac{z+1}{(z-1)^2}:
+\end{equation}
+due poli in $z=1=\e^{0\cdot T}$ e uno zero in $z=-1$ che $\frac{1}{s^2}$ non ha (zero di
+campionamento, Unità 4).
+\end{soluzione}
+
+\section{\texorpdfstring{Da $P(s)$ alle matrici $A,B,C$}{Da P(s) alle matrici A, B, C}}
+\lezione{L6}
+Serve per usare il cap.~2 partendo da $P(s)$ (MATLAB fa così).
+\paragraph{Passi} ($n=2$, $P(s)$ strettamente propria con denominatore monico; se non lo è, divido
+numeratore e denominatore per il coefficiente di $s^n$).
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item spezzo: $U\to\frac{1}{s^2+a_1s+a_0}\to V\to b_1s+b_0\to Y$;
+  \item dinamica: $\ddot v+a_1\dot v+a_0v=u$ -> $\ddot v=-a_0v-a_1\dot v+u$;
+  \item stati $x_1=v$, $x_2=\dot v$: $\dot x_1=x_2$, $\dot x_2=-a_0x_1-a_1x_2+u$;
+  \item uscita: $y=b_0v+b_1\dot v=[b_0\ \ b_1]\,x$, $D=0$ (con $n=m$ comparirebbe $\ddot v$, che
+        contiene $u$: $D\neq0$).
+\end{enumerate}
+\paragraph{Verifica.}
+\begin{equation}
+  (sI-A)^{-1}B=\frac{1}{s^2+a_1s+a_0}\begin{bmatrix}1\\ s\end{bmatrix}
+  \;\freccia\;
+  C(sI-A)^{-1}B=\frac{b_0+b_1s}{s^2+a_1s+a_0}=P(s).
+\end{equation}
+\begin{soluzione}[Forma canonica di controllo]
+\begin{equation}
+  A=\begin{bmatrix}
+  0&1&\cdots&0\\
+  \vdots&&\ddots&\vdots\\
+  0&0&\cdots&1\\
+  -a_0&-a_1&\cdots&-a_{n-1}
+  \end{bmatrix},\quad B=\begin{bmatrix}0\\\vdots\\0\\1\end{bmatrix},
+  \quad
+  C=\begin{bmatrix}b_0&b_1&\cdots&b_{n-1}\end{bmatrix},\quad D=0.
+\end{equation}
+Caso proprio ($n=m$): divido prima, il quoziente costante è $D$. Poi
+$P(s)\to A,B,C\to\Phi,\Gamma\to P_d(z)=C(zI-\Phi)^{-1}\Gamma$.
+\end{soluzione}
+
+\section{\texorpdfstring{$P_d$ con le funzioni di trasferimento}{Pd con le funzioni di trasferimento}}
+\lezione{L5, L6}
+\paragraph{Il rettangolo.} $\delta(k)$ dopo la tenuta è $h(t)=\delta_{-1}(t)-\delta_{-1}(t-T)$;
+ogni sequenza tenuta è una somma di rettangoli -> basta la risposta al rettangolo.
+\begin{equation}
+  H(s)=\frac1s\big(1-\e^{-sT}\big)
+  \;\freccia\;
+  Y(s)=\underbrace{\frac{P(s)}{s}}_{Y_1}-\frac{P(s)}{s}\,\e^{-sT},
+  \qquad y_2(t)=y_1(t-T).
+\end{equation}
+\paragraph{Campioni.}
+\begin{equation}
+  y_d(k)=y_1(kT)-y_1\big((k-1)T\big)
+  \;\freccia\;
+  P_d(z)=Y_d(z)=\big(1-z^{-1}\big)\,Y_{1d}(z).
+\end{equation}
+\begin{soluzione}[Equivalente con tenuta di ordine zero]
+\begin{equation}
+  P_d(z)=\big(1-z^{-1}\big)\,\Zt\Big[\frac{P(s)}{s}\Big]:
+\end{equation}
+trasformata dei \emph{campioni della risposta al gradino} (invariante al gradino). Non è una
+sostituzione $s\leftrightarrow f(z)$.
+\end{soluzione}
+\paragraph{Caso generale: poli reali semplici} ($p_0=0$ dal gradino, $p_{id}=\e^{p_iT}$).
+\begin{gather}
+  \frac{P(s)}{s}=\sum_{i=0}^{n}\frac{R_i}{s-p_i}
+  \;\freccia\;
+  y_{1d}(k)=R_0\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,p_{id}^{\,k}\\
+  \freccia[\Zt]\;
+  Y_{1d}(z)=\frac{R_0}{1-z^{-1}}+\sum_{i=1}^{n}\frac{R_i}{1-p_{id}z^{-1}},
+\end{gather}
+con $R_i=\lim_{s\to p_i}(s-p_i)\frac{P(s)}{s}$ e $\Zt[\delta_{-1}(k)]=\frac{1}{1-z^{-1}}$. A
+denominatore comune il fattore $1-z^{-1}$ si semplifica:
+$P_d(z)=\frac{N_d(z)}{\prod_i(1-p_{id}z^{-1})}$.
+\begin{soluzione}[Poli e zeri dell'equivalente con tenuta]
+Poli $\e^{p_iT}$, tanti quanti in $P(s)$; gli zeri dipendono dai residui e possono comparirne di
+nuovi, anche in posizioni cattive (zeri di campionamento, Unità 4).
+\end{soluzione}
+\paragraph{Tavole e \texttt{c2d}.} le tavole danno i campioni di $y(t)$: per $\frac{p}{s+p}$ si
+prende la riga di $\frac1s\frac{p}{s+p}$ e si moltiplica per $(1-z^{-1})$ (altrimenti resta un polo
+in $z=1$).
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.5}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{cc|cc}
+\hline
+$Y(s)$ & $y(t)$ & $Y(z)$ & $y_d(k)$ \\
+\hline
+$\frac1s$ & $\delta_{-1}(t)$ & $\frac{1}{1-z^{-1}}$ & $\delta_{-1}(k)$ \\
+$\frac{1}{s+p}$ & $\e^{-pt}$ & $\frac{1}{1-\e^{-pT}z^{-1}}$ & $\e^{-pkT}$ \\
+$\frac1s\frac{p}{s+p}$ & $1-\e^{-pt}$ & $\frac{(1-\e^{-pT})z^{-1}}{(1-z^{-1})(1-\e^{-pT}z^{-1})}$ & $1-\e^{-pkT}$ \\
+\hline
+\end{tabular}
+\end{center}
+In MATLAB \texttt{c2d(P, T, 'zoh')} (con \texttt{'tustin'} e \texttt{'matched'} le approssimazioni
+dell'Unità 1). \peresame{} a mano solo funzioni molto semplici, come l'esempio del cap.~5; per il
+resto MATLAB e le tavole.
+
+\section{\texorpdfstring{Esempio $10/(s+10)$ e guadagno statico}{Esempio 10/(s+10) e guadagno statico}}
+\lezione{L6, L11}
+\paragraph{Fratti semplici} (principio d'identità: $R_1+R_2=0$, $10R_1=10$).
+\begin{equation}
+  \frac{10}{s(s+10)}=\frac1s-\frac{1}{s+10}
+  \;\freccia\;
+  y_{1d}(k)=\delta_{-1}(k)\big[1-p_d^{\,k}\big],\quad p_d=\e^{-10T}.
+\end{equation}
+\begin{equation}
+  Y_{1d}(z)=\frac{1}{1-z^{-1}}-\frac{1}{1-p_dz^{-1}}=\frac{z^{-1}(1-p_d)}{(1-z^{-1})(1-p_dz^{-1})}
+  \;\freccia\;
+  P_d(z)=\frac{1-p_d}{z-p_d}.
+\end{equation}
+Con $T=0{,}01$~s: $P_d(z)=\frac{0{,}0952}{z-0{,}9048}$.
+\paragraph{Verifica in variabili di stato} ($A=-10$, $B=1$, $C=10$).
+\begin{equation}
+  \Phi=\e^{-10T}=p_d,\quad \Gamma=\int_0^T\e^{-10\sigma}d\sigma=\frac{1-p_d}{10}
+  \;\freccia\;
+  P_d(z)=10\cdot\frac{1}{z-p_d}\cdot\frac{1-p_d}{10}=\frac{1-p_d}{z-p_d}.
+\end{equation}
+\begin{definizione}[Guadagno statico]
+Uscita a regime con ingresso costante unitario: $G(0)$ in continuo, $G_d(1)$ in discreto (sistema
+BIBO stabile; con integratori non esiste).
+\end{definizione}
+\paragraph{Valore finale.}
+\begin{equation}
+  \lim_{t\to\infty}y(t)=\lim_{s\to0}s\,\frac1s\,G(s)=G(0);
+  \qquad
+  Y_d(z)=G_d(z)\frac{z}{z-1}=\frac{R_{d0}}{z-1}+\dots,\ \ R_{d0}=G_d(1).
+\end{equation}
+\begin{soluzione}[Guadagno statico]
+Equivalente ZOH: $G_d(1)=G(0)$ ($z=1$ è l'immagine di $s=0$). Anche Eulero e Tustin lo
+conservano: in $z=1$ si ha $s\to0$ e restano i termini di grado zero, $G_{dE}(1)=G_{dT}(1)=
+\frac{b_0}{a_0}=G(0)$.
+\end{soluzione}
+\peresame{} come si svolge, secondo il prof:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item orale, 50 minuti -- 1 ora; domande soprattutto sui metodi e sulle soluzioni visti a lezione e
+        applicati in laboratorio;
+  \item nessun esercizio nuovo: ``If you repeat the examples I gave you in classes, it's enough'';
+  \item a mano solo casi semplici come questo; per il resto MATLAB;
+  \item variabili di stato: niente esercizi aperti, modelli al massimo $2\times2$, $3\times3$ solo con i
+        modelli aumentati e calcoli molto semplici; il doppio integratore è dato per scontato;
+  \item alcuni risultati sono a tempo continuo, con i diagrammi di Bode: servono le basi del
+        controllo classico;
+  \item la risposta in frequenza discreta a mano non viene chiesta (Unità 6, cap.~1);
+  \item relazioni di laboratorio una settimana prima, scritte da ciascuno: l'AI solo per l'inglese.
+\end{itemize}
+
+\newpage
+\part{Zeri instabili}
+
+\section{Progetto diretto del controllore}
+\lezione{L3}
+Scelgo l'anello chiuso $W$ (es.\ $W=\frac{\omega_n^2}{s^2+2\zeta\omega_ns+\omega_n^2}$, $\zeta=0{,}707$,
+$W(0)=1$) e ricavo $C$; in discreto il computer inverte $P_d(z)$, non $P(s)$.
+\begin{equation}
+  W=\frac{CP}{1+CP}
+  \;\freccia\;
+  W+WCP=CP
+  \;\freccia\;
+  C\,(P-WP)=W .
+\end{equation}
+\begin{soluzione}[Progetto diretto del controllore]
+\begin{equation}
+  C=\frac{1}{P}\cdot\frac{W}{1-W},\qquad \frac1P=\frac{A}{B}:
+\end{equation}
+gli zeri di $P$ ($B=0$) diventano poli di $C$. Uguale in discreto con $P_d$, $W_d$, $C_d$.
+\end{soluzione}
+\begin{definizione}[Zeri instabili]
+Zeri con $\mathrm{Re}[s]>0$ in continuo, $|z|>1$ in discreto: danno un $C$ instabile.
+\end{definizione}
+\paragraph{Perché è un problema.} con la saturazione dell'attuatore l'anello si apre e $C$ instabile
+diverge da solo. (Un integratore in $C$ è solo semplicemente stabile: con l'anello aperto il comando
+cresce, windup -> anti-windup.) Zeri spuri compaiono campionando, con ritardi e con grado relativo
+alto (cap.~3 e~5).
+
+\section{Ritardo di calcolo}
+\lezione{L7}
+\begin{definizione}[Ritardo di calcolo]
+$\Delta=T_{ADC}+T_{CPU}+T_{DAC}$, con $0\le\Delta<T$: dal campionamento alla transizione del D/A.
+\end{definizione}
+Equivale a CPU istantanea con il processo virtuale $P^*(s)=\e^{-s\Delta}P(s)$; $P_{dd}(z)$ è il suo
+equivalente discreto. In ogni periodo vale $u_d(k-1)$ per $\Delta$, poi $u_d(k)$ per $T-\Delta$:
+\begin{equation}
+  \dot x=Ax+B\,u_H(t-\Delta),\qquad
+  u_H(t-\Delta)=\begin{cases}u_d(k-1) & kT\le t<kT+\Delta\\ u_d(k) & kT+\Delta\le t<(k+1)T.\end{cases}
+\end{equation}
+\paragraph{Spezzo l'integrale} nei due tratti costanti ($\eta=(k+1)T-\sigma$):
+\begin{gather}
+  x_d(k+1)=\Phi\,x_d(k)+\Gamma_0\,u_d(k)+\Gamma_1\,u_d(k-1),\\
+  \Gamma_0=\int_0^{T-\Delta}\e^{A\eta}\,d\eta\;B,\qquad
+  \Gamma_1=\e^{A(T-\Delta)}\int_0^{\Delta}\e^{A\eta}\,d\eta\;B .
+\end{gather}
+Controlli: $\Delta=0$ -> $\Gamma_1=0$, $\Gamma_0=\Gamma$; sempre $\Gamma_0+\Gamma_1=\Gamma$.
+\paragraph{Stato aumentato} con il comando precedente, $x^*(k)=[x_d(k);\ u_d(k-1)]$; in $kT$
+l'ingresso ritardato vale ancora $u_d(k-1)$:
+\begin{equation}
+  x^*(k+1)=\underbrace{\begin{bmatrix}\Phi&\Gamma_1\\0&0\end{bmatrix}}_{\Phi^*}x^*(k)
+  +\underbrace{\begin{bmatrix}\Gamma_0\\1\end{bmatrix}}_{\Gamma^*}u_d(k),
+  \qquad
+  y_d(k)=Cx_d(k)+Du_d(k-1)=\underbrace{[C\ \ D]}_{C^*}x^*(k).
+\end{equation}
+\begin{soluzione}[Equivalente discreto con ritardo di calcolo]
+\begin{equation}
+  P_{dd}(z)=C^*\big(zI-\Phi^*\big)^{-1}\Gamma^*,\qquad \det(zI-\Phi^*)=z\det(zI-\Phi):
+\end{equation}
+i poli di prima più un polo in $z=0$; il numeratore cambia e lì compare lo zero. In continuo il
+ritardo ha dimensione infinita; in discreto con $\Delta<T$ basta uno stato in più.
+\end{soluzione}
+
+\section{Esempi con ritardo}
+\lezione{L7, L8}
+\paragraph{Integratore} ($A=0$, $B=C=1$): senza ritardo $\Phi=1$, $\Gamma=T$, $P_d(z)=\frac{T}{z-1}$.
+Con il ritardo $\Gamma_0=T-\Delta$, $\Gamma_1=\Delta$; per $T=1$, $\Delta=0{,}6$:
+\begin{gather}
+  \Phi^*=\begin{bmatrix}1&0{,}6\\0&0\end{bmatrix},\quad \Gamma^*=\begin{bmatrix}0{,}4\\1\end{bmatrix},\quad
+  C^*=[1\ \ 0],\\
+  (zI-\Phi^*)^{-1}=\frac{1}{z(z-1)}\begin{bmatrix}z&0{,}6\\0&z-1\end{bmatrix}
+  \;\freccia\;
+  C^*\mathrm{adj}(zI-\Phi^*)\,\Gamma^*=[z\ \ 0{,}6]\begin{bmatrix}0{,}4\\1\end{bmatrix}=0{,}4z+0{,}6 .
+\end{gather}
+\begin{soluzione}[Integratore con ritardo $\Delta=0{,}6\,T$]
+\begin{equation}
+  P_{dd}(z)=\frac{0{,}4z+0{,}6}{z\,(z-1)}=\frac{0{,}4\,(z+1{,}5)}{z\,(z-1)}:
+\end{equation}
+poli in $1$ e in $0$, \emph{zero in $-1{,}5$}, fuori dal cerchio unitario.
+\end{soluzione}
+\begin{definizione}[Inversa instabile]
+Zeri fuori dal cerchio unitario: problemi nel progetto diretto, da sapere \emph{prima} di progettare.
+\end{definizione}
+\paragraph{Caso generale.}
+\begin{equation}
+  P_{dd}(z)=\frac{(T-\Delta)\,z+\Delta}{z\,(z-1)}
+  \;\freccia\;
+  z_0=-\frac{\Delta}{T-\Delta},\qquad |z_0|>1\iff\Delta>\frac T2 .
+\end{equation}
+$\Delta=0$: lo zero in $0$ cancella il polo in $0$; $\Delta\to T$: zero all'infinito, un passo di
+ritardo.
+\paragraph{$\boldsymbol{10/(s+10)}$ con ritardo} ($T=0{,}1$~s, $\Delta=0{,}065$~s, $A=-10$,
+$B=1$, $C=10$).
+\begin{equation}
+  \Phi=\e^{-1}\simeq0{,}3679,\quad
+  \Gamma_0=\frac{1-\e^{-10(T-\Delta)}}{10}\simeq0{,}02953,\quad
+  \Gamma_1=\e^{-10(T-\Delta)}\,\frac{1-\e^{-10\Delta}}{10}\simeq0{,}03368 .
+\end{equation}
+\begin{soluzione}[$10/(s+10)$ con ritardo]
+\begin{equation}
+  P_{dd}(z)=\frac{10\,(\Gamma_0z+\Gamma_1)}{z\,(z-\Phi)}\simeq\frac{0{,}2953\,z+0{,}3368}{z\,(z-0{,}3679)}:
+\end{equation}
+zero in $-1{,}14$, instabile perché $\Delta>T/2$; $P_{dd}(1)=1=P(0)$.
+\end{soluzione}
+
+\section{\texorpdfstring{Cancellazione con $B^+$ e $B^-$}{Cancellazione con B+ e B-}}
+\lezione{L7}
+Progetto diretto sull'integratore con ritardo:
+$C_d=\frac{z(z-1)}{0{,}4(z+1{,}5)}\cdot\frac{W}{1-W}$ ha un polo instabile in $-1{,}5$.
+\begin{definizione}[Saturazione]
+L'attuatore non può dare il comando richiesto (es.\ limitato fra $\pm10$): con la saturazione
+l'anello è aperto e un $C_d$ instabile diverge da solo.
+\end{definizione}
+\paragraph{Fattorizzazione.} $P_{dd}=\frac{B^+B^-}{A}$, con $B^+$ gli zeri con $|z|>1$ e $B^-$ quelli
+con $|z|\le1$ (Åström e Wittenmark usano la convenzione opposta). Impongo $W=\frac{B^+B_W}{A_W}$:
+\begin{equation}
+  C_d=\frac{A}{B^+B^-}\cdot\frac{B^+B_W/A_W}{1-B^+B_W/A_W}
+  =\frac{A}{B^+B^-}\cdot\frac{B^+B_W}{A_W-B^+B_W}
+  =\frac{A\,B_W}{B^-\,(A_W-B^+B_W)} .
+\end{equation}
+\begin{soluzione}[Cancellazione by design]
+\begin{equation}
+  W=\frac{B^+B_W}{A_W}
+  \;\freccia\;
+  C_d=\frac{A\,B_W}{B^-\,(A_W-B^+B_W)}:
+\end{equation}
+$B^+$ non va al denominatore di $C_d$; lo zero instabile resta nell'anello chiuso e $W$ non è più
+libera. Nell'esempio $B^+=z+1{,}5$, $B^-=0{,}4$.
+\end{soluzione}
+
+\section{Zeri di campionamento}
+\lezione{L7}
+\begin{definizione}[Grado relativo]
+$G(s)=N(s)/D(s)$, $d=n-m=\deg D-\deg N\ge0$.
+\end{definizione}
+\begin{soluzione}[Zeri dei sistemi campionati (Åström)]
+Per $T\to0$ gli $m$ zeri vanno in $\e^{z_{cj}T}$ e compaiono $r=d-1$ zeri \emph{spuri}, radici di
+$Z_d(z)$ (per $G=1/s^d$ per ogni $T$):
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{cccl}
+\hline
+$d$ & $r$ & $Z_d(z)$ & zeri \\
+\hline
+1 & 0 & $1$ & nessuno \\
+2 & 1 & $z+1$ & $-1$ \\
+3 & 2 & $z^2+4z+1$ & $-0{,}268$;\ \ $-3{,}732$ \\
+4 & 3 & $z^3+11z^2+11z+1$ & $-0{,}101$;\ \ $-1$;\ \ $-9{,}899$ \\
+\hline
+\end{tabular}
+\end{center}
+$d=2$: zero sul cerchio; $d\ge3$: almeno uno fuori, instabile.
+\end{soluzione}
+\paragraph{Motore DC comandato in corrente} (anello di corrente $\frac{1}{sT_c+1}$, $\tau=k_ti$,
+$J\dot\Omega=\tau-B_m\Omega$, $\dot\vartheta=\Omega$).
+\begin{equation}
+  \frac{\vartheta(s)}{i^*(s)}=\frac{k_t}{(sT_c+1)(Js+B_m)\,s}
+  \;\freccia\;
+  d=3:
+\end{equation}
+campionato ha intrinsecamente uno zero instabile, vicino a $-3{,}73$ per $T$ piccolo -> la sua
+inversa (il feedforward) è instabile.
+
+\section{Stima del ritardo dalla fase}
+\lezione{L8}
+\begin{equation}
+  \e^{-s\Delta}\;\freccia[s=j\omega]\;\big|\e^{-j\omega\Delta}\big|=1,\qquad
+  \angle\e^{-j\omega\Delta}=-\omega\Delta:
+\end{equation}
+modulo invariato, fase che scende linearmente con $\omega$.
+\begin{soluzione}[Stima del ritardo]
+\begin{equation}
+  \Delta\varphi=-\bar\omega\,\Delta
+  \;\freccia\;
+  \Delta=\frac{-\Delta\varphi}{\bar\omega},
+\end{equation}
+con $\Delta\varphi$ = rotazione di fase in eccesso rispetto al modello senza ritardo, alla frequenza
+$\bar\omega$.
+\end{soluzione}
+Anche la tenuta ritarda di mezzo periodo (Unità 5, cap.~6):
+$H_0(j\omega)=T\e^{-j\omega T/2}\frac{\sin(\omega T/2)}{\omega T/2}$, $\angle H_0=-\omega\frac T2$
+per $\omega<\frac{2\pi}{T}$: nella fase misurata ci sono $T/2$ dalla tenuta e $\Delta$ dal calcolo.
+
+\newpage
+\part{Poli del sistema campionato e scelta di \texorpdfstring{$T$}{T}}
+
+\section{Modi del sistema campionato}
+\lezione{L8}
+Da $G_d(z)=\big(1-z^{-1}\big)\Zt\big[\frac{G(s)}{s}\big]$: poli distinti -> $R_i\,p_{di}^{\,k}$,
+$p_{di}=\e^{p_iT}$ (Unità 3, cap.~4).
+\paragraph{Poli multipli} (molteplicità $\mu_i$; $\Lap[t^\beta\e^{at}]=\frac{\beta!}{(s-a)^{\beta+1}}$).
+\begin{equation}
+  \frac{G(s)}{s}=\frac{R_{01}}{s}+\sum_{i=1}^{n}\sum_{j=1}^{\mu_i}\frac{R'_{ij}}{(s-p_i)^j}
+  \;\freccia\;
+  y_1(t)=R_{01}\delta_{-1}(t)+\sum_{i,j}k_{ij}\,t^{j-1}\e^{p_it},\quad k_{ij}=\frac{R'_{ij}}{(j-1)!}.
+\end{equation}
+\paragraph{Campionamento} ($T^{j-1}$ è una costante).
+\begin{equation}
+  k_{ij}\,(kT)^{j-1}\e^{p_ikT}=\big(k_{ij}T^{j-1}\big)\,k^{j-1}\,p_{di}^{\,k}
+  \;\freccia[\Zt]\;
+  Y_{1d}(z)=\frac{R_{01}}{1-z^{-1}}+\sum_{i,j}\frac{\alpha_{ij}}{\big(1-p_{di}z^{-1}\big)^j}.
+\end{equation}
+Caso $j=2$: con $x=p_dz^{-1}$, $\sum_kk\,x^k=x\frac{d}{dx}\frac{1}{1-x}=\frac{x}{(1-x)^2}$ ->
+$\Zt[k\,p_d^{\,k}]=\frac{p_dz^{-1}}{(1-p_dz^{-1})^2}$, polo doppio.
+\begin{soluzione}[Modi discreti]
+\begin{equation}
+  t^{j-1}\e^{p_it}\;\freccia[t=kT]\;k^{j-1}\,p_{di}^{\,k},\qquad p_{di}=\e^{p_iT}:
+\end{equation}
+poli in $\e^{p_iT}$ con la stessa molteplicità del continuo.
+\end{soluzione}
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.45}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{ccc|c}
+\hline
+$X(s)$ & $x(t)$ & $x(kT)$ & $X(z)$ (campioni) \\
+\hline
+$\frac{1}{s^2}$ & $t$ & $kT$ & $\frac{Tz^{-1}}{(1-z^{-1})^2}$ \\
+$\frac{1}{(s+a)^2}$ & $t\,\e^{-at}$ & $kT\,\e^{-akT}$ & $\frac{T\e^{-aT}z^{-1}}{(1-\e^{-aT}z^{-1})^2}$ \\
+\hline
+\end{tabular}
+\end{center}
+
+\section{Poli complessi e aliasing}
+\lezione{L8}
+\paragraph{Il coseno} (fratti semplici, $A=B=\frac12$): due vettori che ruotano in versi opposti.
+\begin{equation}
+  \frac{s}{s^2+\omega^2}=\frac{1/2}{s-j\omega}+\frac{1/2}{s+j\omega}
+  \;\freccia[\Lap^{-1}]\;
+  \cos\omega t=\tfrac12\e^{j\omega t}+\tfrac12\e^{-j\omega t}.
+\end{equation}
+\paragraph{Campionamento} (lineare: un esponenziale alla volta; il vettore avanza a scatti di
+$\theta=\omega T$).
+\begin{equation}
+  \e^{j\omega t}\;\freccia[t=kT]\;\e^{j\omega kT}=p_d^{\,k},\quad p_d=\e^{j\omega T},\ |p_d|=1
+  \;\freccia[\Zt]\;
+  \frac{1}{1-p_dz^{-1}} .
+\end{equation}
+\begin{soluzione}[Poli immaginari]
+$j\omega\;\freccia\;\e^{j\omega T}$: sul cerchio unitario all'angolo $\theta=\omega T$.
+\end{soluzione}
+\paragraph{Esempio $\Omega_N/4$} ($\Omega_s=\frac{2\pi}{T}$, $\Omega_N=\frac{\Omega_s}{2}=\frac\pi T$,
+8 campioni per periodo): $\e^{\pm j\frac{\Omega_N}{4}kT}=\e^{\pm j\frac\pi4k}$ -> poli a $\pm45^\circ$,
+campioni $1,\frac{1}{\sqrt2},0,-\frac{1}{\sqrt2},-1,\dots$
+\paragraph{Aliasing.} $\pm j\frac34\Omega_N$ e $\pm j\frac54\Omega_N$:
+\begin{equation}
+  \theta_1=\tfrac34\Omega_NT=\tfrac34\pi
+  \;\freccia\;
+  \theta_2=\tfrac54\pi\equiv-\tfrac34\pi\ \ (\text{a meno di }2\pi):
+\end{equation}
+$+j\frac54\Omega_N$ va dove va il coniugato di $+j\frac34\Omega_N$: stessi campioni.
+\begin{definizione}[Aliasing]
+Due modi distinti in continuo danno la stessa sequenza di campioni: il modo veloce finge di essere
+quello lento.
+\end{definizione}
+Campionando il parallelo dei due oscillatori: $G_d(z)=\frac{(\ast)}{(z-p_{d1})^2(z-p_{d1}^*)^2}$,
+$p_{d1}=\e^{j3\pi/4}$ -> molteplicità fittizia, si possono perdere raggiungibilità e osservabilità
+(es.\ oscillatore $\pm j\omega$ con $T=\pi/\omega$: $\Phi=-I$).
+
+\section{\texorpdfstring{Mappa completa $s\to z$}{Mappa completa s -> z}}
+\lezione{L9}
+\begin{equation}
+  \e^{\sigma t}\e^{\pm j\omega t}
+  \;\freccia[t=kT]\;
+  \big(\e^{\sigma T}\big)^k\big(\e^{\pm j\omega T}\big)^k=\rho^k\e^{\pm j\theta k},
+  \qquad \rho=\e^{\sigma T},\ \ \theta=\omega T .
+\end{equation}
+\paragraph{A Nyquist} ($\Omega_NT=\pi$): la coppia va in un solo punto sul semiasse reale negativo.
+\begin{equation}
+  \e^{\sigma kT}\e^{\pm j\pi k}=(-\rho)^k
+  \;\freccia\;
+  p_d=-\e^{\sigma T}:
+\end{equation}
+$\sigma=0$ -> $-1$ ($\cos\Omega_Nt$ -> $1,-1,\dots$; $\sin\Omega_Nt$ -> tutti zero); $\sigma<0$ ->
+$(-1,0)$, segno alterno smorzato; $\sigma>0$ -> $<-1$.
+\paragraph{Poli reali.} $p<0\to0<\e^{pT}<1$, $p=0\to1$, $p>0\to\e^{pT}>1$.
+\begin{soluzione}[Mappa $s\to z$]
+Nella striscia $|\omega|\le\Omega_N$: semipiano sinistro -> dentro il cerchio unitario, destro ->
+fuori, asse immaginario -> sul cerchio; fuori dalla striscia si ripiega dentro (aliasing).
+\end{soluzione}
+\paragraph{Come leggere un polo discreto.} distanza dall'origine -> velocità (vicino al bordo =
+lento); angolo -> frequenza (vicino a $-1$ = alta, fino a $\Omega_N$). Polo reale $p_d=\e^{-T/\tau}$:
+$\tau/T=-1/\ln p_d$ campioni per scendere al $37\%$ ($0{,}5\to1{,}4$; $0{,}99\to100$).
+
+\section{\texorpdfstring{$T$ troppo piccolo}{T troppo piccolo}}
+\lezione{L9}
+\paragraph{Poli ammassati vicino a 1.}
+\begin{equation}
+  \e^{pT}=1+pT+\frac{(pT)^2}{2}+\dots
+  \;\freccia\;
+  p_d\approx1+pT\to1,\qquad p_{d1}-p_{d2}\approx(p_1-p_2)\,T .
+\end{equation}
+Es.\ $-10$ e $-20$ con $T=10^{-6}$~s: $0{,}999990-0{,}999980=10^{-5}$.
+\begin{soluzione}[Bit e frequenza di campionamento]
+Per distinguere i poli discreti servono molti bit, e il numero di bit cresce con la frequenza di
+campionamento: $T\downarrow$ -> $\#\text{bit}\uparrow$.
+\end{soluzione}
+\paragraph{La forma espansa è peggio.}
+\begin{equation}
+  (z-p_{d1})(z-p_{d2})=z^2-\underbrace{(p_{d1}+p_{d2})}_{\#\text{bit}}\,z
+  +\underbrace{p_{d1}\,p_{d2}}_{2\,\#\text{bit}}:
+\end{equation}
+la separazione è nel discriminante $(p_{d1}-p_{d2})^2=10^{-10}$ -> con pochi bit i poli si fondono,
+diventano complessi o uno va in $z=1$. Rimedio: \emph{cascata} di primi ordini,
+\begin{equation}
+  w(k)=p_{d1}\,w(k-1)+b_0u(k)+b_1u(k-1),\qquad y(k)=p_{d2}\,y(k-1)+w(k-1).
+\end{equation}
+\paragraph{Operatore delta} (Goodwin; anche $\e^{AT}\to I$ per $T\to0$): calcolo l'incremento.
+\begin{equation}
+  x_d(k+1)-x_d(k)=T\tilde A\,x_d(k)+T\tilde B\,u_d(k),\quad
+  \tilde A=\frac{\e^{AT}-I}{T},\ \tilde B=\frac{\Gamma}{T}
+  \;\freccia\;
+  \tilde\lambda=\frac{\e^{\lambda T}-1}{T}\to\lambda .
+\end{equation}
+\paragraph{Pseudo-derivata} (derivata all'indietro del segnale quantizzato a passo $q$).
+\begin{equation}
+  y_{der}(k)=\frac{y_q(k)-y_q(k-1)}{T}
+  \;\freccia[\Zt]\;
+  \frac{Y_{der}}{Y_q}=\frac{1-z^{-1}}{T}:
+\end{equation}
+impulsi isolati alti multipli di $q/T$, \emph{più alti se $T$ diminuisce} -> passa-basso dopo la
+derivata ($\frac{1-a}{1-az^{-1}}$ o media mobile, prezzo un ritardo).
+\begin{soluzione}[Evitare una frequenza di campionamento eccessiva]
+Più bit nei calcoli e nei coefficienti, pseudo-derivata peggiore.
+\end{soluzione}
+
+\section{\texorpdfstring{$T$ troppo grande}{T troppo grande}}
+\lezione{L9}
+$K_p=1$ con $e(t)=\sin\Omega t$, $\Omega=\frac{\Omega_N}{2}$: $\Omega T=\frac\pi2$, $p_d=\pm j$ ->
+campioni $0,1,0,-1$ -> la tenuta dà una scala con lo stesso periodo. Fourier:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item fondamentale $0{,}90\,\sin\big(\Omega(t-T/2)\big)$, con $0{,}90=\sin\frac\pi4/\frac\pi4$;
+  \item armoniche dispari $3\Omega$ ($0{,}30$), $5\Omega$ ($0{,}18$), $7\Omega$ ($0{,}13$), intorno a
+        $\Omega_s$ ($3\Omega=\Omega_s-\Omega$, $5\Omega=\Omega_s+\Omega$).
+\end{itemize}
+\begin{soluzione}[Campionatore e tenuta non ricostruiscono il segnale]
+Fondamentale attenuata e in ritardo di $T/2$, più armoniche intorno ai multipli di $\Omega_s$; il
+processo le filtra oppure no.
+\end{soluzione}
+
+\section{Risposta in frequenza della ZOH}
+\lezione{L10}
+\paragraph{$H_0(s)$.} campionatore impulsivo $\sum_ku_d(k)\delta(t-kT)$ + un blocco che risponde
+all'impulso con il rettangolo:
+\begin{equation}
+  \delta_{-1}(t)-\delta_{-1}(t-T)
+  \;\freccia[\Lap]\;
+  H_0(s)=\frac1s-\frac{\e^{-sT}}{s}=\frac{1-\e^{-sT}}{s}.
+\end{equation}
+\paragraph{Spettro campionato} (repliche ogni $\Omega_s$; sopra $\Omega_N$ si cade in banda: alias).
+\begin{equation}
+  X^*(j\omega)=\frac1T\sum_{n=-\infty}^{+\infty}X\big(j(\omega-n\Omega_s)\big).
+\end{equation}
+\paragraph{Calcolo di $H_0(j\omega)$} (raccolgo $\e^{-j\omega T/2}$; $\e^{jx}-\e^{-jx}=2j\sin x$).
+\begin{equation}
+  H_0(j\omega)=\frac{\e^{-j\omega T/2}\big(\e^{j\omega T/2}-\e^{-j\omega T/2}\big)}{j\omega}
+  =\frac{2j\sin(\omega T/2)}{j\omega}\,\e^{-j\omega T/2}.
+\end{equation}
+\begin{soluzione}[Risposta in frequenza della tenuta]
+\begin{equation}
+  H_0(j\omega)=T\,\mathrm{sinc}\Big(\frac{\omega T}{2}\Big)\,\e^{-j\omega T/2},
+  \qquad \mathrm{sinc}(x)=\frac{\sin x}{x}:
+\end{equation}
+modulo $T$ in $0$, zeri in $\pm\Omega_s,\pm2\Omega_s,\dots$; fase $-\omega T/2$, un ritardo puro di
+$T/2$ ($-\pi/2$ a Nyquist).
+\end{soluzione}
+\paragraph{Nel tempo} (il processo filtra le repliche).
+\begin{equation}
+  u_d(k)=\sin(\omega kT)
+  \;\freccia[H_0]\;
+  u_{H1}(t)=\mathrm{sinc}\Big(\frac{\omega T}{2}\Big)\,\sin\Big(\omega t-\omega\frac T2\Big).
+\end{equation}
+Segnale a $0{,}1\,\Omega_s$: fondamentale $0{,}984$, $96{,}8\%$ della potenza; a $0{,}4\,\Omega_s$:
+$0{,}757$, $57{,}3\%$.
+\begin{definizione}[Regole pratiche]
+$\omega\ll\Omega_N$, e tutti i segnali limitati in frequenza: una componente sopra Nyquist ricompare
+più in basso.
+\end{definizione}
+
+\section{\texorpdfstring{Regole per scegliere $T$}{Regole per scegliere T}}
+\lezione{L10}
+\paragraph{Filtro anti-aliasing} (la misura $y+\eta$ ha rumore ad alta frequenza). Prezzo: la fase,
+\begin{equation}
+  \angle\frac{1}{j\omega\tau+1}=-\arctan(\omega\tau):\quad
+  -5{,}7^\circ\ \big(\tfrac{1}{10\tau}\big),\ \ -45^\circ\ \big(\tfrac1\tau\big),\ \
+  -84{,}3^\circ\ \big(\tfrac{10}{\tau}\big)
+\end{equation}
+-> lontano dalla banda o dentro il progetto, $P^*=PF$ (di solito Butterworth del secondo ordine).
+\paragraph{Fattore 100.}
+\begin{equation}
+  \omega_f\ge10\,\omega_{max},\ \ \Omega_s\ge10\,\omega_f
+  \;\freccia\;
+  \Omega_s\ge100\,\omega_{max}=100\,(2\pi\,\mathrm{BW})
+\end{equation}
+($\mathrm{BW}=100$~Hz -> $F_s\ge10$~kHz); con il filtro nel progetto bastano 10--30.
+\paragraph{Disturbi} (massa unitaria, gradino di $d$ subito dopo il campione: fino al campione
+successivo l'anello è aperto).
+\begin{equation}
+  y(2T)=\frac{(T-\varepsilon)^2}{2}
+  \;\freccia\;
+  3\sigma\,\frac{T^2}{2}=\Delta_{MAX}
+  \;\freccia\;
+  T\le\sqrt{\frac{2M\,\Delta_{MAX}}{3\sigma}}
+\end{equation}
+($1$~kg, $\sigma=0{,}1$~N, $\Delta_{MAX}=1~\mu$m -> $T\le2{,}58$~ms).
+\paragraph{Tempo di salita} (4--10 campioni in $T_R$, $B\,T_R\approx0{,}4$).
+\begin{equation}
+  T_R=(4\div10)\,T
+  \;\freccia\;
+  \omega_B=\Omega_s\,\frac{0{,}4}{4\div10}\in\Big[\frac{\Omega_s}{25},\frac{\Omega_s}{10}\Big]
+  \;\freccia\;
+  \omega_B<\frac{\Omega_s}{10}.
+\end{equation}
+\begin{soluzione}[Come scegliere $T$]
+Compromesso fra: (1) dinamica, $\Omega_s\ge(10\div25)\,\omega_B$; (2) anti-aliasing,
+$\Omega_s\ge100\,\omega_{max}$ o filtro nel progetto; (3) hardware: bit, pseudo-derivata,
+$T>T_{ADC}+T_{CPU}+T_{DAC}$; (4) disturbi, $T\le\sqrt{2M\Delta_{MAX}/(3\sigma)}$; (5) purezza della
+tenuta, $\omega\ll\Omega_N$. Non basta Shannon.
+\end{soluzione}
+
+\newpage
+\part{Dal modello al controllo}
+
+\section{Risposta in frequenza discreta}
+\lezione{L10, L11}
+\paragraph{Nel continuo} ($G(s)$ stabile BIBO, finito il transitorio).
+\begin{equation}
+  u=\sin\omega t\;\freccia\;y(t)\simeq M\sin(\omega t+\varphi),\qquad M=|G(j\omega)|,\quad
+  \varphi=\angle G(j\omega).
+\end{equation}
+Nel discreto: $u_d(k)=\cos(\theta k)$, $\theta=\omega T$ (Unità 5, cap.~2).
+\paragraph{Trasformata del coseno} (due esponenziali $p=\e^{\pm j\theta}$, $\Zt[p^k]=\frac{z}{z-p}$).
+\begin{equation}
+  U_d(z)=\frac12\Big[\frac{z}{z-\e^{j\theta}}+\frac{z}{z-\e^{-j\theta}}\Big],
+  \qquad Y_d(z)=G_d(z)\,U_d(z).
+\end{equation}
+\paragraph{Il trucco: dividere per $\boldsymbol{z}$} (fratti di $Y_d/z$; rimoltiplicando per $z$:
+$\frac{z}{z-p}\to p^k$; $G_d$ stabile BIBO, $|p_i|<1$, poli distinti).
+\begin{equation}
+  \frac{Y_d(z)}{z}=\frac12\,G_d(z)\Big[\frac{1}{z-\e^{j\theta}}+\frac{1}{z-\e^{-j\theta}}\Big]
+  =\sum_{i=1}^{n}\frac{R_i}{z-p_i}+\frac{R_{n+1}}{z-\e^{j\theta}}+\frac{R_{n+2}}{z-\e^{-j\theta}}.
+\end{equation}
+$R_ip_i^{\,k}\to0$; restano i residui sul cerchio ($\theta\neq0,\pi$):
+\begin{equation}
+  R_{n+1}=\lim_{z\to\e^{j\theta}}\frac12\,G_d(z)\Big[1+\frac{z-\e^{j\theta}}{z-\e^{-j\theta}}\Big]
+  =\frac12\,G_d(\e^{j\theta}),
+  \qquad R_{n+2}=\frac12\,G_d(\e^{-j\theta}).
+\end{equation}
+\paragraph{Simmetria hermitiana} (coefficienti reali -> $G_d(z^*)=G_d^*(z)$;
+$G_d(\e^{\pm j\theta})=N\e^{\pm j\varphi}$).
+\begin{equation}
+  y_{ss}(k)=\Zt^{-1}\Big[\frac{N}{2}\Big(\frac{\e^{j\varphi}z}{z-\e^{j\theta}}
+  +\frac{\e^{-j\varphi}z}{z-\e^{-j\theta}}\Big)\Big]
+  =N\,\frac{\e^{j(\theta k+\varphi)}+\e^{-j(\theta k+\varphi)}}{2}=N\cos(\theta k+\varphi).
+\end{equation}
+\begin{soluzione}[Risposta in frequenza discreta]
+$G_d(z)$ stabile BIBO, $u_d(k)=\cos(\theta k)$: a regime
+\begin{equation}
+  y_{ss}(k)=N\cos(\theta k+\varphi),\qquad N=|G_d(\e^{j\theta})|,\quad \varphi=\angle G_d(\e^{j\theta}).
+\end{equation}
+Si calcola sul \emph{cerchio unitario}: $\theta$ da $0$ a $\pi$ -> $\omega$ da $0$ a $\Omega_N$.
+\end{soluzione}
+\paragraph{Confronto con il continuo} (equivalente con tenuta, a bassa frequenza).
+\begin{equation}
+  G_d(\e^{j\omega T})\approx G(j\omega)\,\e^{-j\omega T/2}
+\end{equation}
+Es.\ $\frac{10}{s+10}$, $T=0{,}1$~s, $\theta=0{,}5$: moduli $0{,}894$ e $0{,}903$, fasi $-26{,}6^\circ$ e
+$-43{,}3^\circ$ ($-40{,}9^\circ$ con il ritardo). Verso Nyquist le differenze crescono -> nell'identificazione
+la tenuta va corretta (Unità 7, cap.~9).
+\paragraph{Metodo grafico (solo l'idea).} \peresame{} non viene chiesto. Niente Bode nel discreto:
+vettori da zeri e poli al punto $\e^{j\theta}$ del cerchio.
+\begin{equation}
+  G_d(z)=\frac{z+0{,}4}{z-0{,}4}
+  \;\freccia\;
+  |G_d(\e^{j\theta})|=\frac{\ell_1}{\ell_2},\qquad \angle G_d(\e^{j\theta})=\alpha-\beta
+\end{equation}
+(in generale $|k_G|$ per il prodotto delle lunghezze dagli zeri diviso quello dai poli; somma degli
+angoli dagli zeri meno somma degli angoli dai poli).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\theta=0$: $\ell_1=1{,}4$, $\ell_2=0{,}6$ -> $|G_d|=2{,}33$, fase $0$;
+  \item $\theta=\frac\pi2$: $\ell_1=\ell_2$ -> $|G_d|=1$; $\beta>\alpha$ -> fase negativa ($-43{,}6^\circ$);
+  \item $\theta=\pi$: $\ell_1=0{,}6$, $\ell_2=1{,}4$ -> $|G_d|=0{,}43$, fase $0$.
+\end{itemize}
+-> modulo decrescente, fase negativa: sembra un passa-basso, ma non è un Bode (asse lineare in
+$\theta$, modulo non in dB). Oltre $\pi$: modulo speculare, fase di segno opposto.
+\paragraph{Esempio: integratore discreto} $G_d(z)=\frac{z}{z-1}$ ($\ell_1=1$, $\alpha=\theta$;
+$\e^{j\theta}-1=\e^{j\theta/2}\,2j\sin\frac\theta2$ -> $\ell_2=2\sin\frac\theta2$,
+$\beta=\frac\theta2+\frac\pi2$).
+\begin{equation}
+  |G_d(\e^{j\theta})|=\frac{1}{2\sin(\theta/2)},\qquad \angle G_d(\e^{j\theta})=\frac\theta2-\frac\pi2
+\end{equation}
+-> per $\theta\to0$ modulo $\to\infty$ e fase $\to-90^\circ$: come $1/s$.
+
+\section{Limiti dell'attuatore}
+\lezione{L11}
+\paragraph{Perché interessano.} la risposta dipende dall'ampiezza (non linearità). Identificazione
+con una sinusoide: se l'attuatore satura -> ampiezza applicata minore di quella che credo -> guadagno
+stimato più piccolo del vero.
+\paragraph{La catena.} CPU -> D/A -> attuatore (ACT) -> processo; sulla misura il filtro LPF (Unità 5,
+cap.~7).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $u_d(k)$: un numero, solo informazione (quanta energia trasferire);
+  \item $u_H(t)$: tensione o corrente proporzionale, contenuto energetico trascurabile;
+  \item ACT: la grandezza fisica per il processo (forza o coppia, calore, tensione o corrente).
+\end{itemize}
+\begin{definizione}[``All actuators have limitations!'']
+Ogni attuatore ha limiti in \emph{ampiezza}, in \emph{frequenza} e nella \emph{forma d'onda}.
+\end{definizione}
+\paragraph{Il ponte H} (coppia $\propto$ corrente; una diagonale o l'altra -> $\pm V_{DC}$; avvolgimento
+di resistenza $R$).
+\begin{equation}
+  I_{MAX}\approx\frac{V_{DC}}{R}
+  \;\freccia\;
+  -I_{MAX}\le i\le I_{MAX}\quad(\text{saturazione}).
+\end{equation}
+\paragraph{Un limite che non è fisso.} la bemf riduce la tensione disponibile in un verso e la
+aumenta in frenata -> saturazione non nota con precisione; di solito la si valuta in modo
+\emph{statico}.
+\begin{soluzione}[Limiti dell'attuatore]
+Prima di comandare o identificare: conoscere i limiti e scegliere ampiezza, frequenza e forma del
+segnale perché l'attuatore non saturi; altrimenti il processo riceve un ingresso diverso da quello
+calcolato e controllo e identificazione sono falsati.
+\end{soluzione}
+In laboratorio (ponte H in tensione): fronti ripidi saturano anche con un valore finale ragionevole
+(cap.~3).
+
+\section{Inversione del processo e retroazione}
+\lezione{L11}
+\paragraph{Quale ingresso serve?} per avere $y^*(t)$:
+\begin{equation}
+  U(s)=P^{-1}(s)\,Y^*(s)\;\freccia\;Y(s)=P(s)\,P^{-1}(s)\,Y^*(s)=Y^*(s).
+\end{equation}
+Strumento formale: mostra i limiti di \emph{ampiezza} e di \emph{forma}. $P$ strettamente propria ->
+$P^{-1}$ contiene derivate.
+\paragraph{Massa: gradino di velocità} ($M=1$, $\dot v=F$, $P(s)=\frac{V(s)}{F(s)}=\frac1s$).
+\begin{equation}
+  U(s)=P^{-1}(s)\,Y^*(s)=s\cdot\frac1s=1\;\freccia[\Lap^{-1}]\;u(t)=\delta(t)
+\end{equation}
+-> ampiezza infinita, non realizzabile.
+\paragraph{Rampa di velocità} (fino a $H$ in $T_1$): forza = rettangolo alto $H/T_1$ e largo $T_1$ ->
+realizzabile; $u_{max}=H/T_1$, per $T_1\to0$ torna l'impulso. Se $H/T_1>F_{max}$ la velocità non
+arriva a $H$ (es.\ $F_{max}=4$, $H=1$, $T_1=0{,}1$: si ferma a $0{,}4$).
+\paragraph{Motore DC comandato in tensione} ($\tau_m=k_t\,i_a$; velocità a rampa -> corrente a
+rettangolo $I^*$; inverto $\frac{1}{sL+R}$).
+\begin{equation}
+  V^*(s)=(sL+R)\,I^*(s)\;\freccia[\Lap^{-1}]\;v^*(t)=R\,I^*(t)+L\,\frac{dI^*}{dt}
+\end{equation}
+-> due impulsi, non realizzabile ($L=2$~mH, da $0$ a $1$~A in $0{,}1$~ms: $20$~V). Velocità
+parabola--retta--parabola -> corrente a trapezio -> tensione = trapezio $+$ due rettangoli,
+realizzabile.
+\paragraph{Solo feedforward con $\hat P^{-1}$?} quattro problemi:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $P$ non è noto: ho solo una stima $\hat P$;
+  \item $P$ cambia nel tempo;
+  \item $P$ può non essere invertibile (risolvibile se il profilo è noto in forma analitica: CNC);
+  \item $P$ instabile -> niente feedforward.
+\end{enumerate}
+\paragraph{La retroazione inverte da sola.}
+\begin{equation}
+  \frac{Y}{Y^*}=\frac{CP}{1+CP}=T,\qquad \frac{U}{Y^*}=\frac{C}{1+CP}=\frac{T}{P}\approx P^{-1}
+\end{equation}
+con il processo \emph{vero}, se e solo se $|CP|\gg1$ ($T\approx1$) -> solo fino a $\omega_{MAX}$.
+\begin{soluzione}[Inversione e retroazione]
+$U=P^{-1}Y^*$ dice quale comando serve e se è realizzabile: fronti ripidi -> impulsi o saturazione
+-> profilo addolcito (rampa, poi parabola--retta--parabola). La retroazione dà $U\approx P^{-1}Y^*$
+solo dove $|CP|\gg1$, e solo a regime: mancano i transitori (cap.~4).
+\end{soluzione}
+
+\section{Feedforward + feedback}
+\lezione{L12}
+\paragraph{Solo il regime.} la risposta in frequenza descrive il regime; nei transitori contano
+anche i modi del sistema.
+\paragraph{Profilo CNC} (massa unitaria, $F=s^2X$; posizione parabola--retta--parabola,
+$t_3-t_2=t_1$): quattro gradini.
+\begin{equation}
+  F^*(t)=\delta_{-1}(t)-\delta_{-1}(t-t_1)-\delta_{-1}(t-t_2)+\delta_{-1}(t-t_3)
+  \;\freccia[\Lap]\;
+  F^*(s)=\frac1s\big[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\big]
+\end{equation}
+$X^*=F^*/s^2$; il gradino $\frac1s$ è il ``mattone'' $F'_{ideal}$.
+\paragraph{Solo retroazione} ($\frac{C}{1+CP}=\frac{T}{P}$, $P^{-1}=s^2$).
+\begin{equation}
+  \tilde F=X^*\,\frac{C}{1+CP}=F'\big[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\big],
+  \qquad F'=\frac{1}{s^3}\,\frac{C}{1+CP}=\frac{T(s)}{s}\neq\frac1s
+\end{equation}
+-> il mattone è la risposta al gradino dell'anello chiuso (contiene i modi di $\frac{C}{1+CP}$) ->
+$X\neq X^*$; servirebbe $T=1$ a tutte le frequenze.
+\paragraph{Retroazione + feedforward} (il riferimento entra anche in $s^2=P^{-1}$;
+$u=u_{ff}+u_{fb}$).
+\begin{equation}
+  X=\frac{1}{s^2}\big[s^2X^*+C(X^*-X)\big]
+  \;\freccia\;
+  X\Big(1+\frac{C}{s^2}\Big)=X^*\Big(1+\frac{C}{s^2}\Big)
+  \;\freccia\;
+  X=X^*.
+\end{equation}
+Modello esatto -> errore nullo, $C$ non lavora; altrimenti $C$ corregge il resto. Es.\
+$C(s)=100+20s$: con la sola retroazione la forza a $t=0{,}05$; $0{,}2$; $0{,}5$ vale $0{,}70$; $1{,}14$;
+$1{,}03$ invece di $1$; con massa vera $1{,}2$ errore massimo $0{,}012$ (solo FB) contro $0{,}002$
+(FB $+$ FF).
+\begin{soluzione}[Feedforward + feedback]
+Il feedforward ($P^{-1}$, dal modello) dà il comando anche nei transitori; la retroazione corregge
+errori di modello, non linearità e disturbi: ``99\% FF, 1\% FBK''. Serve il modello ->
+identificazione (Unità 7).
+\end{soluzione}
+In pratica la doppia derivata non si implementa: si progetta la traiettoria e l'accelerazione è già
+nota; con un riferimento arbitrario (missile, drone) la derivata va stimata.
+
+\newpage
+\part{Identificazione}
+
+\section{Il modello per il controllo}
+\lezione{L12}
+\paragraph{Rappresentazione esigente: il circuito RC.}
+\begin{gather}
+  v_{in}=v_R+v_{out},\quad v_R=R\,i,\quad i=C\,\frac{dv_{out}}{dt}
+  \;\freccia\;
+  v_{in}=RC\,\frac{dv_{out}}{dt}+v_{out}\\
+  \freccia[\Lap]\;
+  \frac{V_{out}(s)}{V_{in}(s)}=\frac{1}{sRC+1}=P(s),\qquad RC=\tau
+\end{gather}
+Per comandarlo: $V_{in}^*=(sRC+1)\,V^*$ -> serve solo $RC$ (gradino: $v_{out}=1-\e^{-t/\tau}$, $63\%$ a
+$t=\tau$).
+\paragraph{Misuro la corrente} (derivo la maglia, $v_{out}=\frac1C\int_0^t i\,d\tau$).
+\begin{gather}
+  \frac{dv_{in}}{dt}=R\,\frac{di}{dt}+\frac1C\,i
+  \;\freccia[\Lap]\;
+  \frac{I(s)}{V_{in}(s)}=\frac{sC}{sRC+1}=\frac1R\,\frac{s}{s+\frac{1}{RC}}\\
+  V_{in}=\frac1s
+  \;\freccia\;
+  I(s)=\frac1R\cdot\frac{1}{s+\frac{1}{RC}}
+  \;\freccia[\Lap^{-1}]\;
+  i(t)=\frac1R\,\e^{-t/RC}
+\end{gather}
+-> $i(0)=\frac1R$ dà $R$; $37\%$ a $t=\tau$ dà $RC$; $C=RC/R$.
+\paragraph{Rappresentazione meno esigente: il motore DC.}
+\begin{definizione}[Modello per il controllo]
+Modello usato come base per il progetto del controllore: variabili di stato, funzione di
+trasferimento oppure risposta in frequenza.
+\end{definizione}
+\paragraph{Comandato in corrente} (parametri fisici $k_t$, $J$, $B$).
+\begin{equation}
+  \frac{\Omega}{I}=\frac{k_t}{Js+B}\;\freccia[\div J]\;\frac{k}{s+p},\qquad k=\frac{k_t}{J},\quad p=\frac BJ.
+\end{equation}
+\paragraph{Comandato in tensione ($L=0$)} (bemf $k_t\Omega$ in retroazione).
+\begin{gather}
+  \frac{\Omega(s)}{V(s)}=\frac{\frac{k_t}{R}\cdot\frac{1}{sJ+B}}{1+\frac{k_t^2}{R}\cdot\frac{1}{sJ+B}}
+  =\frac{k_t/R}{sJ+B+k_t^2/R}\\
+  \freccia[\div J]\;
+  \frac{\Omega(s)}{V(s)}=\frac{k'}{s+p'},\qquad k'=\frac{k_t}{RJ},\quad p'=\frac{B+k_t^2/R}{J}
+\end{gather}
+-> per la relazione ingresso--uscita bastano due numeri, non tutti i parametri (disturbo--uscita:
+serve una seconda funzione di trasferimento).
+
+\section{L'identificazione}
+\lezione{L12}
+\begin{definizione}[Procedura di identificazione]
+Procedura per ottenere un modello del sistema basata sull'osservazione dei suoi ingressi e delle sue
+uscite. Solo sistemi \emph{lineari}: con saturazione o attrito coulombiano la sovrapposizione non
+vale -> segnali di prova piccoli.
+\end{definizione}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{Parametrica:} \emph{numeri}: parametri fisici, o coefficienti di equazione
+        differenziale, funzione di trasferimento, matrici $A,B,C,D$;
+  \item \textbf{Non parametrica:} \emph{comportamento}: risposta impulsiva, al gradino, sinusoidale.
+\end{itemize}
+\paragraph{Risposta impulsiva} (con la convoluzione dà la risposta a qualunque ingresso).
+\begin{equation}
+  y(t)=\int_0^t g(\tau)\,u(t-\tau)\,d\tau
+  \;\freccia[\Lap]\;
+  Y(s)=G(s)\,U(s),\quad g(t)=\Lap^{-1}[G(s)].
+\end{equation}
+L'impulso non si applica (durata nulla, ampiezza infinita): $g$ è la derivata della risposta al
+gradino, $\delta(t)=\frac{d}{dt}\delta_{-1}(t)$.
+\paragraph{Risposta in frequenza per punti} (BIBO stabile; una frequenza alla volta -> modello non
+parametrico).
+\begin{equation}
+  A\sin(\omega t)
+  \;\freccia[t\gg0]\;
+  A\,|G(j\omega)|\sin\big(\omega t+\angle G(j\omega)\big).
+\end{equation}
+
+\section{Limiti dell'identificazione}
+\lezione{L12}
+\paragraph{1.\enspace Ipotesi strutturali e stabilità BIBO.} servono la stabilità BIBO (poli con
+$\mathrm{Re}[s]<0$) e il numero di integratori: basta la struttura, non i valori dei parametri.
+\paragraph{2.\enspace Identificazione ad anello chiuso} ($P$ instabile stabilizzato da $C$;
+$r=\sin\omega t$, $W$ stabile -> a regime tutto sinusoidale).
+\begin{equation}
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)},\qquad
+  y=|W|\sin(\omega t+\angle W),\quad u=B\sin(\omega t+\Phi).
+\end{equation}
+\begin{soluzione}[Identificazione ad anello chiuso]
+Misuro $u$ e $y$, ingresso e uscita del processo, e confronto ampiezze e fasi:
+\begin{equation}
+  |P(j\omega)|=\frac{|W(j\omega)|}{B},
+  \qquad
+  \angle P(j\omega)=\angle W(j\omega)-\Phi .
+\end{equation}
+\end{soluzione}
+Circolo vizioso (serve un controllore per identificare): bastano ipotesi blande sulla
+\emph{struttura} (luogo delle radici, guadagno piccolo -> stabile).
+\paragraph{3.\enspace Misure con il computer.} sinusoide campionata -> la ZOH dà una scala: ampiezza
+$\times\,\mathrm{sinc}(\omega T/2)$, fase in ritardo di $T/2$ -> modulo un po' più basso, fase molto
+più bassa vicino a $\Omega_N$. Voglio $G(s)$ -> correggo (cap.~9); mi basta $G_d(z)$ -> nessuna
+correzione.
+
+\section{Identificazione non parametrica}
+\lezione{L13, L14}
+\paragraph{Obiettivo.} modulo e fase su un insieme di frequenze, da $N$ campioni di ingresso e uscita:
+\begin{equation}
+  u_d(k)=A\sin(\omega_0kT)
+  \;\freccia[G_d]\;
+  y_d(k)=A\,|G_d(\e^{j\omega_0T})|\sin\big(\omega_0kT+\angle G_d(\e^{j\omega_0T})\big).
+\end{equation}
+\paragraph{DFT su $N$ campioni} ($Y_m$: quanto il segnale somiglia a un esponenziale che fa $m$ giri
+in $N$ campioni).
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1} y(k)\,\e^{-j2\pi\frac{km}{N}},\qquad m=0,\dots,N-1.
+\end{equation}
+\paragraph{Risoluzione} ($m$ giri in $NT$ secondi).
+\begin{equation}
+  \omega=\frac{2\pi m}{NT}
+  \;\freccia\;
+  \omega=m\,\frac{\Omega_s}{N}=m\,\Delta\Omega,\qquad \Delta f=\frac{1}{NT}.
+\end{equation}
+\begin{definizione}[Bin della DFT]
+Con $F_s=1/T$ e $N$ campioni la DFT descrive \emph{esattamente} solo somme di sinusoidi alle
+frequenze della griglia:
+\begin{equation}
+  \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{2\pi}{NT},\qquad \ell=0,1,\dots,\frac N2-1\ \
+  (\ell\ \text{intero}),\qquad \Delta f=\frac{F_s}{N}.
+\end{equation}
+\end{definizione}
+Su un bin: $Y_m\neq0$ solo per $m=\ell$ e $m=N-\ell$. Fuori bin (periodi non interi nella finestra):
+picco allargato con code lente -> uso solo frequenze sui bin.
+\paragraph{Dimostrazione: serie geometrica} (ragione $r=\e^{j2\pi q/N}$, $q$ intero).
+\begin{gather}
+  S(q)=\sum_{k=0}^{N-1}\e^{j2\pi\frac{kq}{N}}=\sum_{k=0}^{N-1}r^k
+  \;\freccia\;
+  S-rS=1-r^N \\
+  r\neq1:\ \ S=\frac{1-r^N}{1-r},\ \ r^N=\e^{j2\pi q}=1
+  \;\freccia\;
+  S=0;\qquad r=1\ (q\ \text{multiplo di }N):\ \ S=N.
+\end{gather}
+\begin{soluzione}[Serie geometrica sui bin]
+\begin{equation}
+  \sum_{k=0}^{N-1}\e^{j2\pi\frac{kq}{N}}=
+  \begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases}
+\end{equation}
+\end{soluzione}
+\paragraph{Eulero sul seno} (su un bin $\omega_\ell kT=2\pi\ell k/N$: $T$ si semplifica;
+$\sin x=\frac{\e^{jx}-\e^{-jx}}{2j}$).
+\begin{gather}
+  y_d(k)=A\sin\Big(2\pi\frac{\ell k}{N}\Big)
+  =\frac{A}{2j}\Big[\e^{j2\pi\frac{\ell k}{N}}-\e^{-j2\pi\frac{\ell k}{N}}\Big] \\
+  \freccia\;
+  Y_m=\frac{A}{2j}\sum_{k=0}^{N-1}\e^{j2\pi\frac{(\ell-m)k}{N}}
+  -\frac{A}{2j}\sum_{k=0}^{N-1}\e^{-j2\pi\frac{(\ell+m)k}{N}}
+  =\frac{A}{2j}\Big[S(\ell-m)-S\big(-(\ell+m)\big)\Big]
+\end{gather}
+\paragraph{Tre casi} ($1\le\ell<\frac N2$): $m=\ell$ -> solo $\ell-m=0$ è multiplo di $N$;
+$m=N-\ell$ -> solo $-(\ell+m)=-N$; altri $m$ -> nessuno dei due.
+\begin{align}
+  m=\ell
+    &\;\freccia\; Y_\ell=\frac{A}{2j}\,[N-0]=\frac{NA}{2j}=-j\,\frac{NA}{2} \\
+  m=N-\ell
+    &\;\freccia\; Y_{N-\ell}=\frac{A}{2j}\,[0-N]=+j\,\frac{NA}{2} \\
+  m\neq\ell,\ N-\ell
+    &\;\freccia\; Y_m=\frac{A}{2j}\,[0-0]=0
+\end{align}
+\paragraph{DFT dell'ingresso.} è il conto appena fatto, con $u_d(k)=A\sin(\omega_\ell kT)=
+A\sin(2\pi\ell k/N)$.
+\begin{soluzione}[DFT dell'ingresso]
+\begin{equation}
+  U_\ell=\frac{NA}{2j}=-j\,\frac{NA}{2},
+  \qquad
+  U_{N-\ell}=+j\,\frac{NA}{2}=U_\ell^*,
+  \qquad
+  U_m=0\ \text{altrove}.
+\end{equation}
+Stesso modulo $\frac{NA}{2}$, fase $-90^\circ$ e $+90^\circ$ (simmetria hermitiana). Verifica: $A=1$,
+$N=32$, $\ell=5$ -> $-16j$ e $+16j$.
+\end{soluzione}
+\paragraph{DFT dell'uscita} (a regime; $B_0=A\,|G_d|$, $\varphi_0=\angle G_d$; addizione del seno).
+\begin{gather}
+  y_d(k)=B_0\sin(\omega_\ell kT+\varphi_0)=B_c\cos(\omega_\ell kT)+B_s\sin(\omega_\ell kT) \\
+  B_c=B_0\sin\varphi_0,\ \ B_s=B_0\cos\varphi_0
+  \;\freccia\;
+  B_0=\sqrt{B_c^2+B_s^2},\ \ \varphi_0=\mathrm{atan}\frac{B_c}{B_s}
+\end{gather}
+Eulero: il coseno dà $+\frac N2$, il seno $\frac{N}{2j}=-j\frac N2$:
+\begin{gather}
+  Y_m=B_c\,\frac{S(\ell-m)+S(-(\ell+m))}{2}+B_s\,\frac{S(\ell-m)-S(-(\ell+m))}{2j} \\
+  \freccia\;
+  Y_\ell=\frac N2\,(B_c-jB_s),\qquad Y_{N-\ell}=\frac N2\,(B_c+jB_s)=Y_\ell^*,\qquad Y_m=0\
+  \text{altrove}.
+\end{gather}
+\paragraph{Il rapporto delle DFT} (righe nello stesso bin $\ell$).
+\begin{gather}
+  \frac{Y_\ell}{U_\ell}=\frac{\frac N2\,(B_c-jB_s)}{\frac N2\cdot\frac{A}{j}}
+  =\frac{j\,(B_c-jB_s)}{A}=\frac{B_s+j\,B_c}{A} \\
+  \freccia\;
+  \frac{Y_\ell}{U_\ell}=\frac{B_0(\cos\varphi_0+j\sin\varphi_0)}{A}=\frac{B_0}{A}\,\e^{j\varphi_0}
+  =|G_d|\,\e^{j\angle G_d}.
+\end{gather}
+\begin{soluzione}[Risposta in frequenza dalla DFT]
+Ingresso sinusoidale su un bin, solo la parte a regime:
+\begin{equation}
+  G_d(\e^{j\omega_\ell T})=\frac{Y_\ell}{U_\ell},
+  \qquad
+  |G_d|=\frac{|Y_\ell|}{|U_\ell|},\quad \angle G_d=\angle Y_\ell-\angle U_\ell .
+\end{equation}
+Per ogni frequenza basta il rapporto fra due numeri complessi.
+\end{soluzione}
+
+\section{Analizzatore di funzioni di trasferimento}
+\lezione{L13}
+\paragraph{Una frequenza alla volta.} TFA: frequenza iniziale, finale e numero di punti (spaziatura
+lineare o logaritmica); raccoglie a transitorio finito. Al computer: sinusoide -> attendo -> DFT ->
+$Y_\ell/U_\ell$ -> cambio frequenza. Limiti: lungo; con poche frequenze perdo risonanze e
+antirisonanze.
+\paragraph{Il chirp} (frequenza crescente, ampiezza modulata).
+\begin{gather}
+  u_d(k)=A_0+w(k)\,\sin\big[\omega_k\,(kT)\big],\qquad
+  \omega_k=\omega_{START}+\frac kN\,(\omega_{END}-\omega_{START}) \\
+  w(k)=A\,\mathrm{sat}\Big[\frac{k}{0{,}1N}\Big]\,\mathrm{sat}\Big[\frac{N-k}{0{,}1N}\Big]
+\end{gather}
+-> $A_0$ offset; $w$ trapezio (inizio e fine graduali, niente transitori bruschi); spettro circa
+piatto fra $\omega_{START}$ e $\omega_{END}$ -> nessuna risonanza resta scoperta.
+\begin{soluzione}[Strategia]
+Chirp per la visione d'insieme -> una frequenza alla volta attorno ai punti critici: passo largo dove
+non succede nulla, fitto vicino a risonanze e antirisonanze.
+\end{soluzione}
+
+\section{FFT in MATLAB}
+\lezione{L13}
+\paragraph{I dati.} \texttt{ft = fft(detrend(u))}: $N$ numeri complessi. \texttt{detrend} toglie una
+retta (con pochi periodi deforma la sinusoide) -> \texttt{detrend(u,'constant')} toglie solo la media.
+\paragraph{Da indice a frequenza} (MATLAB parte da 1).
+\begin{equation}
+  \text{bin } m
+  \;\freccia\;
+  \texttt{ft(m+1)},\qquad \Omega_s\ \text{manca (coincide con } 0\text{)}.
+\end{equation}
+Es.\ $\omega_\ell=10\,\Delta\Omega$ -> posizioni \texttt{11} e \texttt{N-9}. Errore tipico: cercare il bin
+$\ell$ nella posizione $\ell$.
+\paragraph{Transitorio.} scarto l'inizio (1/5 o 1/10); $N$ = campioni \emph{analizzati} -> frequenze
+multiple di $\Omega_s/N$ su questi, con un numero intero di periodi nella finestra.
+\paragraph{Fase.} rapporto fra numeri complessi; \texttt{angle} dà $[-\pi,\pi]$ -> \texttt{unwrap} toglie
+i salti di $2\pi$.
+\paragraph{Demo.} $\frac{2\pi}{s+2\pi}$, $T=1$~ms, ultimi 20~s di 30: $N=20\,000$, $\Delta f=0{,}05$~Hz;
+a 1~Hz $-45{,}18^\circ$ invece di $-45^\circ$: la differenza $\omega T/2=0{,}00314$~rad è il ritardo
+della ZOH.
+\begin{soluzione}[Risposta in frequenza in MATLAB]
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item frequenze di prova sui bin del blocco analizzato;
+  \item per ogni frequenza: simulo o misuro, scarto il transitorio;
+  \item \texttt{fft(detrend(\dots))} di ingresso e uscita, bin $\ell$ in posizione $\ell+1$;
+  \item $G=Y_\ell/U_\ell$ complesso -> modulo in dB, fase \texttt{unwrap} in gradi, \texttt{semilogx}.
+\end{enumerate}
+\end{soluzione}
+
+\section{Metodo di Welch}
+\lezione{L13}
+Con il rumore la DFT di un solo blocco è irregolare -> record di $M>N$ campioni, $K$ blocchi di $N$
+(sovrapposti o no), DFT di ciascuno, \emph{media}.
+\begin{soluzione}[Metodo di Welch]
+\begin{equation}
+  \overline{|Y_m|}=\frac1K\sum_{i=1}^{K}\big|\mathrm{dft}_i(y)_m\big|
+\end{equation}
+La media non abbassa il fondo ma ne riduce le fluttuazioni -> le righe emergono dal rumore.
+\end{soluzione}
+
+\section{Conto completo}
+\lezione{L13, L14}
+\paragraph{Il segnale.}
+\begin{equation}
+  y_d(k)=\sin(\omega_\ell kT),\ \ \omega_\ell=\ell\,\frac{\Omega_s}{N},\qquad
+  Y_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}},\quad m=0,\dots,N-1.
+\end{equation}
+\paragraph{Sviluppo con Eulero} ($\omega_\ell kT=\frac{\ell}{N}\,\frac{2\pi}{T}\,kT=\frac{2\pi\ell k}{N}$:
+$T$ si cancella).
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1}\sin\Big(\frac{2\pi k\ell}{N}\Big)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big]
+\end{equation}
+\paragraph{Formule che servono.}
+\begin{gather}
+  \sin\alpha\cos\beta=\tfrac12\big[\sin(\alpha+\beta)+\sin(\alpha-\beta)\big],\qquad
+  \sin\alpha\sin\beta=\tfrac12\big[\cos(\alpha-\beta)-\cos(\alpha+\beta)\big] \\
+  \sin\alpha\cos\alpha=\tfrac12\sin2\alpha,\qquad
+  \sin^2\alpha=\tfrac12(1-\cos2\alpha)\iff\cos2\alpha-1=-2\sin^2\alpha \\
+  \sum_{k=0}^{N-1}\cos\frac{2\pi kq}{N}=\begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases},
+  \qquad
+  \sum_{k=0}^{N-1}\sin\frac{2\pi kq}{N}=0\ \ \text{sempre}
+\end{gather}
+-> un seno o un coseno con un numero intero (non nullo) di periodi negli $N$ campioni ha media nulla.
+\paragraph{Caso $m=\ell$} ($\alpha=2\pi k\ell/N$; il seno a frequenza doppia fa $2\ell$ periodi
+interi e somma a zero; $\sin^2\ge0$ resta).
+\begin{gather}
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\sin\alpha\cos\alpha-j\sin^2\alpha\Big]
+  =\sum_{k=0}^{N-1}\Big[\tfrac12\sin2\alpha-j\sin^2\alpha\Big] \\
+  \sum_{k=0}^{N-1}\sin^2\alpha=\frac N2-\frac12\sum_{k=0}^{N-1}\cos\frac{4\pi k\ell}{N}=\frac N2
+  \;\freccia\;
+  Y_\ell=-j\,\frac N2\quad\Big(\text{ampiezza }A:\ Y_\ell=-j\,\frac{NA}{2}\Big)
+\end{gather}
+-> la DFT ``moltiplica e media'': con un seno alla stessa frequenza il prodotto sta sempre dalla
+stessa parte dello zero (media $\frac12$ per campione).
+\paragraph{Caso generale $m\neq\ell$} (formule di prodotto, $\beta=2\pi km/N$; con $m=\ell$ ridà il
+caso precedente).
+\begin{multline}
+  Y_m=\sum_{k=0}^{N-1}\frac12\Big[\sin\frac{2\pi k(\ell+m)}{N}+\sin\frac{2\pi k(\ell-m)}{N}\Big]\\
+  -j\,\frac12\sum_{k=0}^{N-1}\Big[\cos\frac{2\pi k(\ell-m)}{N}-\cos\frac{2\pi k(\ell+m)}{N}\Big]
+\end{multline}
+\paragraph{Caso $m=N-\ell$} ($\ell+m=N$: $\sin2\pi k=0$, $\cos2\pi k=1$; $\ell-m=2\ell-N$ equivale a
+$2\ell$).
+\begin{gather}
+  Y_{N-\ell}=\sum_{k=0}^{N-1}\frac12\sin\frac{4\pi k\ell}{N}
+  -j\,\frac12\sum_{k=0}^{N-1}\Big(\cos\frac{4\pi k\ell}{N}-1\Big) \\
+  \cos2\alpha-1=-2\sin^2\alpha
+  \;\freccia\;
+  Y_{N-\ell}=+j\sum_{k=0}^{N-1}\sin^2\alpha=+j\,\frac N2
+\end{gather}
+\paragraph{Caso $m=-\ell$} ($\ell+m=0$, $\ell-m=2\ell$): stesso conto -> $Y_{-\ell}=+j\,\frac N2$. La
+DFT è periodica in $m$:
+\begin{equation}
+  \e^{-j2\pi k\frac{m+N}{N}}=\e^{-j2\pi\frac{km}{N}}\,\e^{-j2\pi k}=\e^{-j2\pi\frac{km}{N}}
+  \;\freccia\;
+  Y_{m+N}=Y_m,\qquad Y_{-\ell}=Y_{N-\ell}.
+\end{equation}
+\paragraph{Perché tutti gli altri bin sono nulli} ($0\le\ell,m<\frac N2$).
+\begin{equation}
+  t=\ell+m\in[0,N),\qquad b=\ell-m\in\Big(-\frac N2,\frac N2\Big):
+\end{equation}
+compaiono solo sinusoidi con $t$ e $|b|$ periodi interi; se $m\neq\ell$ allora $b\neq0$ e $t\neq0,N$
+-> media nulla -> $Y_m=0$.
+\begin{soluzione}[DFT di una sinusoide su un bin]
+\begin{equation}
+  Y_\ell=-j\,\frac N2,\qquad Y_{N-\ell}=Y_{-\ell}=+j\,\frac N2=Y_\ell^*,\qquad Y_m=0\ \ \text{altrove}
+\end{equation}
+Modulo $\frac N2$ nei due bin; fase $-90^\circ$ in $\ell$ e $+90^\circ$ in $N-\ell$.
+\end{soluzione}
+\paragraph{Segnale reale qualsiasi.}
+\begin{equation}
+  Y_m^*=\sum_{k=0}^{N-1}y_d(k)\,\e^{+j2\pi\frac{km}{N}}=Y_{-m}=Y_{N-m}
+  \;\freccia\;
+  |Y_{N-m}|=|Y_m|,\quad \angle Y_{N-m}=-\angle Y_m
+\end{equation}
+Frequenza angolare discreta: $\theta_\ell=\omega_\ell T=\ell\,\frac{2\pi}{N}\in[0,\pi[$ rad/campione;
+$\theta=\pi$ a Nyquist.
+
+\section{Correzione della tenuta}
+\lezione{L14}
+\paragraph{Cosa voglio.} la risposta di $G(s)$: $u=\sin\omega_\ell t$ ->
+$y=|G(j\omega_\ell)|\sin\big(\omega_\ell t+\angle G(j\omega_\ell)\big)$.
+\paragraph{Cosa misuro.}
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell},
+\end{equation}
+supponendo che in $G$ sia entrata $u(t)$; invece entra la scala $u_H(t)$, in ritardo di $T/2$ e un po'
+più piccola.
+\paragraph{Conseguenza.} ritardo e attenuazione della tenuta finiscono dentro la misura:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)\approx
+  \underbrace{G(j\omega_\ell)}_{\text{processo}}\cdot
+  \underbrace{\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\e^{-j\omega_\ell T/2}}_{\text{tenuta}}
+  \;\neq\; G(j\omega_\ell)
+\end{equation}
+-> fase più bassa di $\omega_\ell T/2$ ($-90^\circ$ a Nyquist), modulo un po' più basso; l'errore
+cresce con la frequenza.
+\paragraph{La tenuta in frequenza} (Unità 5, cap.~6; il processo passa-basso lascia la prima
+armonica).
+\begin{gather}
+  u_{H1}(t)=\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\sin\Big(\omega_\ell t-\frac{\omega_\ell T}{2}\Big)\\
+  \freccia\;
+  y(t)=|G(j\omega_\ell)|\,\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,
+  \sin\Big(\omega_\ell t-\frac{\omega_\ell T}{2}+\angle G(j\omega_\ell)\Big).
+\end{gather}
+\begin{soluzione}[Correzione della tenuta]
+\begin{equation}
+  \mathrm{FR}_{\text{corretta}}(\omega_\ell)=\mathrm{FR}(\omega_\ell)\cdot
+  \frac{1}{\mathrm{sinc}\big(\frac{\omega_\ell T}{2}\big)}\cdot\e^{j\omega_\ell T/2}
+\end{equation}
+Il modulo si divide per la sinc e la fase si anticipa di $\omega_\ell T/2$.
+\end{soluzione}
+\paragraph{La sinc in MATLAB} (\texttt{sinc(x)} $=\sin(\pi x)/(\pi x)$, normalizzata).
+\begin{equation}
+  \mathrm{sinc}\Big(\frac{\omega T}{2}\Big)=\frac{\sin(\omega T/2)}{\omega T/2}
+  =\texttt{sinc(w*T/(2*pi))}=\texttt{sinc(f*T)},\qquad f=\frac{\omega}{2\pi}
+\end{equation}
+-> con \texttt{sinc(w*T/2)} la correzione è sbagliata.
+\paragraph{Legame con l'equivalente discreto.} $G(j\omega)\,\mathrm{sinc}(\omega T/2)\,\e^{-j\omega T/2}$
+è, a meno delle repliche, $G_d(\e^{j\omega T})$ (Unità 6, cap.~1): la correzione riporta a $G(s)$; per
+identificare $G_d(z)$ non serve (cap.~10).
+
+\section{Modello parametrico}
+\lezione{L13, L14}
+\paragraph{Dai punti al modello} ($G$ razionale, gradi $n$ e $d$ scelti da noi).
+\begin{equation}
+  G(s)=\frac{B(s)}{A(s)},\qquad B(s)=b_0+b_1s+\dots+b_ns^n,\quad A(s)=a_0+a_1s+\dots+a_ds^d.
+\end{equation}
+\paragraph{\texttt{invfreqs}} (\texttt{[B,A] = invfreqs(ft, w, n, d, weight)}, frequenze in rad/s).
+\begin{equation}
+  \min_{\{a\},\{b\}}\sum_{k=1}^{N}\mathrm{weight}(k)\,\Big|\underbrace{\mathrm{ft}(k)}_{\text{esperimento}}
+  -\underbrace{\frac{B(j\omega_k)}{A(j\omega_k)}}_{\text{modello}}\Big|^2
+\end{equation}
+In realtà minimizza $\sum\mathrm{weight}\,|\mathrm{ft}\,A-B|^2$, lineare nei coefficienti: un sistema
+lineare senza iterazioni, ma pesa di più le alte frequenze. Pesi nulli dove l'ingresso è debole (primo
+e ultimo $10\%$ del chirp).
+\paragraph{\texttt{invfreqz}} (catena da $u_d$ a $y_d$, tenuta inclusa -> nessuna correzione;
+frequenze $\theta=\omega T$).
+\begin{equation}
+  \texttt{[Bd,Ad] = invfreqz(ft, w*T, n, d, weight)},\quad
+  \min_{\{a_d\},\{b_d\}}\sum_{k=1}^{N}\mathrm{weight}(k)\,
+  \Big|\mathrm{ft}(k)-\frac{B_d(\e^{j\omega_kT})}{A_d(\e^{j\omega_kT})}\Big|^2 .
+\end{equation}
+\paragraph{Demo} ($\frac{2\pi}{s+2\pi}$, chirp da $0{,}1$ a $10$~Hz, $100\,000$ campioni a $1$~kHz,
+$n=0$, $d=1$).
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcc}
+\hline
+stima & modello & polo & guadagno statico \\
+\hline
+vero & $6{,}2832/(s+6{,}2832)$ & $6{,}2832$ & $1$ \\
+\texttt{invfreqs}, punti non corretti & $6{,}2635/(s+6{,}0484)$ & $6{,}0484$ & $1{,}0356$ \\
+\texttt{invfreqs}, punti corretti (cap. 9) & $6{,}2838/(s+6{,}2834)$ & $6{,}2834$ & $1{,}0001$ \\
+\texttt{invfreqz}, punti grezzi & $0{,}006263\,z^{-1}/(1-0{,}993737\,z^{-1})$ & $z=0{,}993737$
+  & $1{,}0000$ \\
+\hline
+\end{tabular}
+\end{center}
+Il polo discreto riportato in $s$: $\ln(0{,}993737)/T=-6{,}2832$, l'equivalente ZOH esatto.
+\paragraph{Perché senza correzione il polo si sposta.} un polo e nessun ritardo: per spiegare la fase
+della tenuta il fit abbassa il polo, poi alza il guadagno per il modulo ($1{,}8^\circ$ a $10$~Hz ->
+polo spostato del $4\%$; chirp fino a $100$~Hz -> polo instabile).
+\paragraph{In MATLAB.} correzione elemento per elemento (\texttt{.*}); \texttt{a'} è la trasposta
+\emph{coniugata} e cambia segno alla fase -> per i vettori complessi \texttt{a.'}.
+\begin{soluzione}[Modello parametrico]
+Dai punti della risposta in frequenza, due strade:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $G(s)$: \texttt{invfreqs} sui punti \emph{corretti} (cap.~9), frequenze in rad/s;
+  \item $G_d(z)$: \texttt{invfreqz} sui punti \emph{grezzi}, frequenze $\theta=\omega T$;
+  \item pesi nulli dove l'ingresso è debole.
+\end{itemize}
+Se il controllore si progetta a tempo discreto la tenuta non interessa: basta \texttt{invfreqz}.
+\end{soluzione}
+Laboratorio 1: \texttt{tfa} e chirp con correzione della tenuta, poi \texttt{invfreqs} e
+\texttt{invfreqz}. Errori tipici: frequenze in rad/s a \texttt{invfreqz}, punti non corretti a
+\texttt{invfreqs}.
+
+\section{Parte nota del processo}
+\lezione{L14}
+\paragraph{L'idea} ($N$, $D$ noti, $G'$ incognita; filtro l'ingresso con $N$ e l'uscita con $D$).
+\begin{gather}
+  G(s)=\frac{N(s)}{D(s)}\,G'(s),\qquad U'(s)=N(s)\,U(s),\quad Y'(s)=D(s)\,Y(s)\\
+  \frac{Y'}{U'}=\frac{D\,Y}{N\,U}=\frac{D}{N}\cdot\frac{N}{D}\,G'
+  \;\freccia\;
+  \frac{Y'(s)}{U'(s)}=G'(s)
+\end{gather}
+\paragraph{Il problema: i filtri devono essere realizzabili} (propri: $\deg\text{num}\le\deg\text{den}$).
+$D(s)=s$ -> derivatore ideale: non causale, amplifica il rumore ($|j\omega|$ cresce con $\omega$).
+\paragraph{Esempio: il motore con uscita in posizione} (ingresso $V_a$, misura $\theta$).
+\begin{gather}
+  V_a=R\,i+L\frac{di}{dt}+k_t\,\Omega
+  \;\freccia[\Lap]\;
+  I(s)=\frac{V_a(s)-k_t\,\Omega(s)}{sL+R}\\
+  J\frac{d\Omega}{dt}=k_t\,i-B\,\Omega
+  \;\freccia[\Lap]\;
+  \Omega(s)=\frac{k_t\,I(s)}{Js+B},\qquad \theta(s)=\frac1s\,\Omega(s)
+\end{gather}
+$L\simeq0$: $(Js+B)\,\Omega=\frac{k_t}{R}(V_a-k_t\Omega)$ -> $\big(Js+B+\frac{k_t^2}{R}\big)\Omega=\frac{k_t}{R}\,V_a$
+(la bemf pesa come un attrito viscoso in più):
+\begin{equation}
+  G(s)=\frac{\theta(s)}{V_a(s)}=\frac{k_t/R}{Js+B+k_t^2/R}\cdot\frac1s=\frac{k}{s+p}\cdot\frac1s,
+  \qquad k=\frac{k_t}{RJ},\quad p=\frac{B+k_t^2/R}{J}
+\end{equation}
+-> $G'=\frac{k}{s+p}$, $N=1$, $D=s$: non realizzabile.
+\paragraph{La soluzione: un polinomio di Hurwitz} ($P(s)$ con tutte le radici a $\mathrm{Re}<0$, es.\
+$s+\alpha$, $\alpha>0$).
+\begin{gather}
+  \deg P\ge\max(\deg D,\ \deg N)
+  \;\freccia\;
+  N/P\ \text{e}\ D/P\ \text{proprie, quindi realizzabili} \\
+  U''=\frac{N}{P}\,U,\qquad Y''=\frac{D}{P}\,Y
+  \;\freccia\;
+  \frac{Y''}{U''}=\frac{Y\,D/P}{U\,N/P}=\frac{Y'}{U'}=G'
+\end{gather}
+\paragraph{Nel nostro motore} ($N=1$, $D=s$, $P=s+\alpha$).
+\begin{gather}
+  V_a'=\frac{\alpha}{s+\alpha}\,V_a,\qquad \theta'=\frac{s\,\alpha}{s+\alpha}\,\theta \\
+  \frac{\theta'}{V_a'}=\frac{s\alpha/(s+\alpha)}{\alpha/(s+\alpha)}\cdot\frac{\theta}{V_a}=s\cdot\frac{k}{s(s+p)}
+  =\frac{k}{s+p}
+\end{gather}
+($\alpha$ al numeratore: guadagno unitario; $\frac{s\alpha}{s+\alpha}\approx s$ per $\omega\ll\alpha$).
+\begin{soluzione}[Parte nota del processo]
+Restano due parametri, $k$ e $p$ (``zero zeri e un polo''):
+\begin{equation}
+  \frac{\theta'}{V_a'}=\frac{k}{s+p}=G'(s)
+\end{equation}
+$\alpha$ sopra la banda da identificare: $\theta'$ è quasi la velocità e i segnali filtrati restano
+leggibili.
+\end{soluzione}
+
+\newpage
+\part{Feedforward e disturbi}
+
+\section{Il feedforward e i suoi limiti}
+\lezione{L15}
+\paragraph{Il risultato del laboratorio} (tensione -> velocità; per la posizione un integratore).
+\begin{equation}
+  P(s)=\frac{\Omega(s)}{V_a(s)}=\frac{k}{s+p}
+  \;\freccia\;
+  P^*(s)=\frac{\Theta(s)}{V_a(s)}=\frac{k}{s+p}\cdot\frac1s .
+\end{equation}
+In discreto $P_d(z)=\frac{k_dz^{-1}}{1-p_dz^{-1}}$, per la posizione $\times\frac{Tz^{-1}}{1-z^{-1}}$: non è
+l'equivalente ZOH esatto di $P^*$ (fra i due blocchi non c'è una tenuta), ma per $T$ piccolo coincide;
+quello esatto: \texttt{c2d} su tutta $P^*(s)$.
+\paragraph{Che cosa ce ne facciamo?} retroazione (luogo delle radici, progetto diretto dell'Unità 4,
+cap.~1, retroazione dallo stato) e feedforward.
+\paragraph{L'idea} (Unità 6, cap.~3).
+\begin{equation}
+  U=P^{-1}\,Y^*
+  \;\freccia\;
+  Y=P\,P^{-1}\,Y^*=Y^* .
+\end{equation}
+Tre avvertenze: (1) $Y^*$ senza discontinuità (cap.~2); (2) uso $\hat P^{-1}$ -> $Y\neq Y^*$;
+(3) $P$ può non essere invertibile: più poli che zeri -> inversa non propria; zeri instabili ->
+inversa instabile (Unità 4).
+\paragraph{Il filtro $\boldsymbol{F(s)}$} ($\tilde P^{-1}=\hat P^{-1}F$, grado relativo di $F\ge$ quello
+di $P$ -> proprio; all'inversa arriva $\tilde Y=F\,Y^*$).
+\begin{equation}
+  F\ \text{piatto fino a }\omega_B,\ \ Y^*\ \text{con banda sotto }\omega_B
+  \;\freccia\;
+  \tilde Y\simeq Y^*
+  \;\freccia\;
+  Y\simeq Y^* .
+\end{equation}
+\begin{soluzione}[Feedforward con il filtro]
+\begin{equation}
+  U=\hat P^{-1}(s)\,F(s)\,Y^*(s),\qquad \text{grado relativo di }F\ \ge\ \text{grado relativo di }P,
+\end{equation}
+con $F$ piatto fino a $\omega_B$ e $Y^*$ limitato in banda sotto $\omega_B$: approccio ``brute
+force''.
+\end{soluzione}
+
+\section{Il feedforward del motore}
+\lezione{L15}
+\paragraph{L'inversa} (uscita in posizione; qui senza filtri).
+\begin{equation}
+  P(s)=\frac{\Theta(s)}{V_a(s)}=\frac{k}{s(s+p)}
+  \;\freccia\;
+  P^{-1}(s)=\frac{s^2+sp}{k}=\frac{s^2}{k}+\frac pk\,s
+\end{equation}
+-> parallelo: $\frac1k\,\ddot\theta^*$ (accelerazione di riferimento) $+$ $\frac pk\,\dot\theta^*$
+(velocità di riferimento).
+\paragraph{Feedforward + retroazione.} il generatore di traiettoria dà $\theta^*$, $\dot\theta^*$,
+$\ddot\theta^*$ (niente derivate): $V_{a,ff}=\frac1k\ddot\theta^*+\frac pk\dot\theta^*$;
+$e=\theta^*-\theta$ -> $C(s)$ -> $V_{a,fb}$; $V_a=V_{a,ff}+V_{a,fb}$. La retroazione serve per i
+disturbi e perché il processo cambia.
+\paragraph{Significato fisico} ($L\simeq0$, Unità 7, cap.~11).
+\begin{equation}
+  k=\frac{k_t}{RJ},\quad p=\frac BJ+\frac{k_t^2}{RJ}
+  \;\freccia\;
+  \frac1k=\frac{RJ}{k_t},\quad \frac pk=\frac{BR}{k_t}+k_t
+\end{equation}
+-> $\frac{RJ}{k_t}\ddot\theta^*$: coppia $J\ddot\theta^*$, diviso $k_t$ la corrente, per $R$ la tensione;
+$k_t\dot\theta^*$ compensa la bemf; $\frac{BR}{k_t}\dot\theta^*$ l'attrito viscoso. Es.\ $k_t=0{,}04$,
+$R=8$, $J=2\cdot10^{-5}$, $B=10^{-6}$: $1/k=0{,}004$, $p/k=0{,}0402$ (di cui $0{,}04$ di bemf).
+\paragraph{Il riferimento deve essere liscio} (velocità e accelerazione limitate).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\theta^*=\sin\omega t$ da $t=0$: la velocità salta da $0$ a $\omega$ ->
+        $\ddot\theta^*=\omega\,\delta(t)-\omega^2\sin\omega t$: infattibile;
+  \item $\theta^*=1-\cos\omega t$: $\dot\theta^*=\omega\sin\omega t$, $\ddot\theta^*=\omega^2\cos\omega t$
+        (un gradino, ma limitata): fattibile.
+\end{itemize}
+\begin{soluzione}[Feedforward del motore]
+\begin{equation}
+  V_{a,ff}=\frac{RJ}{k_t}\,\ddot\theta^*+\Big(\frac{BR}{k_t}+k_t\Big)\dot\theta^*
+  =\frac1k\,\ddot\theta^*+\frac pk\,\dot\theta^*,
+  \qquad V_a=V_{a,ff}+V_{a,fb},
+\end{equation}
+con $\theta^*$, $\dot\theta^*$ e $\ddot\theta^*$ limitati.
+\end{soluzione}
+Es.\ ($k=250$, $p=10{,}05$, $k_p=2$, $\theta^*=1-\cos\pi t$): errore massimo $0{,}069$~rad con la sola
+retroazione, $1{,}1\cdot10^{-6}$~rad con feedforward esatto, $0{,}017$~rad con $\hat k=0{,}8\,k$.
+
+\section{Riferimenti in quadratura}
+\lezione{L15}
+\paragraph{La derivata filtrata} (se il generatore dà solo $\theta^*$).
+\begin{equation}
+  \tilde{\dot\theta}^*=\frac{s}{s\tau+1}\,\theta^*\simeq\dot\theta^*
+  \qquad\text{se }\theta^*\text{ ha banda }[0,\omega_{max}],\ \ \omega_{max}\ll\frac1\tau .
+\end{equation}
+\paragraph{Non in quadratura} (due filtri in cascata, $\theta^*=\sin\omega t$; qui i filtri non si
+compensano come nell'Unità 7, cap.~11).
+\begin{equation}
+  \tilde{\dot\theta}^*=\omega\cos(\omega t+\varphi_1),\qquad
+  \tilde{\ddot\theta}^*=-\omega^2\sin(\omega t+\varphi_1+\varphi_2),\qquad
+  \varphi_1=\varphi_2=-\arctan(\omega\tau)
+\end{equation}
+-> posizione, velocità e accelerazione non più sfasate di $90^\circ$ esatti.
+\paragraph{Il generatore in quadratura} (due integratori in cascata con una retroazione da ciascuna
+uscita; $x$ = uscita del secondo).
+\begin{equation}
+  s^2X=\Theta^*-k_2\,sX-k_1X
+  \;\freccia\;
+  \frac{\Theta_{out}}{\Theta^*}=\frac{k_1X}{\Theta^*}=\frac{k_1}{s^2+k_2s+k_1}
+  =\frac{\omega_n^2}{s^2+2\zeta\omega_ns+\omega_n^2}.
+\end{equation}
+\paragraph{Taratura} (confronto i denominatori).
+\begin{equation}
+  \omega_n=\sqrt{k_1}\ \ \text{(dove il modulo inizia a scendere)},\qquad
+  \zeta=\frac{k_2}{2\sqrt{k_1}}\ \ \text{(come ci arriva)}
+\end{equation}
+-> es.\ Butterworth, $\zeta=1/\sqrt2$; con $\zeta<1/\sqrt2$ risonanza, $|G(j\omega_n)|=\frac{1}{2\zeta}$.
+\paragraph{Le tre uscite.} $x$ all'uscita del secondo integratore, $\dot x$ all'uscita del primo,
+$\ddot x$ al suo ingresso: per $k_1$ danno $\theta_{out}$, $\dot\theta_{out}$, $\ddot\theta_{out}$,
+collegate da integratori -> in quadratura esatta.
+\begin{soluzione}[Generatore in quadratura]
+\begin{equation}
+  \frac{\Theta_{out}}{\Theta^*}=\frac{k_1}{s^2+k_2s+k_1},\qquad \omega_n=\sqrt{k_1},\quad
+  \zeta=\frac{k_2}{2\sqrt{k_1}},
+\end{equation}
+$k_1x$, $k_1\dot x$, $k_1\ddot x$ = posizione, velocità e accelerazione in quadratura esatta: vanno bene
+come riferimento e per il feedforward, con $\theta_{out}\simeq\theta^*$ se $\omega_n\gg\omega_{max}$.
+\end{soluzione}
+Es.\ a 1~Hz: derivatori filtrati a 20~Hz -> $87{,}1^\circ$ invece di $90^\circ$; generatore
+($\omega_n=2\pi\cdot20$, $\zeta=0{,}707$) -> $\theta_{out}$ in ritardo di $4^\circ$ su $\theta^*$, ma i tre
+segnali a $90{,}0^\circ$ esatti fra loro.
+\paragraph{Riassumendo.} feedforward corretto -> $\theta\simeq\theta^*$, $e\to0$, $u_{fb}\to0$: la
+retroazione interviene solo se qualcosa cambia o entra un disturbo. Servono $P$ e $\theta^*$ con le
+sue derivate (per il motore fino alla seconda). Disturbi -> cap.~4.
+
+\section{Disturbi: lo schema e la classe 1}
+\lezione{L15}
+\paragraph{Il disturbo o i suoi effetti.} il disturbo è un ingresso non accessibile -> di solito se
+ne eliminano gli \emph{effetti}.
+\paragraph{Lo schema.} $M$ sull'ingresso del processo, $M'$ sull'uscita, $N$ sulla misura del sensore
+$S$; $Y_m$ uscita misurata, $E=R-Y_m$.
+\begin{definizione}[I tre disturbi]
+$M$ è un disturbo \emph{matched} (adattato): agisce attraverso lo stesso ingresso del comando. $M'$,
+sull'uscita, equivale sempre a un matched $M'/P$. $N$, di misura, equivale a cambiare il riferimento:
+$E=R-(SY+N)=(R-N)-SY$.
+\end{definizione}
+Rumore $\neq$ disturbo: il rumore ha una componente casuale; il disturbo è più generale, anche una
+costante.
+\paragraph{Classe 1: costanti o lentamente variabili.} \emph{offset} (bias), scostamento costante;
+\emph{drift} (deriva), tendenza che cresce o cala nel tempo.
+\paragraph{Offset del sensore: la stanza} ($R=20$~°C, $N=+1$~°C). A 19~°C veri misura 20 -> $e=0$:
+porta a 20~°C la temperatura \emph{misurata}, quella vera resta a 19~°C, anche con l'azione integrale
+(annulla l'errore misurato, non quello vero).
+\begin{soluzione}[Errori di misura]
+La retroazione non è robusta agli errori di misura: passano direttamente sull'uscita. Correggerli è
+molto più difficile che correggere problemi del processo o dell'attuazione.
+\end{soluzione}
+Va calibrata tutta la catena di misura (es.\ acqua e ghiaccio a 0~°C, acqua bollente a circa
+100~°C).
+\paragraph{Drift: la cella di carico} (estensimetri a ponte di Wheatstone).
+\begin{equation}
+  V_{out}=E\,\frac{\Delta R}{R}=E\,G_F\,\varepsilon,\qquad
+  \frac{\Delta R}{R}\Big|_{\text{temperatura}}=\alpha\,\Delta T
+\end{equation}
+-> il ponte non distingue le due variazioni: una forza grande e lenta non si separa da un effetto
+termico (trucco: un estensimetro ``dummy'', senza forza).
+
+\section{Disturbi persistenti e filtraggio selettivo}
+\lezione{L15}
+\paragraph{Classe 2: non lentamente variabili.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{periodici}: spettro a righe (onda quadra: armoniche dispari, ampiezza $\frac{4}{\pi n}$);
+  \item \emph{non periodici}: spettro continuo (coppia di taglio di una fresatrice);
+  \item \emph{rumore di un resistore}: $v=Ri+v_n$, termico e flicker, soprattutto in alta frequenza;
+  \item \emph{EMI del ponte H} in PWM: righe attorno a $\omega_{PWM}$;
+  \item \emph{EMI del collettore}: una scintilla a ogni lamella, picco proporzionale alla velocità.
+\end{itemize}
+\begin{definizione}[Disturbi persistenti]
+Il rumore del resistore e le due EMI ci sono sempre, anche se l'ampiezza può cambiare: sono
+\emph{persistenti}. Se ne attenuano gli effetti con tecniche apposite.
+\end{definizione}
+\paragraph{Filtraggio selettivo} (disturbo periodico a $\omega_0$ noto: elimina-banda stretto, il
+notch).
+\begin{equation}
+  N(s)=\frac{s^2+\omega_0^2}{s^2+\frac{\omega_0}{Q}\,s+\omega_0^2}
+\end{equation}
+-> zeri in $\pm j\omega_0$ (modulo nullo); lontano da $\omega_0$ modulo circa $1$; banda tolta circa
+$\omega_0/Q$. Il prof chiama ``notch'' il passa-banda $1-N$ e ``inverse notch'' l'elimina-banda $N$
+(in MATLAB ``notch'' è l'elimina-banda). Es.\ 50~Hz, $Q=5$: $|N|=0{,}999$ a 10~Hz e $0$ a 50~Hz; a
+45~Hz già $0{,}73$ e $-43^\circ$, a 55~Hz $0{,}69$ e $+46^\circ$.
+\begin{soluzione}[Filtro selettivo]
+Un elimina-banda centrato su $\omega_0$ toglie l'effetto di un disturbo periodico, ma:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item può alterare i margini di stabilità: vicino a $\omega_0$ la fase cambia molto, e se succede
+        vicino all'attraversamento cambia il margine di fase;
+  \item bisogna conoscere $\omega_0$: se cambia (l'EMI del collettore segue la velocità) un filtro fisso
+        non basta.
+\end{enumerate}
+\end{soluzione}
+
+\section{Disturbi non persistenti}
+\lezione{L15}
+\paragraph{Un campione sbagliato} (EMI). Passa-basso prima dell'A/D, anche una media mobile su pochi
+campioni: un impulso breve e ampio viene molto attenuato.
+\paragraph{Errori nel mondo digitale} (un bit del buffer cambia; con 8 bit il secondo bit vale
+$2^6/2^8=25\%$ del fondo scala). Criterio per una misura sospetta:
+\begin{equation}
+  |y(k)-y(k-1)|\ \ge\ \Delta y,\qquad \Delta y=\text{massima variazione attesa fra due campioni}.
+\end{equation}
+\paragraph{Rimedio 1: tengo il precedente.} $y(k)\leftarrow y(k-1)$; con una sequenza di errori non
+funziona.
+\paragraph{Rimedio 2: predizione lineare} (prolungo la retta per gli ultimi due campioni).
+\begin{equation}
+  \tilde y(k)=y(k-1)+\frac{y(k-1)-y(k-2)}{T}\,T=2y(k-1)-y(k-2)
+\end{equation}
+-> se $|y(k)-\tilde y(k)|>\Delta y_{max}$ uso $\tilde y(k)$ (es.\ $0{,}50$, $0{,}80$ -> $1{,}10$); non tiene
+conto della dinamica.
+\paragraph{Rimedio 3: lo stimatore} (copia del modello corretta dalla misura).
+\begin{equation}
+  \hat x(k+1)=\Phi\,\hat x(k)+\Gamma\,u(k)+L\big(y(k)-C\hat x(k)\big),\qquad
+  \varepsilon(k+1)=(\Phi-LC)\,\varepsilon(k)
+\end{equation}
+-> $\varepsilon=x-\hat x\to0$ con gli autovalori di $\Phi-LC$ nel cerchio (sistema osservabile, $L$ con
+\texttt{place}); se $|y(k+1)-\hat y(k+1)|>\Delta_{max}$ uso $\hat y$. Troppe sostituzioni -> avviso al
+livello di controllo superiore.
+\begin{soluzione}[Campioni anomali]
+Criterio $|y(k)-y(k-1)|\ge\Delta y$, poi al posto della misura sospetta: il campione precedente, la
+predizione lineare $2y(k-1)-y(k-2)$ oppure, meglio, la predizione dello stimatore $C\hat x(k+1)$.
+\end{soluzione}
+Errore massimo residuo in simulazione ($T=10$~ms, autovalori di $\Phi-LC$ in $0{,}6$ e $0{,}7$):
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccc}
+\hline
+ & (1) precedente & (2) predizione lineare & (3) stimatore \\
+\hline
+un campione errato & $3{,}6\cdot10^{-3}$ & $4{,}9\cdot10^{-4}$ & $5{,}4\cdot10^{-5}$ \\
+tre consecutivi & $1{,}1\cdot10^{-1}$ & $1{,}7\cdot10^{-3}$ & $1{,}2\cdot10^{-4}$ \\
+\hline
+\end{tabular}
+\end{center}
+Con tre errori di fila il rimedio 1 si blocca: anche i campioni buoni distano più di $\Delta y$ e
+vengono scartati.
+
+\section{Sensitività e disturbi}
+\lezione{L16}
+\paragraph{Lo schema} (cap.~4 con sensore ideale e $R=0$; $N$ riportato come $-N$:
+$R-(Y+N)=(R-N)-Y$).
+\paragraph{Un ingresso alla volta} (sovrapposizione; $U=-CY$, con il rumore $U=-C(Y+N)$).
+\begin{align}
+  M':\quad Y=P(-CY)+M'
+    &\;\freccia\; \frac{Y}{M'}=\frac{1}{1+PC}=S \\
+  M:\quad Y=P(-CY+M)
+    &\;\freccia\; \frac{Y}{M}=\frac{P}{1+PC}=P\,S \\
+  N:\quad Y=-PC\,(Y+N)
+    &\;\freccia\; \frac{Y}{N}=-\frac{PC}{1+PC}=-W .
+\end{align}
+Il segno meno: l'anello ``crede'' che l'uscita sia più alta del vero e la abbassa.
+\begin{definizione}[Sensitività e sensitività complementare]
+$S=\frac{1}{1+PC}$ è la sensitività, $W=\frac{PC}{1+PC}$ la sensitività complementare (il prof la
+chiama $T$). $W$ è anche l'anello chiuso da $R$ a $Y$: la funzione che fa inseguire il riferimento fa
+passare il rumore di misura, che entra nello stesso punto di $R$.
+\end{definizione}
+\paragraph{``Note that''} (a ogni frequenza).
+\begin{equation}
+  S+W=\frac{1}{1+PC}+\frac{PC}{1+PC}=1
+\end{equation}
+-> per $N$ serve $W$ piccola, per $M'$ (e in parte $M$) serve $S$ piccola: non possono esserlo
+insieme. Grandi entrambe sì, con fasi quasi opposte: il picco vicino all'attraversamento.
+\paragraph{Sul diagramma di Bode} ($|PC(j\omega_{gc})|=1$).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item basse frequenze, $|PC|\gg1$: $W\simeq1$ (0~dB), $S\simeq\frac{1}{PC}$ (lo specchio di $|PC|$);
+  \item alte frequenze, $|PC|\ll1$: $W\simeq PC$, $S\simeq1$;
+  \item vicino a $\omega_{gc}$: $|1+PC|$ dipende dalla fase; margine di fase piccolo -> $PC$ vicino a
+        $-1$ -> picco di $|S|$ e di $|W|$.
+\end{itemize}
+\begin{soluzione}[Sensitività]
+$S+W=1$. Fino a $\omega_{gc}$ $W\simeq1$ (l'uscita segue il riferimento), oltre cala come $|PC|$:
+$\omega_{gc}$ è circa la banda dell'anello chiuso. Es.\ $PC=\frac{1}{s(s+1)(0{,}1s+1)}$:
+$\omega_{gc}=0{,}78$, margine $47^\circ$, $|S|_{max}=1{,}6$.
+\end{soluzione}
+
+\section{Il teorema integrale di Bode}
+\lezione{L16}
+\paragraph{Spingere l'attraversamento.} $S\simeq1/PC$ -> alzo il guadagno, $\omega_{gc}$ sale e $|S|$
+cala in bassa frequenza; ma:
+\begin{soluzione}[Teorema integrale di Bode, continuo]
+Anello chiuso stabile, $PC$ di grado relativo almeno $2$, $p_i$ i poli di $PC$ con $\mathrm{Re}[p_i]>0$:
+\begin{equation}
+  \int_0^{\infty}\ln|S(j\omega)|\,d\omega=
+  \begin{cases}
+    0 & \text{se $PC$ non ha poli con $\mathrm{Re}[s]>0$},\\
+    \pi\sum_i\mathrm{Re}[p_i] & \text{altrimenti.}
+  \end{cases}
+\end{equation}
+\end{soluzione}
+Contano i \emph{poli} di $PC$ e la \emph{somma} delle parti reali; il grado relativo $\ge2$ con
+controllore e tenuta è quasi sempre vero.
+\paragraph{Il bilancio delle aree} ($20\log_{10}|S|\simeq8{,}69\ln|S|$). $PC$ stabile -> integrale
+nullo: l'area negativa (attenuazione, basse frequenze) si paga con un'area positiva uguale dopo
+l'attraversamento (amplificazione). $\omega_{gc}$ più alta -> picco più alto. Le aree sono uguali su
+asse lineare in $\omega$, non in $\log\omega$.
+\paragraph{Le conseguenze.} allargare la banda amplifica i disturbi che stanno dove $|S|>1$; in
+continuo l'area positiva si spalma fino all'infinito e il danno è di solito piccolo.
+\begin{soluzione}[Teorema integrale di Bode, discreto]
+Anello chiuso stabile, $L(z)$ strettamente propria (sempre, con la ZOH e il ritardo di calcolo):
+\begin{equation}
+  \int_0^{\Omega_N}\ln\big|S(\e^{j\omega T})\big|\,d\omega=
+  \begin{cases}
+    0 & \text{se tutti i poli di $L(z)$ hanno $|p_{d,i}|\le1$},\\
+    \frac{\pi}{T}\sum_i\ln|p_{d,i}| & \text{sui poli con $|p_{d,i}|>1$.}
+  \end{cases}
+\end{equation}
+\end{soluzione}
+Negli appunti manca $\frac\pi T$ (forma in $\theta=\omega T$, divisa per $\pi$). Si integra solo fino a
+$\Omega_N=\pi/T$.
+\begin{definizione}[Effetto materasso ad acqua (waterbed)]
+Se abbasso $|S|$ in una banda, $|S|$ sale da un'altra parte. In discreto l'area positiva deve stare
+tutta prima di $\Omega_N$: spingendo $\omega_{gc}$ verso $\Omega_N$ il picco diventa altissimo.
+\end{definizione}
+Es.\ continuo $PC=\frac{K}{s(s+1)(0{,}1s+1)}$: $K=1$ -> $\omega_{gc}=0{,}78$, $|S|_{max}=1{,}6$, aree
+$\pm0{,}84$; $K=5$ -> $\omega_{gc}=2{,}1$, $|S|_{max}=4{,}6$, aree $\pm2{,}67$. Discreto
+$L(z)=\frac{KT}{z-1}$, $T=0{,}1$~s, $KT=0{,}3$; $1$; $1{,}7$ -> $\omega_{gc}=3$; $10{,}5$; $20{,}3$ e
+$|S|_{max}=1{,}2$; $2$; $6{,}7$ ($+16{,}5$~dB).
+
+\section{Feedforward + retroazione: il mantra}
+\lezione{L16}
+\paragraph{Allora che cosa si fa?} tre strade da combinare: (1) \emph{feedforward}, il comando
+calcolato dal riferimento con l'inversa (cap.~1); (2) \emph{retroazione}, corregge la differenza fra
+atteso e reale; (3) \emph{stima e compensazione dei disturbi}, in avanti.
+\paragraph{Il conto} ($u_{ff}=P^{-1}R$ entra dove entrava $M$ e passa per $PS$; $R$ passa per $W$).
+\begin{equation}
+  Y=R\,P^{-1}\,\frac{P}{1+PC}+R\,\frac{PC}{1+PC}=R\,(S+W)=R :
+\end{equation}
+il feedforward ``riempie'' la parte $S$ che la retroazione da sola non segue.
+\begin{soluzione}[Il mantra]
+Con il modello perfetto $Y=R$ a ogni frequenza, \emph{qualunque} sia $C$. Feedforward per
+l'inseguimento, retroazione per la stabilizzazione e per correggere errori di modello e disturbi, e
+quando si può stima e compensazione dei disturbi: non serve una banda enorme e si evita il conto del
+teorema di Bode (Unità 6, cap.~4: ``99\% FF, 1\% FBK'').
+\end{soluzione}
+Riassumendo, alzare il guadagno non basta: $S+W=1$; bilancio delle aree di $\ln|S|$; in discreto
+l'intervallo finito $[0,\Omega_N]$ rende l'effetto materasso ad acqua molto più forte.
+
+\section{Lettura: Respect the Unstable}
+\lezione{L17}
+G.~Stein, \emph{Respect the Unstable}, IEEE Control Systems Magazine, 2003 (Bode Lecture del 1989):
+approfondimento del cap.~8, non citato a lezione.
+\paragraph{Il messaggio.} i sistemi instabili ad anello aperto: (1) sono più difficili da controllare,
+in modo quantificabile; (2) il controllore è critico: se si guasta, il sistema diverge; (3) l'anello
+chiuso è stabile solo \emph{localmente}: con attuatori limitati un disturbo o un comando troppo grande
+lo fanno divergere.
+\paragraph{La conservazione della terra.} l'integrale di $\ln|S|$ è lo stesso qualunque controllore si
+usi (``dirt''): si sposta, non si elimina; con poli instabili il totale è $\pi\sum_i\mathrm{Re}[p_i]>0$.
+\begin{definizione}[Banda disponibile]
+La frequenza $\Omega_a$ oltre la quale il sistema reale non è più noto con precisione (modi
+strutturali, campionamento, attuatori, non linearità). Oltre $\Omega_a$ guadagno d'anello basso ->
+$\ln|S|\simeq0$: gli integrali di Bode vanno di fatto da $0$ a $\Omega_a$, come in discreto fino a
+$\Omega_N$; l'effetto materasso ad acqua è inevitabile.
+\end{definizione}
+\paragraph{Gli esempi.} manico di scopa (polo instabile circa $\sqrt{g/L}$; sotto il mezzo metro è
+impossibile per una persona); X-29 (polo a $6$~rad/s, banda disponibile circa $40$~rad/s ->
+sensitività minima circa $1{,}75$, incompatibile con i margini); Gripen JAS-39 e Chernobyl (stabilità
+solo locale, attuatori limitati in velocità).
+\begin{soluzione}[Respect the unstable]
+Con poli instabili $p_i$ la terra da spostare è $\pi\sum_i\mathrm{Re}[p_i]$, e va sistemata tutta
+sotto la banda disponibile $\Omega_a$. Regola pratica: $\Omega_a$ almeno dieci volte il polo
+instabile.
+\end{soluzione}
+
+\newpage
+\part{Retroazione dallo stato e regolazione}
+
+\section{La retroazione dallo stato}
+\lezione{L16}
+\paragraph{Richiamo: lo stato} (insieme minimo di grandezze che, con l'ingresso futuro, prevede il
+comportamento futuro; Unità 3, cap.~2 e 3).
+\begin{equation}
+  \dot x=Ax+Bu,\quad y=Cx+Du
+  \;\freccia\;
+  P(s)=C(sI-A)^{-1}B+D
+\end{equation}
+-> poli di $P(s)$ = autovalori di $A$ (salvo cancellazioni).
+\paragraph{Richiamo: la retroazione dallo stato} (statica: $u=-Kx$, $K=[k_1\ \cdots\ k_n]$, solo
+guadagni).
+\begin{equation}
+  \dot x=Ax+B(-Kx)
+  \;\freccia\;
+  \dot x=(A-BK)\,x
+\end{equation}
+\begin{definizione}[Allocazione dei poli (pole placement)]
+Scegliere $K$ in modo che $A-BK$ abbia gli autovalori voluti. Senza altri ingressi, se hanno tutti
+parte reale negativa lo stato va a zero.
+\end{definizione}
+\paragraph{Vantaggi.} sistemi multivariabili; controllo ottimo ($K$ che minimizza un costo); stimatori
+per lo stato non misurato (Unità 8, cap.~6, e Unità 10, cap.~3).
+\paragraph{Svantaggio.} ``we can set the closed loop poles, not the zeros'' (cap.~2).
+\begin{soluzione}[Retroazione dallo stato]
+\begin{equation}
+  u=-Kx
+  \;\freccia\;
+  \dot x=(A-BK)\,x,
+\end{equation}
+poli ad anello chiuso = autovalori di $A-BK$, assegnabili con $K$; gli zeri non cambiano.
+\end{soluzione}
+
+\section{Poli sì, zeri no: il prefiltro}
+\lezione{L16}
+\paragraph{Il problema} (cambiare poli e zeri di $G$).
+\begin{equation}
+  G(s)=\frac{Y(s)}{U(s)}=\frac{k_3s+1}{s^2+k_2s+k_1}.
+\end{equation}
+\paragraph{Una realizzazione} (forma canonica di controllo, Unità 3, cap.~3; $x_2=\dot x_1$).
+\begin{equation}
+  \dot x_1=x_2,\quad \dot x_2=-k_1x_1-k_2x_2+u,\quad y=x_1+k_3x_2 .
+\end{equation}
+\paragraph{Aggiungo la retroazione dallo stato} ($u=U-k_{1c}x_1-k_{2c}x_2$, si somma alle retroazioni
+naturali).
+\begin{equation}
+  \dot x_2=-(k_1+k_{1c})\,x_1-(k_2+k_{2c})\,x_2+U
+  \;\freccia\;
+  G'(s)=\frac{k_3s+1}{s^2+(k_2+k_{2c})\,s+(k_1+k_{1c})}
+\end{equation}
+-> denominatore dove voglio; lo zero in $-1/k_3$ resta (verifica: $X_2=sX_1$, $Y=(1+k_3s)X_1$).
+\begin{definizione}[Perché lo zero non si sposta]
+La retroazione dallo stato agisce sull'ingresso della catena di integratori: cambia come si muovono
+gli stati (i poli). Lo zero nasce da come l'uscita \emph{legge} gli stati ($y=x_1+k_3x_2$), e quella
+lettura la retroazione non la tocca.
+\end{definizione}
+\paragraph{Il trucco per lo zero: ``WD40 shot (Svitol)''} (prefiltro prima del sistema).
+\begin{equation}
+  \frac{U(s)}{U^*(s)}=\frac{k_4s+1}{k_3s+1}
+  \;\freccia\;
+  \frac{Y(s)}{U^*(s)}=\frac{k_4s+1}{k_3s+1}\,G'(s)=\frac{k_4s+1}{s^2+(k_2+k_{2c})s+(k_1+k_{1c})}
+\end{equation}
+-> il polo $-1/k_3$ del prefiltro cancella lo zero del sistema; il suo zero $-1/k_4$ è quello voluto.
+\begin{soluzione}[Poli con la retroazione, zeri con il prefiltro]
+Poli dove voglio con $k_{1c}$, $k_{2c}$; zero dove voglio con il prefiltro $\frac{k_4s+1}{k_3s+1}$. Due
+condizioni:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item lo zero da cancellare deve essere \emph{stabile} ($k_3>0$): altrimenti il prefiltro è instabile
+        (Unità 4);
+  \item non è più una retroazione statica dallo stato: si aggiunge una parte dinamica.
+\end{enumerate}
+\end{soluzione}
+
+\section{Allocazione dei poli nel discreto}
+\lezione{L16}
+\paragraph{Il punto di partenza} (Unità 3, cap.~2).
+\begin{equation}
+  \dot x=Ax+Bu
+  \;\freccia[\text{ZOH}]\;
+  x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k),\qquad \Phi=\e^{AT}.
+\end{equation}
+\begin{definizione}[Raggiungibilità e osservabilità]
+\emph{Raggiungibile}: con l'ingresso porto lo stato da zero a qualunque punto. Test (rango di Kalman):
+$\mathcal R=[B,\ AB,\ \dots,\ A^{n-1}B]$ ha rango pieno $n$; in discreto
+$\mathcal R_d=[\Gamma,\ \Phi\Gamma,\ \dots,\ \Phi^{n-1}\Gamma]$. \emph{Osservabile}: dall'uscita
+ricostruisco tutto lo stato; $\mathcal O=[C;\ CA;\ \dots;\ CA^{n-1}]$ ha rango pieno.
+\end{definizione}
+Con $u=-Kx$ assegno tutti gli autovalori di $A-BK$ $\iff$ raggiungibile; i poli di uno stimatore
+$\iff$ osservabile. Es.\ cap.~2: $\mathcal R=\left[\begin{smallmatrix}0&1\\1&-k_2\end{smallmatrix}\right]$,
+$\det\mathcal R=-1$: sempre raggiungibile.
+\paragraph{La domanda.} $\Sigma$ raggiungibile -> $\Sigma_{de}$ raggiungibile?
+$\mathrm{eig}(\Phi)=\{\e^{\lambda_1T},\dots,\e^{\lambda_nT}\}$, ma la mappa non è uno a uno: punti distanti
+$j\Omega_s$ vanno nello stesso $z$ (es.\ $\pm j\frac{\Omega_N}{2}$ e $\pm j\frac{3\Omega_N}{2}$ ->
+$\pm j$). ``Aliasing may destroy reachability and observability.''
+\begin{soluzione}[Raggiungibilità e osservabilità dopo il campionamento]
+$(A,B)$ raggiungibile [$(A,C)$ osservabile]: il discreto equivalente è raggiungibile [osservabile] se,
+per ogni coppia di autovalori $\lambda_i,\lambda_j$ di $A$ con la stessa parte reale,
+\begin{equation}
+  \mathrm{Im}(\lambda_i-\lambda_j)\neq\frac{2k\pi}{T},\qquad k=\pm1,\pm2,\dots
+\end{equation}
+\end{soluzione}
+Stessa parte reale -> stesso modulo $\e^{\sigma T}$; parti immaginarie distanti un multiplo di
+$\Omega_s$ -> stesso angolo: coincidono (``iff'' con un solo ingresso [una sola uscita]). Es.\
+oscillatore $\pm j\omega_0$: si rompe per $\omega_0=k\,\Omega_N$; con $k$ dispari $\Phi=-I$.
+\paragraph{Ipotesi di lavoro.} $T$ tale che $\mathcal R$, $\mathcal O$ pieni -> $\mathcal R_d$,
+$\mathcal O_d$ pieni: $\Omega_N$ ben sopra le oscillazioni dei poli; verifica con
+\texttt{rank(ctrb(Phi,Gamma))} e \texttt{rank(obsv(Phi,C))}.
+\begin{soluzione}[Allocazione dei poli nel discreto]
+$\Sigma_{de}$ raggiungibile -> esiste $K_d$ tale che con $u_d(k)=-K_d\,x_d(k)$ gli autovalori di
+\begin{equation}
+  x_d(k+1)=(\Phi-\Gamma K_d)\,x_d(k)
+\end{equation}
+sono dove voglio; per la stabilità dentro il cerchio unitario, $|\lambda_{d,i}|<1$.
+\end{soluzione}
+-> $x_d(k)=(\Phi-\Gamma K_d)^k\,x_d(0)$: termini $\lambda_{d,i}^k$ e $k^q\lambda_{d,i}^k$, tutti a zero con
+$|\lambda_{d,i}|<1$.
+
+\section{Dal portare a zero alla regolazione}
+\lezione{L16}
+\paragraph{La retroazione di Teoria dei sistemi.} $\bar x=0$, $\bar u=-K_d\bar x=0$, $\bar y=0$: porta
+lo stato nell'origine (``aimed at turning off your system''); un $r\neq0$ in ingresso sposta
+l'equilibrio, ma non si sa di quanto.
+\begin{definizione}[Regolazione e inseguimento]
+\emph{Regolazione} (regulation): portare il sistema a un equilibrio costante diverso dall'origine,
+$\bar x=\text{cost}\neq0$. \emph{Inseguimento} (tracking): lo stato desiderato è una traiettoria,
+$x^*=x(t)$.
+\end{definizione}
+\paragraph{Esempio: l'integratore} ($\dot x=u$, $y=x$, $\lambda_{orig}=0$).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item passo 1, $u=-kx$: $\dot x=-kx$, $\lambda_{new}=-k$, ma $\bar x=0$;
+  \item passo 2, $u=-kx+u'$: il polo resta $-k$, l'equilibrio si sposta;
+  \item passo 3, guadagno $k$ anche in ingresso: guadagno statico unitario per ogni $k$.
+\end{itemize}
+\begin{gather}
+  \text{passo 2:}\quad 0=-k\bar x+\bar u'\;\freccia\;\bar x=\frac{\bar u'}{k},\qquad
+  W(s)=\frac{Y}{U'}=\frac{1}{s+k},\quad W(0)=\frac1k \\
+  \text{passo 3:}\quad W''(s)=\frac{Y}{U''}=k\cdot\frac{1}{s+k}=\frac{k}{s+k},\quad W''(0)=1 .
+\end{gather}
+\paragraph{Il blocco dopo il nodo} ($G_1a-G_1b=G_1(a-b)$): il riferimento $x^*$ si confronta
+direttamente con lo stato, $u=k(x^*-x)$.
+\begin{soluzione}[Regolazione dell'integratore]
+All'equilibrio $\dot x=0$, quindi $\bar u=k(\bar x^*-\bar x)=0$ -> $\bar x=\bar x^*$: lo stato si ferma
+sul riferimento. Il riferimento decide \emph{dove} si ferma, $k$ \emph{quanto velocemente} ci arriva
+(polo $-k$).
+\end{soluzione}
+
+\section{Lo schema di regolazione e la massa}
+\lezione{L16}
+Notazione di Franklin--Powell: $F\equiv A$, $G\equiv B$, $H\equiv C$; $H_r$ è la $H$ dell'uscita da
+regolare.
+\paragraph{L'idea.} $r$ costante, $y\to r$: $r$ diventa uno \emph{stato di riferimento} $x_r=N_x\,r$,
+confrontato con $x$; l'errore passa per $K$; $y=H_rx$.
+\begin{definizione}[Stato di equilibrio]
+$\bar x$ è di equilibrio, con l'ingresso costante $\bar u$, se lo stato non cambia più:
+\begin{equation}
+  0=\dot x=F\bar x+G\bar u\ \ \text{(continuo)},\qquad
+  \bar x=\Phi\bar x+\Gamma\bar u\ \ \text{(discreto)}.
+\end{equation}
+\end{definizione}
+\paragraph{Che cosa si chiede.}
+\begin{equation}
+  r=y=H_r\,x_r,\qquad x_r=N_x\,r,\qquad x_r\ \text{di equilibrio}
+\end{equation}
+-> con $x=x_r$ il comando è $u=K(x_r-x)=0$: lo schema da solo basta solo se $x_r$ è un equilibrio con
+ingresso nullo (cap.~6).
+\paragraph{La massa senza attrito} ($M\ddot p=F$, $M=1$~kg, $u=F$, $y=p$; $x_1=p$, $x_2=\dot p$).
+\begin{equation}
+  \dot x_1=x_2,\quad \dot x_2=u,\quad y=x_1
+  \;\freccia\;
+  F=\begin{bmatrix}0&1\\0&0\end{bmatrix},\quad G=\begin{bmatrix}0\\1\end{bmatrix},\quad
+  H=\begin{bmatrix}1&0\end{bmatrix}.
+\end{equation}
+\paragraph{In discreto} ($F^2=0$: la serie di $\e^{FT}$ si ferma al primo ordine).
+\begin{equation}
+  \Phi=I+FT=\begin{bmatrix}1&T\\0&1\end{bmatrix}
+  \;\freccia\;
+  \Gamma=\int_0^T\begin{bmatrix}1&\sigma\\0&1\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}d\sigma
+  =\begin{bmatrix}T^2/2\\T\end{bmatrix}.
+\end{equation}
+\peresame{} il modello di stato del doppio integratore (la massa sotto una forza) è dato per
+scontato: va saputo scrivere subito, con $F$, $G$, $H$ e il discreto $\Phi$, $\Gamma$.
+\paragraph{Es.\ allocazione sulla massa discreta} ($K_d=[k_1\ \ k_2]$; traccia e determinante di
+$\Phi-\Gamma K_d$).
+\begin{gather}
+  z^2-\Big(2-\frac{k_1T^2}{2}-k_2T\Big)z+1-k_2T+\frac{k_1T^2}{2}=(z-p_1)(z-p_2)\\
+  \freccia\;
+  k_1=\frac{(1-p_1)(1-p_2)}{T^2},\qquad k_2=\frac{3-p_1-p_2-p_1p_2}{2T}
+\end{gather}
+-> dead-beat (poli in $0$): $k_1=1/T^2$, $k_2=3/(2T)$; sempre risolubile, $\det\mathcal R_d=-T^3\neq0$.
+
+\section{Gli stati di equilibrio}
+\lezione{L16}
+\paragraph{Richiamo.} $F$ ha un autovalore in $0$ $\iff$ $\det F=0$ $\iff$ $F$ non è invertibile
+$\iff$ esiste $v\neq0$ con $Fv=0$.
+\paragraph{Continuo} ($F$ invertibile: $-F\bar x=G\bar u$ -> $\bar x=-F^{-1}G\bar u$).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item con $\bar u=0$ esiste un $\bar x\neq0$ $\iff$ $F$ ha un autovalore in $0$;
+  \item coppie con $\bar u\neq0$: $\bar x=-F^{-1}G\bar u$, solo se $F^{-1}$ esiste.
+\end{itemize}
+\paragraph{La massa} ($\det(\lambda I-F)=\lambda^2$, $F$ non invertibile).
+\begin{equation}
+  F\bar x+G\bar u=\begin{bmatrix}\bar x_2\\\bar u\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}
+  \;\freccia\;
+  \bar x_2=0,\quad \bar u=0,\quad \bar x_1\ \text{qualunque}.
+\end{equation}
+\paragraph{Autovalori in zero, poli in zero, tipo.}
+\begin{equation}
+  P(s)=H(sI-F)^{-1}G=H\,\frac{\mathrm{adj}(sI-F)}{\det(sI-F)}\,G
+  \;\freccia\;
+  P(s)=\frac{1}{s^\mu}\,P^*(s)
+\end{equation}
+-> $\mu$ autovalori in $0$ = $\mu$ poli nell'origine = \emph{tipo} ($\frac{1}{s+1}$: 0;
+$\frac{k}{s(s+p)}$: 1; $\frac{1}{s^2}$: 2).
+\begin{soluzione}[Equilibri e tipo]
+Se $P(s)$ è di tipo $\geq1$ ($F$ con almeno un autovalore in $0$): l'equilibrio non si mantiene con
+$\bar u\neq0$, si raggiunge con $\bar u=0$.
+\end{soluzione}
+(un integratore raggiungibile con $\bar u\neq0$ integra per sempre: $w^\top F=0$ -> $w^\top G\,\bar u=0$,
+con $w^\top G\neq0$. Tipo $0$: un equilibrio per ogni $\bar u$.)
+\paragraph{Discreto} ($I-\Phi$ invertibile: $\bar x=(I-\Phi)^{-1}\Gamma\bar u$; autovalore in $1$ -> non
+invertibile -> $\bar u=0$).
+\begin{equation}
+  \text{massa:}\quad
+  \begin{bmatrix}-T\bar x_2\\0\end{bmatrix}=\begin{bmatrix}T^2\bar u/2\\T\bar u\end{bmatrix}
+  \;\freccia\;
+  \bar u=0,\quad \bar x_2=0 .
+\end{equation}
+$P_d(z)$ ha un polo in $z=1$: $\frac1s\to\frac{T}{z-1}$ ($s=0\to z=\e^0=1$). Tipo $\geq1$ in discreto =
+poli in $1$.
+\begin{soluzione}[Conclusione del prof]
+Se un sistema continuo ha uno o più integratori, il suo equivalente discreto è di tipo $\geq1$ (poli
+in $1$). Per la regolazione con la retroazione dallo stato ci saranno due soluzioni diverse: una per
+i sistemi \emph{con} integratori e una per quelli \emph{senza} (cap.~7--12).
+\end{soluzione}
+Motore: in posizione $\frac{k}{s(s+p)}$ è di tipo $1$ (ogni posizione è un equilibrio a tensione
+nulla); in velocità $\frac{k}{s+p}$ è di tipo $0$ (serve una tensione costante).
+
+\section{Gli equilibri come nucleo}
+\lezione{L17}
+\paragraph{Le due soluzioni.} (A) tipo $\geq1$: $F$ con autovalori in $0$ ($\Phi$ in $1$); (B) tipo
+$0$ (cap.~9).
+\paragraph{Caso (A)} ($\bar u=0$: l'equazione di equilibrio perde l'ingresso).
+\begin{equation}
+  0=\dot x=F\bar x \;\freccia\; \bar x\in\ker(F),
+  \qquad
+  \bar x=\Phi\bar x \;\freccia\; \bar x\in\ker(I-\Phi),\qquad \bar y=H\bar x .
+\end{equation}
+\begin{definizione}[Nucleo e span]
+$\ker(A)=\{x:\ Ax=0\}$: contiene sempre $x=0$, e altri vettori solo se $A$ non è invertibile.
+$\mathrm{span}\{v\}=\{\alpha v:\ \alpha\in\mathbb R\}$: la retta per l'origine nella direzione di $v$.
+Trovare gli equilibri vuol dire risolvere il sistema lineare $F\bar x=0$.
+\end{definizione}
+\paragraph{La massa unitaria} ($F$ triangolare: due autovalori in $0$, tipo 2; forma di Jordan, un solo
+autovettore $[1\ \ 0]^\top$, modi $1$ e $t$).
+\begin{equation}
+  Fx=\begin{bmatrix}0&1\\0&0\end{bmatrix}\begin{bmatrix}\alpha\\\beta\end{bmatrix}
+  =\begin{bmatrix}\beta\\0\end{bmatrix}=0
+  \;\freccia\;
+  \beta=0,\ \ \alpha\ \text{qualunque}.
+\end{equation}
+\paragraph{In discreto} ($\Phi$ con l'autovalore $1$ doppio: $(I-\Phi)^{-1}$ non esiste).
+\begin{equation}
+  (I-\Phi)\,\tilde x=\begin{bmatrix}0&-T\\0&0\end{bmatrix}\begin{bmatrix}\alpha\\\beta\end{bmatrix}
+  =\begin{bmatrix}-\beta T\\0\end{bmatrix}=0
+  \;\freccia\;
+  \beta=0 .
+\end{equation}
+\begin{soluzione}[Equilibri con integratori]
+Tipo $\geq1$: $\bar u=0$ e $\bar x\in\ker(F)$ in continuo, $\bar x\in\ker(I-\Phi)$ in discreto. Per
+la massa, in continuo e in discreto,
+\begin{equation}
+  \bar x\in\mathrm{span}\left\{\begin{bmatrix}1\\0\end{bmatrix}\right\}:
+\end{equation}
+posizione qualunque, velocità zero.
+\end{soluzione}
+
+\section{Lo stato di riferimento \texorpdfstring{$N_x$}{Nx}}
+\lezione{L17}
+\paragraph{L'obiettivo} ($y\to r$: un equilibrio con $y=r$; $H_r$ seleziona l'uscita da regolare).
+\begin{equation}
+  x_r=N_x\,r,\qquad H_r\,x_r=y=r .
+\end{equation}
+\paragraph{La massa} (equilibri con velocità zero, cap.~7).
+\begin{equation}
+  x_{1r}=r,\quad x_{2r}=0
+  \;\freccia\;
+  N_x=\begin{bmatrix}1\\0\end{bmatrix},\qquad H_rN_x=[1\ \ 0]\begin{bmatrix}1\\0\end{bmatrix}=1 .
+\end{equation}
+\paragraph{Due volani e una molla torsionale} (coppia $\tau$ su $J_1$; tipo 2; equilibrio con coppia
+zero e molla scarica, $\Delta\vartheta=\vartheta_1-\vartheta_2=0$).
+\begin{equation}
+  x=\begin{bmatrix}\vartheta_1\\\dot\vartheta_1\\\vartheta_2\\\dot\vartheta_2\end{bmatrix}
+  \;\freccia\;
+  \bar x=\begin{bmatrix}\alpha\\0\\\alpha\\0\end{bmatrix},\ \
+  N_x=\begin{bmatrix}1\\0\\1\\0\end{bmatrix};
+  \qquad
+  x'=\begin{bmatrix}\vartheta_1\\\dot\vartheta_1\\\Delta\vartheta\\\Delta\dot\vartheta\end{bmatrix}
+  \;\freccia\;
+  N_x'=\begin{bmatrix}1\\0\\0\\0\end{bmatrix}.
+\end{equation}
+\paragraph{Verifica con il modello fisico} (la molla dà la coppia $k\,\Delta\vartheta$).
+\begin{equation}
+  \begin{gathered}
+    J_1\ddot\vartheta_1=\tau-k(\vartheta_1-\vartheta_2)\\
+    J_2\ddot\vartheta_2=k(\vartheta_1-\vartheta_2)
+  \end{gathered}
+  \;\freccia\;
+  F=\begin{bmatrix}0&1&0&0\\-k/J_1&0&k/J_1&0\\0&0&0&1\\k/J_2&0&-k/J_2&0\end{bmatrix}
+\end{equation}
+-> $F\bar x=0$: $\bar x_2=\bar x_4=0$, $\bar x_1=\bar x_3$; autovalori $0$ doppio e
+$\pm j\sqrt{k(1/J_1+1/J_2)}$; uscita $\vartheta_2$: $H_r=[0\ 0\ 1\ 0]$, $H_rN_x=1$.
+\peresame{} il prof chiede al massimo modelli $2\times2$ (o $3\times3$ aumentati): i volani servono
+per il ragionamento, non per i conti.
+\begin{soluzione}[Lo stato di riferimento]
+$x_r=N_x\,r$, con $x_r$ di equilibrio e $H_rN_x=I$, così $y=H_rx_r=r$. Massa:
+$N_x=[1\ \ 0]^\top$; due volani: $N_x=[1\ 0\ 1\ 0]^\top$.
+\end{soluzione}
+
+\section{Tipo 0: il feedforward \texorpdfstring{$N_u$}{Nu}}
+\lezione{L17}
+\paragraph{Tipo $\geq1$: basta la retroazione.} $\bar u=0$ e $\bar u=K(x_r-x_{ss})$ -> $x_{ss}=x_r$ ->
+$y=H_rx_{ss}=H_rx_r=r$ (solo a regime; il transitorio fra due equilibri dipende da $K$).
+\paragraph{Tipo 0: la retroazione non basta} ($\bar x\neq0$ richiede $\bar u\neq0$).
+\begin{equation}
+  \bar u=K\,(x_r-x_{ss})\neq0
+  \;\freccia\;
+  x_{ss}\neq x_r
+  \;\freccia\;
+  y=H_rx_{ss}\neq r
+\end{equation}
+-> l'errore a regime del proporzionale su un processo senza integratori.
+\paragraph{La soluzione: un'azione in avanti.}
+\begin{equation}
+  u_{ss}=N_u\,r,\qquad u=u_{ss}+u_{fb}
+\end{equation}
+-> a regime $u_{fb}=K(x_r-x)\to0$ e tutto l'ingresso lo dà $u_{ss}$. Con lo stato stimato: $K(x_r-\hat x)$
+(Unità 10, cap.~3).
+\begin{soluzione}[Lo schema generale di regolazione]
+\begin{equation}
+  u=N_u\,r+K\,(N_x\,r-x)\qquad(\text{oppure }\hat x\text{ al posto di }x):
+\end{equation}
+$N_x$ dà lo stato di riferimento, $N_u$ il feedforward di regime, $K$ la dinamica. Per il tipo
+$\geq1$, $N_u=0$.
+\end{soluzione}
+
+\section{Il calcolo di \texorpdfstring{$N_x$ e $N_u$}{Nx e Nu}}
+\lezione{L17}
+\paragraph{Condizione 1: l'uscita vale $r$} ($x_{ss}=x_r$, quindi a regime $K(x_r-x_{ss})=0$).
+\begin{equation}
+  x_{ss}=x_r=N_x\,r,\quad H_r\,x_{ss}=r
+  \;\freccia\;
+  H_rN_x\,r=r\ \ \forall r
+  \iff
+  H_rN_x=I .
+\end{equation}
+\paragraph{Condizione 2: $x_r$ di equilibrio con l'ingresso $u_{ss}$} (a regime c'è solo $u_{ss}=N_ur$).
+\begin{equation}
+  x_{ss}=\Phi x_{ss}+\Gamma u_{ss}
+  \;\freccia\;
+  (\Phi-I)\,N_x\,r+\Gamma N_u\,r=0\ \ \forall r
+  \iff
+  (\Phi-I)N_x+\Gamma N_u=0 .
+\end{equation}
+\begin{soluzione}[Calcolo di $N_x$ e $N_u$]
+Le due condizioni, una sopra l'altra:
+\begin{equation}
+  \begin{bmatrix}\Phi-I&\Gamma\\H_r&0\end{bmatrix}\begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}0\\I\end{bmatrix}
+  \;\freccia\;
+  \begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}\Phi-I&\Gamma\\H_r&0\end{bmatrix}^{-1}\begin{bmatrix}0\\I\end{bmatrix}.
+\end{equation}
+\end{soluzione}
+Matrice invertibile: quadrata (tante uscite regolate quanti ingressi) e senza zeri in $z=1$ ($s=0$
+in continuo).
+\paragraph{Verifica sulla massa.}
+\begin{equation}
+  \begin{bmatrix}0&T&T^2/2\\0&0&T\\1&0&0\end{bmatrix}
+  \begin{bmatrix}N_{x1}\\N_{x2}\\N_u\end{bmatrix}=\begin{bmatrix}0\\0\\1\end{bmatrix}
+  \;\freccia\;
+  N_x=\begin{bmatrix}1\\0\end{bmatrix},\quad N_u=0
+\end{equation}
+(terza riga $N_{x1}=1$, seconda $N_u=0$, prima $N_{x2}=0$; invertibile anche se $\Phi-I$ non lo è).
+\paragraph{Un esempio di tipo 0} ($\frac1s$ con retroazione $p$: $F=-p$, $G=H=1$; ZOH, Unità 3,
+cap.~2).
+\begin{gather}
+  P(s)=\frac{1/s}{1+p/s}=\frac{1}{s+p},\qquad P(0)=\frac1p \\
+  \Phi=\e^{-pT},\qquad \Gamma=\int_0^T\e^{-p\sigma}d\sigma=\frac{1-\e^{-pT}}{p} \\
+  \begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}\e^{-pT}-1&\frac{1-\e^{-pT}}{p}\\1&0\end{bmatrix}^{-1}\begin{bmatrix}0\\1\end{bmatrix}
+  =\begin{bmatrix}1\\p\end{bmatrix}
+\end{gather}
+(più in fretta: la seconda riga dà $N_x=1$, la prima $N_u=(1-\Phi)/\Gamma=p$).
+\paragraph{Il significato.} $N_u=p$ compensa il guadagno statico $P(0)=\frac1p$: è il feedforward per
+inversione (Unità 8, cap.~1) della sola parte statica, $u_{ss}=P(0)^{-1}r$.
+\paragraph{Il problema: il modello non è mai esatto.} con $\hat p\neq p$: $y\neq r$ e $u_{fb}\neq0$
+($\hat p=1{,}6$ invece di $p=2$: $y\to0{,}915$, cap.~12) -> azione integrale (cap.~11).
+
+\section{L'azione integrale e lo stato aumentato}
+\lezione{L17}
+\paragraph{L'idea} (integro l'errore sull'\emph{uscita}; segno del libro).
+\begin{equation}
+  e=-(r-y)=y-r
+  \;\freccia\;
+  u_I=-K_I\int_0^t e(\sigma)\,d\sigma\ \to\ \text{costante se } e=0
+\end{equation}
+-> a regime $u_I$ è costante solo se $e=0$: per forza, qualunque sia il $p$ vero; $N_u$ non serve più.
+\paragraph{In discreto: la somma cumulata.}
+\begin{equation}
+  x_I(k+1)=x_I(k)+e(k)
+  \;\freccia[\Zt]\;
+  X_I(z)=\frac{E(z)}{z-1}
+\end{equation}
+-> polo in $z=1$ (cap.~6); Eulero $I(k+1)=I(k)+T\,e(k)$ -> $x_I=I/T$, la costante finisce in $K_I$.
+\paragraph{Lo schema.} $r$ -> $N_x$ -> $x_r$; $e=y-r$ -> $\frac{1}{z-1}$ -> $-K_I$ -> $u_I$;
+$u=u_I+K(x_r-x)$, niente $N_u$.
+\paragraph{Lo stato aumentato} ($z=[x_I;\ x]\in\mathbb R^{n+1}$, $e=Hx-r$, $u=-K_Ix_I-Kx+KN_x\,r$).
+\begin{equation}
+  z(k+1)=\underbrace{\begin{bmatrix}1&H\\0&\Phi\end{bmatrix}}_{\Phi^*}z(k)
+  +\underbrace{\begin{bmatrix}0\\\Gamma\end{bmatrix}}_{\Gamma^*}u(k)
+  +\begin{bmatrix}-1\\0\end{bmatrix}r(k),
+  \qquad
+  u(k)=-\underbrace{\begin{bmatrix}K_I&K\end{bmatrix}}_{K^*}z(k)+KN_x\,r .
+\end{equation}
+\begin{soluzione}[Azione integrale con lo stato aumentato]
+\begin{equation}
+  z(k+1)=\big[\Phi^*-\Gamma^*K^*\big]\,z(k)+\begin{bmatrix}-1\\\Gamma KN_x\end{bmatrix}r(k):
+\end{equation}
+retroazione dallo stato (cap.~3) sul sistema aumentato; $K^*=[K_I\ \ K]$ con l'allocazione di $n+1$
+autovalori: $K^*=\texttt{acker}(\Phi^*,\Gamma^*,[\lambda_1\ \dots\ \lambda_{n+1}])$.
+\end{soluzione}
+Non si progetta $K$ e poi $K_I$ a parte: azione integrale e retroazione interagiscono, si riprogetta
+tutto sul sistema aumentato.
+
+\section{\texorpdfstring{$N_u$}{Nu} o azione integrale: l'esempio}
+\lezione{L17}
+\paragraph{Il sistema} ($\frac{1}{s+p}$ con $p=2$, $T=0{,}1$~s, $N_x=1$, senza $N_u$).
+\begin{equation}
+  \Phi=\e^{-0{,}2}=0{,}8187,\quad \Gamma=\tfrac12\big[1-\e^{-0{,}2}\big]=0{,}0906
+  \;\freccia\;
+  \Phi^*=\begin{bmatrix}1&1\\0&0{,}8187\end{bmatrix},\quad
+  \Gamma^*=\begin{bmatrix}0\\0{,}0906\end{bmatrix}.
+\end{equation}
+Poli voluti in $0{,}9$ e $0{,}9$:
+\begin{lstlisting}
+kkk = acker(Phi_star, Gamma_star, [0.9 0.9]);  KI = kkk(1);  K1 = kkk(2);
+\end{lstlisting}
+\paragraph{Lo stesso conto a mano} (all'esame modelli al massimo $2\times2$ o $3\times3$ aumentati,
+cap.~8).
+\begin{gather}
+  \Phi^*-\Gamma^*K^*=\begin{bmatrix}1&1\\-\Gamma K_I&\Phi-\Gamma K_1\end{bmatrix}
+  \;\freccia\;
+  z^2-(1+\Phi-\Gamma K_1)\,z+\Phi-\Gamma K_1+\Gamma K_I \\
+  =(z-0{,}9)^2
+  \;\freccia\;
+  K_1=\frac{\Phi-0{,}8}{\Gamma}=0{,}207,\qquad K_I=\frac{0{,}81-0{,}8}{\Gamma}=0{,}110
+\end{gather}
+-> gli stessi di \texttt{acker} (negli appunti poli $[0{,}2\ \ 0{,}2]$: $K^*\simeq[7{,}06\ \ 15{,}65]$).
+\paragraph{Il confronto} (processo vero $p=2$, gradino $r=1$).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{feedforward $N_u$}, polo in $0{,}6$: modello esatto -> $y\to1$; con $\hat p=1{,}6$ ->
+        $y\to0{,}915$;
+  \item \emph{azione integrale}, poli in $0{,}9$: $y\to1$ in entrambi i casi, e $u\to2=p$ anche con il
+        progetto fatto su $\hat p$.
+\end{itemize}
+Il prezzo: un polo in più e una risposta più lenta.
+\begin{soluzione}[Riepilogo della regolazione]
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item si vuole l'uscita a un livello costante, uguale al riferimento;
+  \item il riferimento diventa uno stato di riferimento, confrontato con lo stato vero (o stimato);
+  \item tipo $0$: feedforward $N_u$ oppure, contro le incertezze sui parametri, azione integrale;
+  \item l'azione integrale si progetta insieme alla retroazione, sullo stato aumentato.
+\end{itemize}
+\end{soluzione}
+Motore in velocità $\frac{k}{s+p}$: tipo $0$ -> stato aumentato e \texttt{acker}. Da saper dire perché
+il tipo $0$ ha bisogno di $N_u$ o dell'integrale; da saper scrivere $\Phi^*$ e $\Gamma^*$.
+
+\newpage
+\part{Inseguimento e stima dello stato}
+
+\section{L'inseguimento e il modello interno}
+\lezione{L17}
+\paragraph{Il feedforward puro} (riferimento che varia, $y^*(t)$; Unità 8, cap.~1).
+\begin{equation}
+  y^*\;\to\;P^{-1}\;\to\;u\;\to\;P\;\to\;y=y^*
+\end{equation}
+-> perfetto \emph{se e solo se} $u$ è realizzabile e $P$ è invertibile.
+\paragraph{Con la sola retroazione.} un'uscita che varia richiede un comando che varia; $C$ lo produce
+solo dall'errore -> serve $e\neq0$, a meno che $C$ sappia generare da sé quel segnale.
+\begin{definizione}[Principio del modello interno]
+Con la retroazione non si insegue perfettamente $y^*$, a meno che il controllore $C$ contenga un
+\emph{modello del segnale} da inseguire (internal model principle): i poli del segnale da inseguire
+(o del disturbo da respingere) devono essere poli di $C$.
+\end{definizione}
+\paragraph{Il riferimento sinusoidale} ($y^*=\sin\omega t$: l'oscillatore puro nel controllore).
+\begin{equation}
+  C(s)=C^*(s)\cdot\frac{\omega}{s^2+\omega^2}
+\end{equation}
+-> $C$ oscilla a $\omega$ anche con errore nullo; come l'integratore per il gradino ($\frac1s$, Unità 9,
+cap.~11). Difficile se la frequenza cambia o se ce ne sono molte (un oscillatore per ciascuna).
+\paragraph{La soluzione pratica} (feedforward $+$ retroazione, il mantra dell'Unità 8, cap.~9).
+\begin{equation}
+  E=Y^*-Y=Y^*-\frac{P}{1+PC}\,P^{-1}Y^*-\frac{PC}{1+PC}\,Y^*
+  =Y^*-\frac{1+PC}{1+PC}\,Y^*=0\,!
+\end{equation}
+\begin{soluzione}[Inseguimento]
+Tre strade per far seguire $y^*$ all'uscita:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{feedforward puro}: perfetto se $P$ è invertibile e $u$ realizzabile, ma senza
+        correzioni;
+  \item \emph{sola retroazione}: perfetto solo se $C$ contiene il modello del segnale;
+  \item \emph{in pratica}: feedforward più retroazione, $E=0$ con il modello esatto e la retroazione
+        per il resto.
+\end{itemize}
+\end{soluzione}
+
+\section{Inseguimento con la retroazione dallo stato}
+\lezione{L17}
+\paragraph{La massa: feedforward e retroazione dallo stato} ($M=1$, forza $u$, $x_1=y$,
+$x_2=\dot x_1$, $u=\dot x_2$, Unità 9, cap.~5; due derivatori sul riferimento; stati veri confrontati
+con quelli di riferimento).
+\begin{equation}
+  u_{ff}=\ddot y^*\quad(\text{perché }\ddot y=u),\qquad
+  x^*(t)=\begin{bmatrix}y^*(t)\\\dot y^*(t)\end{bmatrix}.
+\end{equation}
+\begin{soluzione}[Inseguimento con la retroazione dallo stato]
+\begin{equation}
+  u=\ddot y^*+K_1\,(y^*-x_1)+K_2\,(\dot y^*-x_2):
+\end{equation}
+se il feedforward dà esattamente il comando necessario, gli stati veri coincidono con quelli di
+riferimento e la retroazione dà contributo zero.
+\end{soluzione}
+\paragraph{È un PD più un feedforward} ($x_2=s\,x_1$, $\dot y^*=s\,y^*$).
+\begin{equation}
+  K_2(\dot y^*-x_2)=sK_2\,(y^*-x_1)
+  \;\freccia\;
+  u=\underbrace{\ddot y^*}_{\text{FF}}+\underbrace{K_1(y^*-x_1)}_{\text{P}}
+  +\underbrace{sK_2(y^*-x_1)}_{\text{D}}
+\end{equation}
+-> ``PD control + FF'' (feedforward $s^2$, processo $\frac{1}{s^2}$).
+\paragraph{La dinamica dell'errore} ($\varepsilon=y^*-x_1$, $\dot\varepsilon=\dot y^*-x_2$,
+$\ddot x_1=u$).
+\begin{equation}
+  \ddot\varepsilon=\ddot y^*-u=-K_1\varepsilon-K_2\dot\varepsilon
+  \;\freccia\;
+  \ddot\varepsilon+K_2\dot\varepsilon+K_1\varepsilon=0
+\end{equation}
+-> secondo ordine libero, $\omega_n=\sqrt{K_1}$, $\zeta=K_2/(2\sqrt{K_1})$ (Unità 8, cap.~3): il
+feedforward ha tolto il riferimento dall'equazione; senza feedforward resterebbe la forzante
+$\ddot y^*$. $K_1$, $K_2$ anche con il controllo ottimo (LQR). È lo schema del motore dell'Unità 8,
+cap.~2, con la retroazione dallo stato.
+
+\section{Osservabilità e stima dello stato}
+\lezione{L17}
+\paragraph{Il problema.} non tutti gli stati sono misurati (costo dei sensori, stati non accessibili)
+-> si stimano, se il sistema è \emph{osservabile}:
+\begin{equation}
+  \Sigma=\{\Phi,\Gamma,H\}:\qquad x(k+1)=\Phi x(k)+\Gamma u(k),\qquad y(k)=Hx(k).
+\end{equation}
+\begin{definizione}[Sistema duale e osservabilità]
+Il \emph{duale} di $\Sigma$ è $\Sigma_d=\{\Phi^\top,H^\top,\Gamma^\top\}$: si traspone la matrice
+dinamica e si scambiano ingresso e uscita. $\Sigma$ è \emph{completamente osservabile} se $\Sigma_d$ è
+completamente raggiungibile, cioè se ha rango pieno
+\begin{equation}
+  \mathcal R_d=\big[H^\top,\ \Phi^\top H^\top,\ \dots,\ (\Phi^\top)^{n-1}H^\top\big].
+\end{equation}
+\end{definizione}
+Trasponendo: criterio di Kalman (Unità 9, cap.~3),
+\begin{equation}
+  \mathcal O=\big[H;\ H\Phi;\ \dots;\ H\Phi^{n-1}\big]=\mathcal R_d^\top .
+\end{equation}
+\paragraph{Perché $\mathcal O$ dice se lo stato si ricostruisce} (senza ingresso).
+\begin{equation}
+  y(0)=Hx(0),\ \ y(1)=H\Phi x(0),\ \dots
+  \;\freccia\;
+  \begin{bmatrix}y(0)\\\vdots\\y(n-1)\end{bmatrix}=\mathcal O\,x(0)
+\end{equation}
+-> rango pieno: una sola soluzione $x(0)$. Massa discreta: posizione misurata, $H=[1\ \ 0]$,
+$\mathcal O=\left[\begin{smallmatrix}1&0\\1&T\end{smallmatrix}\right]$, $\det\mathcal O=T\neq0$:
+osservabile; solo velocità, $H=[0\ \ 1]$,
+$\mathcal O=\left[\begin{smallmatrix}0&1\\0&1\end{smallmatrix}\right]$, rango $1$: non osservabile.
+\paragraph{La catena.}
+\begin{align}
+  \Sigma\ \text{completamente osservabile}
+  &\iff \Sigma_d\ \text{completamente raggiungibile}\\
+  &\iff \exists\,L^\top:\ \Phi^\top-H^\top L^\top\ \text{ha autovalori arbitrari},
+\end{align}
+e $\big(\Phi^\top-H^\top L^\top\big)^\top=\Phi-LH$ ha gli stessi autovalori: la matrice dell'errore di
+stima.
+\paragraph{Lo stimatore} (predittore; Unità 8, cap.~6; $\varepsilon=x-\hat x$).
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big]
+  \;\freccia\;
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)
+\end{equation}
+-> l'ingresso sparisce; autovalori nel cerchio unitario -> $\varepsilon\to0$, più in fretta se vicini
+all'origine (regola pratica: più veloci dei poli della retroazione).
+\begin{soluzione}[Stima dello stato]
+$\Sigma$ osservabile -> il duale è raggiungibile -> i poli dello stimatore, gli autovalori di
+$\Phi-LH$, si mettono dove si vuole, e l'errore di stima va a zero rapidamente quanto si desidera.
+Dualità come trucco di calcolo: allocazione dei poli su $(\Phi^\top,H^\top)$, poi si traspone $L^\top$.
+\end{soluzione}
+\begin{lstlisting}
+L = acker(Phi', H', poli_stimatore)';   % l'apice traspone
+eig(Phi - L*H)                          % verifica: i poli dello stimatore
+\end{lstlisting}
+
+\end{document}
