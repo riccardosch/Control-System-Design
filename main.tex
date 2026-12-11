@@ -24,7 +24,7 @@
 % indice su due colonne, per farlo stare nella prima pagina
 \usepackage{multicol}
 \setlength{\cftbeforesecskip}{0pt}
-\setlength{\cftbeforepartskip}{3pt plus 2pt minus 1pt}
+\setlength{\cftbeforepartskip}{0pt plus 1pt}
 \renewcommand{\cftpartfont}{\normalsize\bfseries}
 \renewcommand{\cftpartpagefont}{\normalsize\bfseries}
 \cftsetrmarg{2.55em plus 1fil} % righe a bandiera: niente spazi dilatati nelle colonne strette
@@ -7582,7 +7582,758 @@ L = acker(Phi', H', poli_stimatore)';   % l'apice traspone
 eig(Phi - L*H)                          % verifica: i poli dello stimatore
 \end{lstlisting}
 \noindent
-La regola pratica dei libri (non detta dal prof): poli dello stimatore più veloci di quelli della
-retroazione, così la stima converge prima che il controllo la usi.
+La regola pratica dei libri, che il prof spiega nella lezione successiva (cap.~6 e 7): poli dello
+stimatore più veloci di quelli della retroazione, così la stima converge prima che il controllo la usi.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Lo stimatore predittore}
+\lezione{L18}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Perché uno stimatore.} la retroazione dallo stato ha bisogno di tutto lo stato, ma alcune
+variabili non sono accessibili, oppure il sensore costerebbe troppo o sarebbe troppo ingombrante. Lo
+\emph{stimatore} (estimator) ricostruisce lo stato da ciò che si conosce: l'ingresso e le misure.
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Lo stimatore ad anello aperto} (open loop estimator). una \emph{copia} $\hat\Sigma$ del
+sistema, con le stesse matrici, gira nel computer e riceve lo stesso $u(k)$; come uscita dà tutto il
+suo stato ($I$ al posto di $H$):
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u(k),\qquad y'(k)=\hat x(k).
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u(k)$};
+  \node[block, right=8mm of u] (s) {$\Sigma$:\ $x(k)$};
+  \node[right=6mm of s] (y) {$y(k)$};
+  \node[block, below=5mm of s] (sh) {$\hat\Sigma$:\ $\hat x(k)$};
+  \node[right=6mm of sh] (yh) {$y'(k)=\hat x(k)$};
+  \draw[sig] (u) -- coordinate[pos=0.4] (bu) (s); \fill (bu) circle (1pt);
+  \draw[sig] (s) -- (y);
+  \draw[sig] (bu) |- (sh); \draw[sig] (sh) -- (yh);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Quanto è buona la stima?} ``How good is this estimate?'' Con l'errore di stima
+$\varepsilon(k)=x(k)-\hat x(k)$ (il prof lo chiama $e$), sottraendo la copia dal sistema, con il
+modello uguale al sistema:
+\begin{equation}
+  \varepsilon(k+1)=\Phi x(k)+\Gamma u(k)-\Phi\hat x(k)-\Gamma u(k)=\Phi\,\varepsilon(k)
+  \;\freccia\;
+  \varepsilon(k)=\Phi^k\,\varepsilon(0):
+\end{equation}
+$\Gamma u$ si cancella perché sistema e copia ricevono lo stesso ingresso. Con $\varepsilon(0)=0$ (stato
+iniziale noto esattamente, difficile al 100\%) la stima resta esatta. Altrimenti decidono gli
+autovalori di $\Phi$, perché gli elementi di $\Phi^k$ sono combinazioni dei modi $\lambda_i^k$ (e di
+$k^q\lambda_i^k$ con autovalori multipli). Con tutti i $|\lambda|<1$, $\varepsilon(k)\to0$; con alcuni
+$|\lambda|=1$ e nessuno maggiore, $\varepsilon(k)\not\to0$ (a voce: modi costanti o oscillanti ad
+ampiezza costante, e con i termini $k^q\lambda^k$ l'errore diverge); con almeno un $|\lambda|>1$,
+$\varepsilon(k)\to\infty$. Lo decide il processo: ``I have no way to control this, because it is open loop''. Per esempio (non
+detto dal prof) la massa ha due autovalori in $1$: un errore iniziale sulla velocità fa crescere
+l'errore di posizione linearmente, per sempre.
+
+\paragraph{Lo stimatore predittore.} lo stimatore \emph{asintotico} rende la velocità di convergenza
+un parametro di progetto. Il prof ne considera un solo tipo (``for the sake of reducing the amount of
+stuff you have to learn''), il predittore (predicting estimator) del cap.~3: la copia più una
+correzione,
+\begin{equation}
+  \hat x(k+1)=\underbrace{\Phi\hat x(k)+\Gamma u(k)}_{\text{anello aperto}}+L\big[y(k)-H\hat x(k)\big],
+  \qquad
+  y(k)-\hat y(k)=H\big(x(k)-\hat x(k)\big)=H\varepsilon(k).
+\end{equation}
+La differenza fra uscita vera e uscita stimata si chiama \emph{innovazione} (innovation): quello che la
+misura porta di nuovo rispetto al modello. A voce: ``ricircolo'' la differenza per correggere la stima
+ad anello aperto. Sottraendo dal sistema, $\Gamma u$ si cancella di nuovo:
+\begin{equation}
+  \varepsilon(k+1)=\Phi\varepsilon(k)-LH\varepsilon(k)=(\Phi-LH)\,\varepsilon(k)
+  \;\freccia\;
+  \varepsilon(k)=(\Phi-LH)^k\,\varepsilon(0).
+\end{equation}
+
+\paragraph{Lo stimatore dead-beat.} tutti gli autovalori di $\Phi-LH$ in $0$: l'errore va a zero in un
+numero \emph{finito} di passi. Perché (non detto dal prof): il polinomio caratteristico è $z^n$ e, per
+Cayley--Hamilton, $(\Phi-LH)^n=0$ (matrice nilpotente), quindi $\varepsilon(n)=0$ qualunque sia
+$\varepsilon(0)$; nel continuo gli esponenziali vanno a zero solo asintoticamente. Per la massa
+(cap.~8) basta $L=[2;\ 1/T]$:
+\begin{equation}
+  \Phi-LH=\begin{bmatrix}1-2&T\\-1/T&1\end{bmatrix}
+  \;\freccia\;
+  (\Phi-LH)^2=\begin{bmatrix}1-1&-T+T\\1/T-1/T&-1+1\end{bmatrix}=0:
+\end{equation}
+errore nullo dopo due passi. Il prezzo: guadagni grandi, molto sensibili al rumore di misura.
+
+\begin{soluzione}[Stimatore predittore]
+$\hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big]$, errore
+$\varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)$. Con $\{\Phi,H\}$ completamente osservabile gli autovalori
+di $\Phi-LH$ si mettono dove si vuole (dualità, cap.~3): la stima converge con la velocità scelta, fino
+al dead-beat. Con $L=0$ (anello aperto) l'errore evolve con $\Phi$, cioè con il processo.
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Il principio di separazione}
+\lezione{L18}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Lo schema.} un riepilogo da Teoria dei sistemi: lo stimatore (EST) collegato alla retroazione
+dallo stato. Il riferimento diventa lo stato di riferimento $x_r=N_xr$ (Unità 9, cap.~8);
+$x_r-\hat x$, con lo stato \emph{stimato}, passa per $K$ e dà l'ingresso $u$ del processo. Lo
+stimatore riceve ingresso e uscita del processo ed è costruito sulle stesse matrici $\Phi$, $\Gamma$,
+$H$, più la $L$ che decide quanto in fretta l'errore di stima va a zero.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[block, right=4mm of r] (nx) {$N_x$};
+  \node[sum, right=7mm of nx] (s) {};
+  \node[block, right=5mm of s] (k) {$K$};
+  \node[block, right=9mm of k] (sys) {$\Sigma$};
+  \node[right=7mm of sys] (y) {$y$};
+  \node[block, below=5mm of sys] (est) {EST};
+  \draw[sig] (r) -- (nx);
+  \draw[sig] (nx) -- node[above] {$x_r$} (s);
+  \draw[sig] (s) -- (k);
+  \draw[sig] (k) -- node[above] {$u$} coordinate[pos=0.5] (pu) (sys); \fill (pu) circle (1pt);
+  \draw[sig] (sys) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (pu) |- (est); \draw[sig] (py) |- (est);
+  \draw[sig] (est) -- ++(0,-8mm) -| node[pos=0.95, left] {$-$} node[pos=0.25, below] {$\hat x$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Le equazioni dell'insieme.} per comodità $r=0$, quindi $u(k)=-K\hat x(k)$. Dalla
+definizione dell'errore, $\hat x=x-\varepsilon$:
+\begin{equation}
+  x(k+1)=\Phi x(k)-\Gamma K\big(x(k)-\varepsilon(k)\big)=(\Phi-\Gamma K)\,x(k)+\Gamma K\,\varepsilon(k),
+  \qquad
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k).
+\end{equation}
+Sono due ``macchine'', una per l'errore e una per lo stato del sistema controllato. Il prof le mette in
+un unico vettore $z=[\varepsilon;\ x]$ (non è lo stato aumentato con l'integratore dell'Unità 9,
+cap.~11):
+\begin{equation}
+  z(k+1)=\begin{bmatrix}\varepsilon(k+1)\\x(k+1)\end{bmatrix}
+  =\underbrace{\begin{bmatrix}\Phi-LH&0\\\Gamma K&\Phi-\Gamma K\end{bmatrix}}_{\Phi^*}
+  \begin{bmatrix}\varepsilon(k)\\x(k)\end{bmatrix}:
+\end{equation}
+lo zero in alto a destra dice che l'errore non dipende dallo stato, cioè evolve da solo.
+
+\paragraph{Il polinomio caratteristico.} il determinante di una matrice triangolare a blocchi è il
+prodotto dei determinanti dei blocchi sulla diagonale (caso scalare:
+$\det\left[\begin{smallmatrix}a&0\\c&d\end{smallmatrix}\right]=ad$, qualunque sia $c$):
+\begin{equation}
+  \alpha(z)=\det(zI-\Phi^*)
+  =\det\begin{bmatrix}zI-\Phi+LH&0\\-\Gamma K&zI-\Phi+\Gamma K\end{bmatrix}
+  =\alpha_E(z)\,\alpha_C(z),
+\end{equation}
+con $\alpha_E(z)=\det(zI-\Phi+LH)$ (stimatore) e $\alpha_C(z)=\det(zI-\Phi+\Gamma K)$ (retroazione).
+Negli appunti (pag.~3) la seconda componente di $z(k+1)$ è scritta $x(k-1)$: un refuso per $x(k+1)$.
+A voce il prof chiama $\Phi^*$ ``block diagonal'', ma ha $\Gamma K$ sotto la diagonale: è
+\emph{triangolare} a blocchi, e il risultato non cambia.
+
+\begin{soluzione}[Principio di separazione]
+Gli autovalori dell'insieme retroazione più stimatore sono quelli di $\Phi-\Gamma K$ (fissati da $K$)
+più quelli di $\Phi-LH$ (fissati da $L$): $\alpha(z)=\alpha_E(z)\,\alpha_C(z)$ (separation property).
+Quindi $K$ e $L$ si progettano in modo indipendente: $K$ decide la velocità con cui lo stato va a
+zero, $L$ quella con cui va a zero l'errore di stima.
+\end{soluzione}
+
+\paragraph{Però l'insieme contiene tutte e due le dinamiche.} da un ingresso qualunque a un'uscita
+qualunque (una componente dello stato, l'uscita o l'ingresso), con lo stimatore e con lo stato misurato:
+\begin{equation}
+  W_{i,o}(z)=\frac{N(z)}{\alpha_E(z)\,\alpha_C(z)}
+  \qquad\text{contro}\qquad
+  W_{i,o}(z)=\frac{N'(z)}{\alpha_C(z)}.
+\end{equation}
+A voce: stimatore e retroazione si progettano in modo indipendente, ma quello che si ottiene contiene
+sia la dinamica dello stimatore sia quella del controllo.
+
+\noindent
+Una precisione (non detta dal prof): il riferimento entra allo stesso modo nel processo e nello
+stimatore (tutti e due ricevono lo stesso $u$), quindi non eccita l'errore di stima:
+$\varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)$ non contiene $r$. Nella $W_{ry}$ i poli dello stimatore
+si cancellano con altrettanti zeri e resta solo $\alpha_C$ (verificato sulla massa del cap.~8: con lo
+stimatore la $W_{ry}$ coincide con quella a stato misurato, per qualunque $L$). Compaiono invece nella
+risposta ai disturbi che lo stimatore non vede, al rumore di misura e all'errore iniziale di stima
+(cap.~7 e 9): proprio le risposte per cui lo stimatore deve essere veloce.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{La velocità dello stimatore}
+\lezione{L18}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{L'analogia con il trasduttore.} ``With the estimator, it is like having an additional
+dynamics in measuring the state.'' In un anello classico l'uscita è misurata da un trasduttore
+$G_T(s)$, e il confronto avviene con la misura (il prof chiama il trasduttore $T$; qui $T$ resta il
+periodo).
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+Seguendo il segnale lungo l'anello, $y=PC\,(r-G_T\,y)$, quindi
+\begin{equation}
+  W_{ry}=\frac{CP}{1+CP\,G_T}.
+\end{equation}
+Il trasduttore è un passa-basso: segue i segnali fino alla sua banda $\omega_B$, poi la risposta cala.
+Se la banda dell'anello chiuso $\omega_{cl}$ è molto più bassa, nella banda che interessa
+$G_T\simeq1$:
+\begin{equation}
+  \omega_{cl}\ll\omega_B
+  \;\freccia\;
+  W_{ry}\simeq\frac{PC}{1+PC}.
+\end{equation}
+Per questo di solito la dinamica dei trasduttori si trascura.
+\end{minipage}\hfill
+\begin{minipage}{0.44\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[sum, right=5mm of r] (s) {};
+  \node[block, right=6mm of s] (c) {$C$};
+  \node[block, right=6mm of c] (p) {$P$};
+  \node[right=7mm of p] (y) {$y$};
+  \node[block, below=4mm of c, xshift=7mm] (t) {$G_T(s)$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- (c); \draw[sig] (c) -- (p);
+  \draw[sig] (p) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) |- (t); \draw[sig] (t) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=1.3cm, y=1cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.3,0) node[below] {$\omega$ (log)};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.35) node[left] {$|G_T|$};
+  \draw[thick] plot[domain=0:3, samples=40] (\x, {1/sqrt(1+(10^(\x-2))^2)});
+  \draw[densely dotted] (2,0) -- (2,1.1); \node[below] at (2,0) {$\omega_B$};
+  \draw[densely dotted] (0.7,0) -- (0.7,1.1); \node[below] at (0.7,0) {$\omega_{cl}$};
+  \node[left] at (0,1) {$1$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{E con la retroazione dallo stato?} ``What about state feedback?'' Il prof usa un caso
+semplice, nel continuo: un polo della retroazione e uno dello stimatore,
+\begin{equation}
+  W(s)=\frac{N(s)}{\underbrace{(1+s\tau_1)}_{\alpha_C}\,\underbrace{(1+s\tau_2)}_{\alpha_E}},
+  \qquad
+  \tau_1\gg\tau_2>0
+  \;\freccia\;
+  W(s)\simeq\frac{N(s)}{1+s\tau_1}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.53\textwidth}
+I poli sono $p_1=-1/\tau_1$, vicino all'origine, e $p_2=-1/\tau_2$, molto più a sinistra. Il modo
+$\e^{p_2t}$ va a zero molto prima di $\e^{p_1t}$, e la risposta è dominata dal più lento (il polo
+dominante). Con i fratti semplici (non detto dal prof)
+$W=\frac{A}{1+s\tau_1}+\frac{B}{1+s\tau_2}$: dopo qualche $\tau_2$ resta solo il primo termine. In
+frequenza, fino a $\omega\ll1/\tau_2$ si ha $1+s\tau_2\simeq1$.
+\end{minipage}\hfill
+\begin{minipage}{0.43\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-2.2,0) -- (0.4,0) node[below] {Re};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.7) -- (0,0.8) node[left] {Im};
+  \node at (-0.35,0) {$\times$}; \node[above] at (-0.35,0.05) {$p_1$};
+  \node at (-1.8,0) {$\times$}; \node[above] at (-1.8,0.05) {$p_2$};
+  \node[below] at (-0.35,-0.08) {$-\frac{1}{\tau_1}$};
+  \node[below] at (-1.8,-0.08) {$-\frac{1}{\tau_2}$};
+  \begin{scope}[xshift=0.9cm, yshift=-0.55cm, x=0.5cm, y=1.2cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.2);
+    \draw[thick] plot[domain=0:5, samples=40] (\x, {exp(-0.5*\x)});
+    \draw[densely dashed] plot[domain=0:5, samples=40] (\x, {exp(-3*\x)});
+    \node[right] at (2,0.45) {$\e^{p_1t}$};
+    \node[right] at (0.55,0.12) {$\e^{p_2t}$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{``Estimation must be faster than control''.} non voglio che sia la stima a decidere la
+dinamica complessiva: altrimenti il massimo che ottengo è la velocità del sistema più lento, cioè dello
+stimatore. Come per il trasduttore: lo stimatore è un ``sensore'' dello stato, e deve essere più
+rapido dell'anello che lo usa.
+
+\paragraph{Quanto più veloce, nel discreto.} retroazione con banda di circa $10$~Hz, stimatore quattro
+volte più veloce, circa $40$~Hz:
+\begin{equation}
+  p_c=-2\pi\cdot10\ \text{rad/s}\;\to\;p_{dc}=\e^{-2\pi10T},
+  \qquad
+  p_E=-2\pi\cdot40\ \text{rad/s}\;\to\;p_{dE}=\e^{-2\pi40T}=(p_{dc})^4 ,
+\end{equation}
+perché $\e^{-2\pi40T}=\big(\e^{-2\pi10T}\big)^4$. A voce: nel discreto ``quattro volte più veloce'' non vuol dire moltiplicare il polo per quattro, ma
+elevarlo alla quarta. E il numero da solo non dice tutto: va letto insieme al periodo di
+campionamento. Con $T=1$~ms (non svolto dal prof): $p_{dc}=\e^{-0{,}0628}=0{,}9391$ e
+$p_{dE}=0{,}9391^4=0{,}7778=\e^{-0{,}2513}$. Moltiplicando per quattro si avrebbe $3{,}76$, fuori dal
+cerchio unitario: un polo instabile.
+
+\begin{soluzione}[Velocità dello stimatore]
+Lo stimatore è un sensore dello stato, con la sua dinamica: va messo più veloce della retroazione,
+così i suoi modi si esauriscono prima e la risposta dipende dai poli di $\alpha_C$. Nel discreto ``$n$
+volte più veloce'' è la potenza $n$-esima del polo: $p_{dE}=(p_{dc})^4$.
+\end{soluzione}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Modi più veloci e poli complessi}
+\lezione{L18}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{Nel continuo.} ``A faster mode: what does it mean?'' Un modo più veloce va a zero in meno
+tempo. Per i modi reali $\e^{\sigma_1t}$ ed $\e^{\sigma_2t}$, con $\sigma_2<\sigma_1<0$, il polo più
+lontano dall'asse immaginario ($\sigma_2$) dà il modo più veloce. Un modo oscillante,
+$\e^{\sigma t}\sin(\omega t+\varphi)$, rimbalza fra gli inviluppi $\pm\e^{\sigma t}$: se l'inviluppo
+scende più in fretta, l'oscillazione si spegne prima. Nel disegno del prof i due modi hanno la stessa
+$\pm j\omega$, cioè la stessa frequenza: cambia solo la parte reale.
+\end{minipage}\hfill
+\begin{minipage}{0.44\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.75cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.15) -- (0,1.25);
+  \draw[densely dashed] plot[domain=0:5, samples=30] (\x, {exp(-0.35*\x)});
+  \draw[densely dashed] plot[domain=0:5, samples=30] (\x, {-exp(-0.35*\x)});
+  \draw plot[domain=0:5, samples=120] (\x, {exp(-0.35*\x)*sin(200*\x)});
+  \node[above] at (2.7,1.15) {lento, $\sigma_1$};
+  \begin{scope}[xshift=3.7cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-1.15) -- (0,1.25);
+    \draw[densely dashed] plot[domain=0:5, samples=30] (\x, {exp(-1.1*\x)});
+    \draw[densely dashed] plot[domain=0:5, samples=30] (\x, {-exp(-1.1*\x)});
+    \draw[thick] plot[domain=0:5, samples=120] (\x, {exp(-1.1*\x)*sin(200*\x)});
+    \node[above] at (2.7,1.15) {veloce, $\sigma_2$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Nel discreto.} campionando, $t=kT$, i modi diventano $\e^{\sigma Tk}\,\e^{\pm j\omega Tk}$,
+generati dai poli
+\begin{equation}
+  p_d=\rho\,\e^{\pm j\theta},\qquad \rho=\e^{\sigma T},\qquad \theta=\omega T
+\end{equation}
+(Unità 5, cap.~2): il modulo $\rho$ dice quanto in fretta il modo si spegne, l'angolo $\theta$ a che
+frequenza oscilla.
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{L'errore da non fare con i poli complessi.} per i poli reali $p_{dE}=(p_{dc})^4$ funziona; per
+i complessi no:
+\begin{equation}
+  (\rho\,\e^{j\theta})^4=\rho^4\,\e^{j4\theta}\quad\text{(sbagliato, barrato dal prof)}.
+\end{equation}
+La quarta potenza accorcia il vettore, ma lo fa anche ruotare: moltiplica per quattro l'angolo, cioè la
+frequenza di oscillazione. Si vuole un modo che si spegne quattro volte più in fretta \emph{con la
+stessa frequenza}: $\sigma\pm j\omega\to4\sigma\pm j\omega$, che nel discreto dà
+\begin{equation}
+  p_{dE}=\e^{4\sigma T}\,\e^{\pm j\omega T}=\rho^4\,\e^{\pm j\theta}.
+\end{equation}
+Si accorcia il vettore e si tiene lo stesso angolo. In alternativa tutti gli autovalori dello
+stimatore reali, $p_{dE}=\rho^{4\div10}$, con l'esponente fino a $10$ (dieci volte più veloce). A voce:
+i poli reali vanno bene perché non danno oscillazioni, un sistema molto veloce e senza oscillazioni.
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[scale=2.3, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-1.12,0) -- (1.22,0) node[below] {Re};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.12) -- (0,1.18) node[left] {Im};
+  \draw (0,0) circle (1);
+  \draw[densely dotted] (0,0) -- (18:0.8187);
+  \draw[densely dotted] (0,0) -- (72:0.4493);
+  \draw[-{Stealth[length=1.2mm]}] (18:0.27) arc[start angle=18, end angle=69, radius=0.27];
+  \node at (45:0.36) {$4\theta$};
+  \foreach \a in {18,-18} \node at (\a:0.8187) {$\times$};
+  \foreach \a in {72,-72} \draw (\a:0.4493) circle (0.035);
+  \foreach \a in {18,-18}
+    \draw ($(\a:0.4493)+(-0.03,-0.03)$) rectangle ($(\a:0.4493)+(0.03,0.03)$);
+  \fill (0.4493,0) circle (0.03); \fill (0.1353,0) circle (0.03);
+  \node[above left] at (18:0.8187) {$\rho\,\e^{j\theta}$};
+  \node[right] at (72:0.4493) {$\rho^4\e^{j4\theta}$};
+\end{tikzpicture}
+
+{\footnotesize $\times$ retroazione $\rho\,\e^{\pm j\theta}$; $\circ$ la quarta potenza (sbagliato);
+$\square$ $\rho^4\e^{\pm j\theta}$; $\bullet$ reali $\rho^4$ e $\rho^{10}$. Esempio (non svolto dal
+prof): $\sigma=-20$, $\omega=2\pi\cdot5$~rad/s, $T=10$~ms, quindi $\rho=0{,}8187$, $\theta=18^\circ$,
+$\rho^4=0{,}4493$.\par}
+\end{minipage}
+
+\paragraph{La regola di progetto.} dalle specifiche ad anello chiuso si scelgono gli autovalori
+$\lambda_{iC}$ di $\Phi-\Gamma K$, e da questi $K$. Gli autovalori dello stimatore si mettono più
+veloci,
+\begin{equation}
+  \lambda_E=\big(\min_i|\lambda_{iC}|\big)^{4\div10},
+\end{equation}
+e da questi si calcola $L$. In breve: specifiche $\to\lambda_C\to K$, poi $\lambda_C\to\lambda_E\to L$.
+A voce: gli autovalori dello stimatore vanno dove ``non mi disturbano'', così li posso ignorare e le
+prestazioni dipendono solo dalla retroazione. Negli appunti la regola parte da $\min_i|\lambda_{iC}|$:
+il modulo più piccolo, cioè l'autovalore di retroazione più \emph{veloce}. Così lo stimatore è più
+veloce di \emph{tutti} i modi della retroazione, la scelta più prudente. Nell'esempio a 10~Hz il prof
+parla del polo ``più lento'', ma lì c'è un solo polo e le due cose coincidono.
+
+\begin{soluzione}[Poli dello stimatore]
+Specifiche $\to\lambda_C\to K$, poi $\lambda_E=\big(\min_i|\lambda_{iC}|\big)^{4\div10}\to L$. Con
+poli complessi $\rho\,\e^{\pm j\theta}$: $\rho^4\e^{\pm j\theta}$ (stessa frequenza, modulo più
+piccolo) oppure poli reali $\rho^{4\div10}$. Mai $(\rho\,\e^{j\theta})^4$, che ruota il polo.
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{In simulazione} (non mostrata a lezione). La massa del cap.~8 con $T=1$~ms, retroazione con
+due poli in $0{,}9391$ (circa 10~Hz) e gradino $r=1$. Tre stimatori: 4 volte più veloce (poli in
+$0{,}7778$), 10 volte ($0{,}5335$) e uno \emph{più lento} della retroazione ($0{,}9691$, due volte più
+lento).
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item (a) Stima iniziale giusta: le risposte coincidono, qualunque sia lo stimatore, perché il
+        riferimento non eccita l'errore (cap.~5).
+  \item (b) Stima iniziale sbagliata, $\hat x_1(0)=0{,}2$. Con gli stimatori veloci lo scarto da (a)
+        arriva a circa $0{,}14$ e scende sotto l'1\% dopo circa $0{,}09$~s. Con quello lento dura fino a
+        $0{,}2$~s, con una sovraelongazione del $5{,}5\%$: la dinamica lenta dello stimatore si vede.
+\end{itemize}
+Veloce non è gratis: con lo stimatore 10 volte più veloce la velocità stimata nel transitorio arriva a
+$-40$, contro $-8$ con quello 4 volte più veloce (guadagni $L$ più grandi, più rumore).
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.24cm, y=2.2cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (26.5,0) node[below] {$t$ [s]};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.2) node[left] {$y$};
+  \draw[densely dotted] (0,1) -- (25,1); \node[left] at (0,1) {$1$};
+  \foreach \t/\l in {5/0{,}05, 10/0{,}1, 15/0{,}15, 20/0{,}2}
+    \draw (\t,0) -- (\t,-0.03) node[below] {$\l$};
+  \draw[very thick] plot coordinates {(0,0.000) (0.2,0.007) (0.4,0.027) (0.6,0.055) (0.8,0.091) (1,0.131) (1.2,0.175) (1.4,0.220) (1.6,0.266) (1.8,0.312) (2,0.358) (2.2,0.402) (2.4,0.445) (2.6,0.486) (2.8,0.525) (3,0.562) (3.2,0.597) (3.4,0.629) (3.6,0.660) (3.8,0.689) (4,0.715) (4.2,0.740) (4.4,0.763) (4.6,0.784) (4.8,0.803) (5,0.821) (5.2,0.837) (5.4,0.852) (5.6,0.866) (5.8,0.879) (6,0.890) (6.2,0.900) (6.4,0.910) (6.6,0.919) (6.8,0.926) (7,0.934) (7.2,0.940) (7.4,0.946) (7.6,0.951) (7.8,0.956) (8,0.960) (8.2,0.964) (8.4,0.968) (8.6,0.971) (8.8,0.974) (9,0.977) (9.2,0.979) (9.4,0.981) (9.6,0.983) (9.8,0.985) (10,0.986) (10.2,0.988) (10.4,0.989) (10.6,0.990) (10.8,0.991) (11,0.992) (11.2,0.993) (11.4,0.994) (11.6,0.994) (11.8,0.995) (12,0.995) (12.5,0.997) (13,0.997) (13.5,0.998) (14,0.999) (14.5,0.999) (15,0.999) (15.5,0.999) (16,1.000) (16.5,1.000) (17,1.000) (17.5,1.000) (18,1.000) (18.5,1.000) (19,1.000) (19.5,1.000) (20,1.000) (20.5,1.000) (21,1.000) (21.5,1.000) (22,1.000) (22.5,1.000) (23,1.000) (23.5,1.000) (24,1.000) (24.5,1.000) (25,1.000)};
+  \draw plot coordinates {(0,0.000) (0.2,0.007) (0.4,0.030) (0.6,0.069) (0.8,0.121) (1,0.181) (1.2,0.244) (1.4,0.307) (1.6,0.370) (1.8,0.429) (2,0.484) (2.2,0.535) (2.4,0.582) (2.6,0.625) (2.8,0.663) (3,0.698) (3.2,0.730) (3.4,0.758) (3.6,0.784) (3.8,0.807) (4,0.827) (4.2,0.846) (4.4,0.862) (4.6,0.877) (4.8,0.890) (5,0.902) (5.2,0.912) (5.4,0.922) (5.6,0.930) (5.8,0.938) (6,0.944) (6.2,0.950) (6.4,0.956) (6.6,0.960) (6.8,0.965) (7,0.969) (7.2,0.972) (7.4,0.975) (7.6,0.978) (7.8,0.980) (8,0.982) (8.2,0.984) (8.4,0.986) (8.6,0.987) (8.8,0.989) (9,0.990) (9.2,0.991) (9.4,0.992) (9.6,0.993) (9.8,0.994) (10,0.994) (10.2,0.995) (10.4,0.996) (10.6,0.996) (10.8,0.997) (11,0.997) (11.2,0.997) (11.4,0.998) (11.6,0.998) (11.8,0.998) (12,0.998) (12.5,0.999) (13,0.999) (13.5,0.999) (14,0.999) (14.5,1.000) (15,1.000) (15.5,1.000) (16,1.000) (16.5,1.000) (17,1.000) (17.5,1.000) (18,1.000) (18.5,1.000) (19,1.000) (19.5,1.000) (20,1.000) (20.5,1.000) (21,1.000) (21.5,1.000) (22,1.000) (22.5,1.000) (23,1.000) (23.5,1.000) (24,1.000) (24.5,1.000) (25,1.000)};
+  \draw[densely dotted, thick] plot coordinates {(0,0.000) (0.2,0.009) (0.4,0.047) (0.6,0.104) (0.8,0.169) (1,0.233) (1.2,0.295) (1.4,0.353) (1.6,0.408) (1.8,0.458) (2,0.505) (2.2,0.549) (2.4,0.589) (2.6,0.626) (2.8,0.660) (3,0.691) (3.2,0.719) (3.4,0.745) (3.6,0.769) (3.8,0.791) (4,0.811) (4.2,0.829) (4.4,0.845) (4.6,0.860) (4.8,0.874) (5,0.886) (5.2,0.897) (5.4,0.908) (5.6,0.917) (5.8,0.925) (6,0.932) (6.2,0.939) (6.4,0.945) (6.6,0.951) (6.8,0.956) (7,0.960) (7.2,0.964) (7.4,0.968) (7.6,0.971) (7.8,0.974) (8,0.977) (8.2,0.979) (8.4,0.981) (8.6,0.983) (8.8,0.985) (9,0.987) (9.2,0.988) (9.4,0.989) (9.6,0.990) (9.8,0.991) (10,0.992) (10.2,0.993) (10.4,0.994) (10.6,0.994) (10.8,0.995) (11,0.996) (11.2,0.996) (11.4,0.996) (11.6,0.997) (11.8,0.997) (12,0.997) (12.5,0.998) (13,0.999) (13.5,0.999) (14,0.999) (14.5,0.999) (15,1.000) (15.5,1.000) (16,1.000) (16.5,1.000) (17,1.000) (17.5,1.000) (18,1.000) (18.5,1.000) (19,1.000) (19.5,1.000) (20,1.000) (20.5,1.000) (21,1.000) (21.5,1.000) (22,1.000) (22.5,1.000) (23,1.000) (23.5,1.000) (24,1.000) (24.5,1.000) (25,1.000)};
+  \draw[densely dashed] plot coordinates {(0,0.000) (0.2,0.006) (0.4,0.022) (0.6,0.046) (0.8,0.076) (1,0.112) (1.2,0.151) (1.4,0.193) (1.6,0.236) (1.8,0.281) (2,0.326) (2.2,0.370) (2.4,0.414) (2.6,0.457) (2.8,0.499) (3,0.540) (3.2,0.578) (3.4,0.616) (3.6,0.651) (3.8,0.684) (4,0.716) (4.2,0.746) (4.4,0.774) (4.6,0.800) (4.8,0.825) (5,0.847) (5.2,0.868) (5.4,0.888) (5.6,0.906) (5.8,0.922) (6,0.937) (6.2,0.951) (6.4,0.964) (6.6,0.975) (6.8,0.986) (7,0.995) (7.2,1.004) (7.4,1.011) (7.6,1.018) (7.8,1.024) (8,1.029) (8.2,1.034) (8.4,1.038) (8.6,1.042) (8.8,1.045) (9,1.047) (9.2,1.049) (9.4,1.051) (9.6,1.052) (9.8,1.053) (10,1.054) (10.2,1.054) (10.4,1.055) (10.6,1.055) (10.8,1.055) (11,1.054) (11.2,1.054) (11.4,1.053) (11.6,1.052) (11.8,1.052) (12,1.051) (12.5,1.048) (13,1.045) (13.5,1.042) (14,1.039) (14.5,1.036) (15,1.033) (15.5,1.030) (16,1.028) (16.5,1.025) (17,1.023) (17.5,1.020) (18,1.018) (18.5,1.016) (19,1.015) (19.5,1.013) (20,1.012) (20.5,1.010) (21,1.009) (21.5,1.008) (22,1.007) (22.5,1.006) (23,1.006) (23.5,1.005) (24,1.004) (24.5,1.004) (25,1.003)};
+\end{tikzpicture}
+
+{\footnotesize Spessa: (a), uguale per tutti gli stimatori. Con $\hat x_1(0)=0{,}2$, (b): sottile 4
+volte più veloce, punteggiata 10 volte, tratteggiata lento.\par}
+\end{minipage}
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{La massa con lo stimatore}
+\lezione{L18}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{Il modello.} la massa $M=1$ senza attrito, spinta dalla forza $u$ attraverso la tenuta
+$H_0$, con la posizione misurata con periodo $T$ (Unità 9, cap.~5): $x_1$ posizione, $x_2$ velocità,
+$\Phi=\left[\begin{smallmatrix}1&T\\0&1\end{smallmatrix}\right]$,
+$\Gamma=\left[\begin{smallmatrix}T^2/2\\T\end{smallmatrix}\right]$, $H=[1\ \ 0]$. Negli appunti
+(pag.~7) il vettore degli stati del continuo è scritto $[x_1;\ x_1]$: un refuso per $[x_1;\ x_2]$.
+
+\paragraph{Osservabile e raggiungibile?} ``We didn't check anything about observability and
+reachability of our systems''. Per la retroazione serve la raggiungibilità, per lo stimatore
+l'osservabilità, e il campionamento non deve far perdere rango (Unità 9, cap.~3). Qui il rango è $2$
+per qualunque $T>0$, quindi la massa è osservabile e raggiungibile:
+\begin{equation}
+  \mathcal O=\begin{bmatrix}H\\H\Phi\end{bmatrix}=\begin{bmatrix}1&0\\1&T\end{bmatrix},\quad
+  \det\mathcal O=T;
+  \qquad
+  \mathcal R=\big[\Gamma,\ \Phi\Gamma\big]=\begin{bmatrix}T^2/2&3T^2/2\\T&T\end{bmatrix},\quad
+  \det\mathcal R=-T^3.
+\end{equation}
+
+\paragraph{$K$ e $L$ a mano} (non svolto dal prof). $K=[k_1\ \ k_2]$ con poli $p_1$, $p_2$ viene dal
+conto dell'Unità 9, cap.~5. Per lo stimatore, con $L=[\ell_1;\ \ell_2]$ e poli $q_1$, $q_2$:
+\begin{equation}
+  \det(zI-\Phi+LH)=\det\begin{bmatrix}z-1+\ell_1&-T\\\ell_2&z-1\end{bmatrix}
+  =z^2-(2-\ell_1)\,z+1-\ell_1+T\ell_2=(z-q_1)(z-q_2):
+\end{equation}
+\begin{equation}
+  k_1=\frac{(1-p_1)(1-p_2)}{T^2},\quad k_2=\frac{3-p_1-p_2-p_1p_2}{2T};
+  \qquad
+  \ell_1=2-q_1-q_2,\quad \ell_2=\frac{(1-q_1)(1-q_2)}{T}.
+\end{equation}
+Con $T=1$~ms, $p_{1,2}=0{,}9391$ (10~Hz) e $q_{1,2}=0{,}7778$ (40~Hz): $K=[3709\ \ 119{,}9]$,
+$L=[0{,}4445;\ 49{,}39]$, come con \texttt{acker}; con $q_{1,2}=0$ il dead-beat $L=[2;\ 1/T]$ del cap.~4.
+
+\paragraph{Lo stimatore in Simulink.} lo stimatore ha \emph{due} ingressi, $u(k)$ e $y(k)$. Il blocco
+\emph{Discrete State-Space} ne ha uno solo (vettoriale): $x_{n+1}=Ax_n+Bu_n$, $y_n=Cx_n+Du_n$. Il
+trucco è un nuovo ingresso $\tilde u=[u;\ y]$; raccogliendo $\hat x$:
+\begin{equation}
+  \hat x(k+1)=\underbrace{(\Phi-LH)}_{A}\,\hat x(k)
+  +\underbrace{\begin{bmatrix}\Gamma&L\end{bmatrix}}_{B}\begin{bmatrix}u(k)\\y(k)\end{bmatrix},
+  \qquad
+  \hat x(k)=\underbrace{I}_{C}\,\hat x(k)+\underbrace{0}_{D}\,\tilde u(k).
+\end{equation}
+
+\noindent
+\begin{minipage}{0.64\textwidth}
+L'uscita del blocco deve essere lo stato stesso, altrimenti non lo si può usare. Valori scritti dal
+prof in rosso nella finestra del blocco (pag.~8), più Initial conditions \texttt{0} e Sample time
+\texttt{-1} (ereditato). Per la massa tutte $2\times2$; con $n$ stati $B$ è $n\times2$, $C=$
+\texttt{eye(n)}, $D=$ \texttt{zeros(n,2)}. In pratica (non detto dal prof): $\tilde u$ con un
+\emph{Mux} (prima $u$, poi $y$), $\hat x$ separato con un \emph{Demux}.
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\small
+\begin{tabular}{ll}
+\hline
+campo & valore \\
+\hline
+A & \texttt{Phi - L*H} \\
+B & \texttt{[Gamma L]} \\
+C & \texttt{eye(2)} \\
+D & \texttt{zeros(2,2)} \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\paragraph{$K$ e $L$ in MATLAB.} $K=[k_1\ \cdots\ k_n]$ è un vettore riga, $L=[\ell_1;\ \dots;\ \ell_n]$
+un vettore colonna:
+\begin{lstlisting}
+K = acker(Phi, Gamma, lambdaC);     % autovalori della retroazione
+L = (acker(Phi', H', lambdaE))';    % lambdaE piu' veloci di lambdaC (cap. 7)
+\end{lstlisting}
+A voce: \texttt{acker} dà un vettore riga, quindi $L$ si calcola sul duale e si traspone (l'apice).
+
+\begin{soluzione}[Retroazione dallo stato stimato in pratica]
+Osservabilità e raggiungibilità del discreto; $K$ con \texttt{acker} su $(\Phi,\Gamma)$, $L$ con
+\texttt{acker} su $(\Phi^\top,H^\top)$ e trasposta; stimatore come blocco Discrete State-Space con
+$A=\Phi-LH$, $B=[\Gamma\ \ L]$, $C=I$, $D=0$, ingresso $[u;\ y]$, uscita $\hat x$. È la procedura del
+laboratorio sul motore (il QUBE): posizione dall'encoder, velocità stimata con il predittore.
+\end{soluzione}
+
+\noindent
+\peresame{} doppio integratore dato per scontato, modelli al massimo $2\times2$, a mano
+solo casi semplici (Unità 3, cap.~5): il conto di $K$ e $L$ per la massa è uno di questi.
+
+\newpage
+\normalsize % ripristina gli spazi standard attorno alle equazioni
+\section{Stato stimato e disturbi}
+\lezione{L18}
+% spazi ridotti per far stare il capitolo in una pagina
+\setlength{\abovedisplayskip}{4pt}\setlength{\belowdisplayskip}{4pt}
+\setlength{\abovedisplayshortskip}{2pt}\setlength{\belowdisplayshortskip}{4pt}
+
+\paragraph{La digressione del prof.} quello che si vede in Teoria dei sistemi è vero ``solo in
+parte''. È un approccio molto teorico, utile e necessario come strumento. Ma applicando retroazione
+dallo stato e stimatori a sistemi reali si inciampa in ciò che lì non si tratta mai, i
+\emph{disturbi}, che possono cambiare l'equilibrio sia degli stati sia delle loro stime. Il prof
+anticipa la fine: con lo stimatore sulla massa ci si aspetta che a regime la velocità stimata sia zero,
+come quella vera; con un disturbo non lo è. ``That's a big big problem'': sapere che la velocità è
+zero serve, per esempio, a sapere che la macchina è ferma e che si possono mettere le mani sotto. Se
+la stima sbaglia, ``you lose your fingers''.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (x1s) at (0,0) {$x_1^*$};
+  \node[sum] (s1) at (1,0) {};
+  \node[block] (k1) at (2.2,0) {$k_1$};
+  \node (x2s) at (0,-0.9) {$x_2^*$};
+  \node[sum] (s2) at (1.8,-0.9) {};
+  \node[block] (k2) at (2.9,-0.9) {$k_2$};
+  \node[sum] (su) at (3.9,0) {};
+  \node[block] (h0) at (5.4,0) {$H_0$};
+  \node[sum] (sd) at (7,0) {};
+  \node[block] (p) at (8.4,0) {$\frac{1}{s^2}$};
+  \node (y) at (10.4,0) {$y(t)$};
+  \node[block] (est) at (6.2,-1.75) {EST};
+  \draw[sig] (x1s) -- (s1);
+  \draw[sig] (s1) -- (k1);
+  \draw[sig] (k1) -- (su);
+  \draw[sig] (x2s.east) -- (0.85,-0.9) arc[start angle=180, end angle=0, radius=0.15] -- (s2.west);
+  \draw[sig] (s2) -- (k2);
+  \draw[sig] (k2) -| (su);
+  \draw[sig] (su) -- node[above] {$u_d(k)$} coordinate[pos=0.4] (pu) (h0); \fill (pu) circle (1pt);
+  \draw[sig] (h0) -- node[above] {$u_H$} (sd);
+  \draw[sig] (7,0.8) node[above] {$d$} -- node[pos=0.8, right] {$-$} (sd);
+  \draw[sig] (sd) -- node[above] {$u'$} (p);
+  \draw[sig] (p) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw (py) -- ++(0,-0.55) coordinate (c1);
+  \draw[thick] (c1) -- ++(0.2,-0.3);
+  \node[right] at ($(c1)+(0.2,-0.1)$) {$T$};
+  \draw[sig] ($(c1)+(0,-0.38)$) |- node[pos=0.75, below] {$y_d(k)$} (est.east);
+  \draw[sig] (pu) |- (est.west);
+  \draw[sig] ($(est.south)+(-0.15,0)$) -- ++(0,-0.4) -| node[pos=0.97, right] {$-$}
+    node[pos=0.75, right] {$\hat x_2$} (s2.south);
+  \draw[sig] ($(est.south)+(0.15,0)$) -- ++(0,-0.75) -| node[pos=0.98, left] {$-$}
+    node[pos=0.65, left] {$\hat x_1$} (s1.south);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Il caso di studio.} ``Disturbances may influence the equilibrium state of both actual and
+estimated variables.'' È la massa con la retroazione dallo stato stimato: $x_1^*-\hat x_1$ e
+$x_2^*-\hat x_2$ passano per $k_1$ e $k_2$ e danno $u_d(k)$. Dopo la tenuta agisce un disturbo $d$:
+\begin{equation}
+  u'(t)=u_H(t)-d(t).
+\end{equation}
+È un disturbo \emph{matched}: entra dallo stesso punto del comando (Unità 8, cap.~4). A voce il prof
+sottolinea che rappresenta molti problemi reali, comprese le differenze fra il modello usato per il
+progetto e il sistema vero. Il disturbo vive nel tempo continuo, quindi va messo \emph{dopo} la tenuta.
+Caso semplice: $d$ costante, $\dot d=0$.
+
+\paragraph{L'equilibrio.} la massa è di tipo 2: gli equilibri sono $\bar x=[\alpha\ \ 0]^\top$,
+posizione qualunque e velocità zero, con ingresso netto nullo (Unità 9, cap.~6):
+\begin{equation}
+  x_2(\infty)=0,\qquad \bar u'=\bar u_H-d=0
+  \;\freccia\;
+  \bar u_H=d:
+\end{equation}
+il comando deve compensare esattamente il disturbo.
+
+\paragraph{Prima senza disturbo, $d=0$.} è il quadro di Teoria dei sistemi. $u_H\to0$, quindi anche
+$u_d(k)\to0$ (la tenuta non cambia il valore). Con $x_1^*=x_2^*=0$ il comando
+$u_d(k)=-k_1\hat x_1(k)-k_2\hat x_2(k)$ si annulla con $\hat x=0$, ma anche con qualunque combinazione
+delle stime che dà zero: quale vale? Lo stimatore, raccogliendo $\hat x$, è
+$\hat x(k+1)=(\Phi-LH)\hat x(k)+\Gamma u(k)+Ly(k)$, asintoticamente stabile per progetto, con $u\to0$ e
+$y$ costante (la massa si ferma da qualche parte). A voce: un sistema asintoticamente stabile con
+ingresso costante va a un valore costante, perché i modi si estinguono. A regime
+$\hat x=(\Phi-LH)\hat x+Ly$:
+\begin{equation}
+  \hat x_1=\hat x_1+T\hat x_2-\ell_1\hat x_1+\ell_1y,
+  \qquad
+  \hat x_2=\hat x_2-\ell_2\hat x_1+\ell_2y .
+\end{equation}
+Nella seconda $\hat x_2$ si cancella: $\hat x_1(\infty)=y(\infty)$, cioè la posizione stimata converge a
+quella vera (``that's very important''). Nella prima resta $T\hat x_2=0$, cioè $\hat x_2(\infty)=0$.
+Infine $u_d(\infty)=0=-k_1\hat x_1(\infty)$, quindi $\hat x_1(\infty)=0=y(\infty)$. ``The output
+converges to the reference. Wonderful.''
+
+\paragraph{Con il disturbo costante.} quattro fatti all'equilibrio, con $x_1^*=x_2^*=0$:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $\bar u_H=d$;
+  \item $x_2(\infty)=0$: il sistema si ferma;
+  \item l'anello è asintoticamente stabile per progetto ($K$ e $L$ mettono tutti i poli dentro il
+        cerchio unitario): con ingresso costante $d$ va a uno stato costante;
+  \item $u_d(\infty)=d=-k_1\hat x_1(\infty)-k_2\hat x_2(\infty)$, con le stime costanti, ma non
+        necessariamente nulle.
+\end{enumerate}
+Negli appunti (pag.~11) il punto 4 è scritto $u_d(\infty)=-d$: un refuso di segno. Al punto 1
+$\bar u_H=d$, la tenuta non cambia il valore e subito dopo il prof usa $d=u$; la simulazione dà
+$u_d(\infty)=+d$.
+
+\noindent
+Lo stimatore riceve $u_d=d$. A regime, con $y=x_1$:
+\begin{equation}
+  \hat x=\Phi\hat x+\Gamma d+L(y-H\hat x):
+  \qquad
+  \begin{aligned}
+    \hat x_1&=\hat x_1+T\hat x_2+\tfrac{T^2}{2}\,d+\ell_1(x_1-\hat x_1),\\
+    \hat x_2&=\hat x_2+Td+\ell_2(x_1-\hat x_1).
+  \end{aligned}
+\end{equation}
+Nella seconda si cancella $\hat x_2$. Nella prima si cancella $\hat x_1$, poi si sostituisce l'errore
+appena trovato e si semplifica una $T$:
+\begin{equation}
+  \boxed{x_1-\hat x_1=-\frac{Td}{\ell_2}}
+  \;\freccia\;
+  T\hat x_2+\frac{T^2}{2}\,d-\ell_1\frac{Td}{\ell_2}=0
+  \;\freccia\;
+  \boxed{\hat x_2=-d\Big[\frac T2-\frac{\ell_1}{\ell_2}\Big]\neq0}.
+\end{equation}
+La velocità stimata a regime \emph{non} è zero, ed è proporzionale al disturbo. Il prof: come
+sensore, ``this machine'' non funziona. Dal comando, $d=-k_1\hat x_1-k_2\hat x_2$, e dalla prima
+formula:
+\begin{equation}
+  \hat x_1=-\frac{d}{k_1}-\frac{k_2}{k_1}\,\hat x_2,
+  \qquad
+  x_1=\hat x_1-\frac{Td}{\ell_2}\neq\hat x_1 .
+\end{equation}
+Negli appunti (pag.~12), e anche a voce, l'ultima è $x_1=-\frac{Td}{\ell_1}+\hat x_1$: un refuso per
+$\ell_2$, che il prof stesso ha ricavato due righe prima. La simulazione dà
+$x_1-\hat x_1=-0{,}0101$~mm $=-Td/\ell_2$, mentre con $\ell_1$ sarebbe $-1{,}12$~mm. Le conclusioni
+non cambiano.
+
+\begin{soluzione}[Retroazione dallo stato stimato con un disturbo costante]
+Con un disturbo costante matched, a regime:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Lo stato vero non va dove vogliamo: $[x_1;\ 0]\neq[x_1^*;\ 0]$. La massa si ferma (velocità vera
+        zero), ma non nel riferimento. A voce: una retroazione su posizione e velocità è un PD (cap.~2),
+        e con un disturbo costante un PD lascia un errore a regime.
+  \item Lo stato stimato non coincide con quello vero: $\hat x\neq[x_1;\ 0]$, con una velocità stimata
+        $\hat x_2=-d\big[\frac T2-\frac{\ell_1}{\ell_2}\big]\neq0$ a massa ferma.
+\end{itemize}
+``It does not work as a sensor.''
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{I numeri} (simulazione non mostrata a lezione). La massa con $T=1$~ms,
+$K=[3709\ \ 119{,}9]$ (poli in $0{,}9391$), $L=[0{,}4445;\ 49{,}39]$ (poli in $0{,}7778$), riferimento
+zero, $d=0{,}5$~N da $t=0{,}05$~s. A regime:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\hline
+ & simulazione & formula \\
+\hline
+$x_1$ & $-0{,}282$~mm & $\hat x_1-Td/\ell_2$ \\
+$\hat x_1$ & $-0{,}272$~mm & $-d/k_1-(k_2/k_1)\hat x_2$ \\
+$x_2$ & $0$ & \\
+$\hat x_2$ & $4{,}25$~mm/s & $-d\,(T/2-\ell_1/\ell_2)$ \\
+$u_d$ & $0{,}5$~N $=d$ & \\
+\hline
+\end{tabular}
+\end{center}
+La massa è ferma a $0{,}28$~mm dal riferimento, ma lo stimatore dice che si muove a $4{,}25$~mm/s: è
+proprio il caso delle dita sotto la macchina.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.15cm, font=\scriptsize]
+  \begin{scope}[y=4.5cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (37,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-0.33) -- (0,0.08) node[above] {$x_1$ [mm]};
+    \draw (0,-0.282) -- (-0.5,-0.282) node[left] {$-0{,}28$};
+    \draw[very thick] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-0.001) (5.4,-0.004) (5.6,-0.009) (5.8,-0.016) (6,-0.024) (6.2,-0.034) (6.4,-0.044) (6.6,-0.056) (6.8,-0.067) (7,-0.080) (7.2,-0.092) (7.4,-0.104) (7.6,-0.116) (7.8,-0.127) (8,-0.139) (8.2,-0.149) (8.4,-0.159) (8.6,-0.169) (8.8,-0.178) (9,-0.187) (9.2,-0.194) (9.4,-0.202) (9.6,-0.209) (9.8,-0.215) (10,-0.221) (10.2,-0.226) (10.4,-0.231) (10.6,-0.236) (10.8,-0.240) (11,-0.244) (11.2,-0.248) (11.4,-0.251) (11.6,-0.254) (11.8,-0.257) (12,-0.259) (12.2,-0.261) (12.4,-0.263) (12.6,-0.265) (12.8,-0.267) (13,-0.268) (13.2,-0.270) (13.4,-0.271) (13.6,-0.272) (13.8,-0.273) (14,-0.274) (14.2,-0.275) (14.4,-0.276) (14.6,-0.276) (14.8,-0.277) (15,-0.278) (15.2,-0.278) (15.4,-0.278) (15.6,-0.279) (15.8,-0.279) (16,-0.280) (16.5,-0.280) (17,-0.281) (17.5,-0.281) (18,-0.281) (18.5,-0.282) (19,-0.282) (19.5,-0.282) (20,-0.282) (20.5,-0.282) (21,-0.282) (21.5,-0.282) (22,-0.282) (22.5,-0.282) (23,-0.282) (23.5,-0.282) (24,-0.282) (24.5,-0.282) (25,-0.282) (25.5,-0.282) (26,-0.282) (26.5,-0.282) (27,-0.282) (27.5,-0.282) (28,-0.282) (28.5,-0.282) (29,-0.282) (29.5,-0.282) (30,-0.282) (30.5,-0.282) (31,-0.282) (31.5,-0.282) (32,-0.282) (32.5,-0.282) (33,-0.282) (33.5,-0.282) (34,-0.282) (34.5,-0.282) (35,-0.282)};
+    \draw[densely dashed] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-0.000) (5.4,-0.001) (5.6,-0.004) (5.8,-0.010) (6,-0.017) (6.2,-0.025) (6.4,-0.035) (6.6,-0.046) (6.8,-0.058) (7,-0.070) (7.2,-0.082) (7.4,-0.094) (7.6,-0.106) (7.8,-0.117) (8,-0.128) (8.2,-0.139) (8.4,-0.149) (8.6,-0.159) (8.8,-0.168) (9,-0.176) (9.2,-0.184) (9.4,-0.192) (9.6,-0.199) (9.8,-0.205) (10,-0.211) (10.2,-0.216) (10.4,-0.221) (10.6,-0.226) (10.8,-0.230) (11,-0.234) (11.2,-0.238) (11.4,-0.241) (11.6,-0.244) (11.8,-0.247) (12,-0.249) (12.2,-0.251) (12.4,-0.253) (12.6,-0.255) (12.8,-0.257) (13,-0.258) (13.2,-0.260) (13.4,-0.261) (13.6,-0.262) (13.8,-0.263) (14,-0.264) (14.2,-0.265) (14.4,-0.266) (14.6,-0.266) (14.8,-0.267) (15,-0.267) (15.2,-0.268) (15.4,-0.268) (15.6,-0.269) (15.8,-0.269) (16,-0.269) (16.5,-0.270) (17,-0.271) (17.5,-0.271) (18,-0.271) (18.5,-0.272) (19,-0.272) (19.5,-0.272) (20,-0.272) (20.5,-0.272) (21,-0.272) (21.5,-0.272) (22,-0.272) (22.5,-0.272) (23,-0.272) (23.5,-0.272) (24,-0.272) (24.5,-0.272) (25,-0.272) (25.5,-0.272) (26,-0.272) (26.5,-0.272) (27,-0.272) (27.5,-0.272) (28,-0.272) (28.5,-0.272) (29,-0.272) (29.5,-0.272) (30,-0.272) (30.5,-0.272) (31,-0.272) (31.5,-0.272) (32,-0.272) (32.5,-0.272) (33,-0.272) (33.5,-0.272) (34,-0.272) (34.5,-0.272) (35,-0.272)};
+  \end{scope}
+  \begin{scope}[yshift=-3.35cm, y=0.2cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (37,0) node[below] {$t$ [s]};
+    \draw[-{Stealth[length=1.4mm]}] (0,-6.8) -- (0,5.6) node[above] {$x_2$ [mm/s]};
+    \draw (0,4.25) -- (-0.5,4.25) node[left] {$4{,}25$};
+    \draw (0,-6.1) -- (-0.5,-6.1) node[left] {$-6{,}1$};
+    \foreach \t/\l in {10/0{,}1, 20/0{,}2, 30/0{,}3}
+      {\draw (\t,0) -- (\t,-0.4); \node[below] at (\t,-6.8) {$\l$};}
+    \draw[very thick] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-1.000) (5.4,-1.990) (5.6,-2.930) (5.8,-3.778) (6,-4.503) (6.2,-5.089) (6.4,-5.534) (6.6,-5.843) (6.8,-6.031) (7,-6.111) (7.2,-6.101) (7.4,-6.016) (7.6,-5.871) (7.8,-5.680) (8,-5.455) (8.2,-5.205) (8.4,-4.939) (8.6,-4.664) (8.8,-4.385) (9,-4.108) (9.2,-3.835) (9.4,-3.569) (9.6,-3.312) (9.8,-3.067) (10,-2.833) (10.2,-2.612) (10.4,-2.403) (10.6,-2.208) (10.8,-2.025) (11,-1.854) (11.2,-1.696) (11.4,-1.549) (11.6,-1.413) (11.8,-1.287) (12,-1.172) (12.2,-1.066) (12.4,-0.968) (12.6,-0.879) (12.8,-0.797) (13,-0.723) (13.2,-0.655) (13.4,-0.592) (13.6,-0.536) (13.8,-0.484) (14,-0.438) (14.2,-0.395) (14.4,-0.357) (14.6,-0.322) (14.8,-0.290) (15,-0.261) (15.2,-0.235) (15.4,-0.212) (15.6,-0.191) (15.8,-0.171) (16,-0.154) (16.5,-0.118) (17,-0.090) (17.5,-0.069) (18,-0.052) (18.5,-0.040) (19,-0.030) (19.5,-0.023) (20,-0.017) (20.5,-0.013) (21,-0.010) (21.5,-0.007) (22,-0.006) (22.5,-0.004) (23,-0.003) (23.5,-0.002) (24,-0.002) (24.5,-0.001) (25,-0.001) (25.5,-0.001) (26,-0.001) (26.5,-0.000) (27,-0.000) (27.5,-0.000) (28,-0.000) (28.5,-0.000) (29,-0.000) (29.5,-0.000) (30,-0.000) (30.5,-0.000) (31,-0.000) (31.5,-0.000) (32,-0.000) (32.5,-0.000) (33,-0.000) (33.5,-0.000) (34,-0.000) (34.5,-0.000) (35,-0.000)};
+    \draw[densely dashed] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-0.012) (5.4,-0.131) (5.6,-0.380) (5.8,-0.710) (6,-1.060) (6.2,-1.384) (6.4,-1.647) (6.6,-1.834) (6.8,-1.939) (7,-1.964) (7.2,-1.918) (7.4,-1.809) (7.6,-1.649) (7.8,-1.448) (8,-1.217) (8.2,-0.963) (8.4,-0.694) (8.6,-0.417) (8.8,-0.137) (9,0.141) (9.2,0.414) (9.4,0.681) (9.6,0.937) (9.8,1.183) (10,1.417) (10.2,1.638) (10.4,1.846) (10.6,2.042) (10.8,2.225) (11,2.396) (11.2,2.554) (11.4,2.701) (11.6,2.837) (11.8,2.962) (12,3.078) (12.2,3.184) (12.4,3.281) (12.6,3.371) (12.8,3.452) (13,3.527) (13.2,3.595) (13.4,3.657) (13.6,3.714) (13.8,3.765) (14,3.812) (14.2,3.855) (14.4,3.893) (14.6,3.928) (14.8,3.960) (15,3.989) (15.2,4.015) (15.4,4.038) (15.6,4.059) (15.8,4.078) (16,4.096) (16.5,4.132) (17,4.160) (17.5,4.181) (18,4.197) (18.5,4.210) (19,4.220) (19.5,4.227) (20,4.233) (20.5,4.237) (21,4.240) (21.5,4.242) (22,4.244) (22.5,4.246) (23,4.247) (23.5,4.247) (24,4.248) (24.5,4.248) (25,4.249) (25.5,4.249) (26,4.249) (26.5,4.249) (27,4.249) (27.5,4.250) (28,4.250) (28.5,4.250) (29,4.250) (29.5,4.250) (30,4.250) (30.5,4.250) (31,4.250) (31.5,4.250) (32,4.250) (32.5,4.250) (33,4.250) (33.5,4.250) (34,4.250) (34.5,4.250) (35,4.250)};
+  \end{scope}
+\end{tikzpicture}
+
+{\footnotesize Spessa: vera; tratteggiata: stimata. Il disturbo parte a $t=0{,}05$~s; la velocità vera
+torna a $0$, quella stimata resta a $4{,}25$~mm/s.\par}
+\end{minipage}
+
+\paragraph{Perché lo stimatore sbaglia} (non detto dal prof). lo stimatore riceve il comando $u_d$, ma
+non sa del disturbo. A regime il comando vale $d$: per il suo modello la massa, spinta da $d$, dovrebbe
+accelerare per sempre, ma la misura dice che è ferma. Per restare fermo anche lui, lo stimatore deve
+correggere di continuo la previsione, e una correzione costante $L(y-\hat y)$ richiede un'innovazione
+costante non nulla: $\hat x_1\neq x_1$. La correzione entra anche nell'equazione della velocità, che
+si assesta su un valore sbagliato. Un disturbo che lo stimatore non conosce è un errore di modello, e
+lo stimatore lo ``spalma'' sulle stime.
+
+\paragraph{Che cosa viene dopo.} nella prossima lezione il sistema si \emph{aumenta} con un modello
+del disturbo, con le sue variabili di stato che, sotto certe ipotesi, si possono stimare: è
+l'\emph{osservatore dei disturbi} (disturbance observer). Prima con le funzioni di trasferimento e
+Bode (``very easy, but very important to understand''), poi con le variabili di stato.
+
+\noindent
+\peresame{} i modelli $3\times3$ arrivano solo con i modelli aumentati, con variabili in più per i
+disturbi (Unità 3, cap.~5): è dove porta questo capitolo, il motore del secondo ordine più il
+disturbo. In laboratorio l'attrito del motore agisce proprio come un disturbo matched: a motore fermo
+ci si può aspettare una velocità stimata non nulla.
 
 \end{document}

@@ -22,12 +22,13 @@
 \setlength{\cftsecindent}{1.5em}
 \usepackage{multicol}
 \setlength{\cftbeforesecskip}{0pt}
-\setlength{\cftbeforepartskip}{3pt plus 2pt minus 1pt}
+\setlength{\cftbeforepartskip}{0pt plus 1pt}
 \renewcommand{\cftpartfont}{\normalsize\bfseries}
 \renewcommand{\cftpartpagefont}{\normalsize\bfseries}
 \cftsetrmarg{2.55em plus 1fil} % righe a bandiera: niente spazi dilatati nelle colonne strette
 \makeatletter
-\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\small\@starttoc{toc}\end{multicols}}
+\newcommand{\indice}{\section*{\contentsname}\setlength{\multicolsep}{2pt plus 1pt}%
+  \begin{multicols}{2}\small\@starttoc{toc}\end{multicols}}
 \makeatother
 \makeatletter
 \AtBeginDocument{%
@@ -114,9 +115,7 @@
 % intestazione compatta (al posto di \maketitle)
 \begin{center}
   {\LARGE Control System --- versione studio}\\[4pt]
-  {\large \today}\\[2pt]
-  {\small Concentrato di \texttt{main.tex}: titoli, passaggi e risultati, con le stesse unità e gli
-  stessi capitoli.}
+  {\large \today}\quad{\small (concentrato di \texttt{main.tex}: titoli, passaggi e risultati)}
 \end{center}
 
 % indice: unità e capitoli, in una pagina a sé
@@ -2720,7 +2719,7 @@ stima.
   \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)
 \end{equation}
 -> l'ingresso sparisce; autovalori nel cerchio unitario -> $\varepsilon\to0$, più in fretta se vicini
-all'origine (regola pratica: più veloci dei poli della retroazione).
+all'origine (regola pratica: più veloci dei poli della retroazione, cap.~6 e 7).
 \begin{soluzione}[Stima dello stato]
 $\Sigma$ osservabile -> il duale è raggiungibile -> i poli dello stimatore, gli autovalori di
 $\Phi-LH$, si mettono dove si vuole, e l'errore di stima va a zero rapidamente quanto si desidera.
@@ -2730,5 +2729,328 @@ Dualità come trucco di calcolo: allocazione dei poli su $(\Phi^\top,H^\top)$, p
 L = acker(Phi', H', poli_stimatore)';   % l'apice traspone
 eig(Phi - L*H)                          % verifica: i poli dello stimatore
 \end{lstlisting}
+
+
+\section{Lo stimatore predittore}
+\lezione{L18}
+\paragraph{Perché uno stimatore.} la retroazione dallo stato vuole tutto lo stato, ma alcune variabili
+non sono accessibili o il sensore costa troppo -> lo stimatore lo ricostruisce da ingresso e misure.
+\paragraph{Lo stimatore ad anello aperto} ($\hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)$: copia del sistema
+con lo stesso $u$, uscita tutto lo stato; errore $\varepsilon=x-\hat x$, il prof lo chiama $e$).
+\begin{equation}
+  \varepsilon(k+1)=\Phi x(k)+\Gamma u(k)-\Phi\hat x(k)-\Gamma u(k)=\Phi\,\varepsilon(k)
+  \;\freccia\;
+  \varepsilon(k)=\Phi^k\varepsilon(0)
+\end{equation}
+-> decidono gli autovalori di $\Phi$ (modi $\lambda_i^k$, e $k^q\lambda_i^k$ se multipli): tutti
+$|\lambda|<1$ -> $\varepsilon\to0$; alcuni $|\lambda|=1$ e nessuno maggiore -> $\varepsilon\not\to0$
+(diverge con i termini $k^q\lambda^k$); almeno un $|\lambda|>1$ -> $\varepsilon\to\infty$. Lo decide il
+processo e ad anello aperto non lo si controlla (massa: l'errore di posizione cresce linearmente).
+\paragraph{Lo stimatore predittore} (la copia più una correzione con l'innovazione $y-\hat y$).
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big],
+  \qquad
+  y-\hat y=H(x-\hat x)=H\varepsilon
+\end{equation}
+\begin{equation}
+  \varepsilon(k+1)=\Phi\varepsilon(k)-LH\varepsilon(k)=(\Phi-LH)\,\varepsilon(k)
+  \;\freccia\;
+  \varepsilon(k)=(\Phi-LH)^k\varepsilon(0)
+\end{equation}
+\paragraph{Lo stimatore dead-beat} (autovalori di $\Phi-LH$ tutti in $0$).
+polinomio caratteristico $z^n$ -> Cayley--Hamilton: $(\Phi-LH)^n=0$ (nilpotente) -> $\varepsilon(n)=0$
+qualunque sia $\varepsilon(0)$; nel continuo mai. Massa con $L=[2;\ 1/T]$:
+\begin{equation}
+  \Phi-LH=\begin{bmatrix}1-2&T\\-1/T&1\end{bmatrix}
+  \;\freccia\;
+  (\Phi-LH)^2=\begin{bmatrix}1-1&-T+T\\1/T-1/T&-1+1\end{bmatrix}=0
+\end{equation}
+-> errore nullo in due passi; prezzo: guadagni grandi, sensibili al rumore di misura.
+\begin{soluzione}[Stimatore predittore]
+$\hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big]$, errore
+$\varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)$. Con $\{\Phi,H\}$ completamente osservabile gli autovalori
+di $\Phi-LH$ si mettono dove si vuole (dualità, cap.~3): la stima converge con la velocità scelta, fino
+al dead-beat. Con $L=0$ (anello aperto) l'errore evolve con $\Phi$, cioè con il processo.
+\end{soluzione}
+
+\section{Il principio di separazione}
+\lezione{L18}
+\paragraph{Lo schema} (riepilogo da Teoria dei sistemi; Unità 9, cap.~8).
+$u=K(x_r-\hat x)$ con $x_r=N_xr$; lo stimatore riceve $u$ e $y$, ed è costruito su $\Phi$, $\Gamma$, $H$
+più la $L$.
+\paragraph{Le equazioni dell'insieme} ($r=0$, $u=-K\hat x$, $\hat x=x-\varepsilon$).
+\begin{equation}
+  x(k+1)=\Phi x-\Gamma K(x-\varepsilon)=(\Phi-\Gamma K)\,x(k)+\Gamma K\,\varepsilon(k),
+  \qquad
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)
+\end{equation}
+\begin{equation}
+  z(k+1)=\begin{bmatrix}\varepsilon(k+1)\\x(k+1)\end{bmatrix}
+  =\underbrace{\begin{bmatrix}\Phi-LH&0\\\Gamma K&\Phi-\Gamma K\end{bmatrix}}_{\Phi^*}
+  \begin{bmatrix}\varepsilon(k)\\x(k)\end{bmatrix}
+\end{equation}
+-> lo zero in alto a destra: l'errore evolve da solo ($z$ non è lo stato aumentato dell'Unità 9,
+cap.~11).
+\paragraph{Il polinomio caratteristico} (triangolare a blocchi: prodotto dei blocchi diagonali).
+\begin{equation}
+  \alpha(z)=\det(zI-\Phi^*)
+  =\det\begin{bmatrix}zI-\Phi+LH&0\\-\Gamma K&zI-\Phi+\Gamma K\end{bmatrix}
+  =\alpha_E(z)\,\alpha_C(z)
+\end{equation}
+-> $\alpha_E=\det(zI-\Phi+LH)$, $\alpha_C=\det(zI-\Phi+\Gamma K)$. Negli appunti (pag.~3) $x(k-1)$ è un
+refuso per $x(k+1)$; il prof dice ``block diagonal'', ma è triangolare (stesso risultato).
+\begin{soluzione}[Principio di separazione]
+Gli autovalori dell'insieme retroazione più stimatore sono quelli di $\Phi-\Gamma K$ (fissati da $K$)
+più quelli di $\Phi-LH$ (fissati da $L$): $\alpha(z)=\alpha_E(z)\,\alpha_C(z)$ (separation property).
+Quindi $K$ e $L$ si progettano in modo indipendente: $K$ decide la velocità con cui lo stato va a
+zero, $L$ quella con cui va a zero l'errore di stima.
+\end{soluzione}
+\paragraph{Però l'insieme contiene tutte e due le dinamiche} (da un ingresso qualunque a un'uscita
+qualunque).
+\begin{equation}
+  W_{i,o}(z)=\frac{N(z)}{\alpha_E(z)\,\alpha_C(z)}\ \ \text{(con lo stimatore)}
+  \qquad\text{contro}\qquad
+  W_{i,o}(z)=\frac{N'(z)}{\alpha_C(z)}\ \ \text{(stato misurato)}
+\end{equation}
+-> precisione: $r$ non eccita $\varepsilon$ (stesso $u$ a processo e stimatore), quindi nella $W_{ry}$ i
+poli dello stimatore si cancellano (verificato sulla massa); restano nelle risposte a disturbi non visti
+dallo stimatore, rumore di misura ed errore iniziale di stima.
+
+\section{La velocità dello stimatore}
+\lezione{L18}
+\paragraph{L'analogia con il trasduttore} (trasduttore $G_T(s)$ sul ramo di misura; il prof lo chiama
+$T$).
+\begin{equation}
+  y=PC\,(r-G_Ty)
+  \;\freccia\;
+  W_{ry}=\frac{CP}{1+CP\,G_T}
+  \;\freccia[\omega_{cl}\ll\omega_B]\;
+  W_{ry}\simeq\frac{PC}{1+PC}
+\end{equation}
+-> il trasduttore è un passa-basso con banda $\omega_B$: se l'anello chiuso è molto più lento,
+$G_T\simeq1$ e la sua dinamica si trascura. Lo stimatore è una dinamica in più nella misura dello stato.
+\paragraph{E con la retroazione dallo stato?} (un polo della retroazione, uno dello stimatore).
+\begin{equation}
+  W(s)=\frac{N(s)}{\underbrace{(1+s\tau_1)}_{\alpha_C}\,\underbrace{(1+s\tau_2)}_{\alpha_E}},
+  \qquad
+  \tau_1\gg\tau_2>0
+  \;\freccia\;
+  W(s)\simeq\frac{N(s)}{1+s\tau_1}
+\end{equation}
+-> $p_2=-1/\tau_2$ è molto più a sinistra di $p_1=-1/\tau_1$: il suo modo si esaurisce prima e domina
+il più lento (fratti semplici: dopo qualche $\tau_2$ resta solo $\frac{A}{1+s\tau_1}$). ``Estimation must
+be faster than control'': altrimenti la velocità complessiva è quella dello stimatore.
+\paragraph{Quanto più veloce, nel discreto} (retroazione a circa $10$~Hz, stimatore a $40$~Hz).
+\begin{equation}
+  p_{dc}=\e^{-2\pi10T},\qquad p_{dE}=\e^{-2\pi40T}=\big(\e^{-2\pi10T}\big)^4=(p_{dc})^4
+\end{equation}
+-> ``quattro volte più veloce'' è la quarta potenza, non il prodotto per quattro. Con $T=1$~ms:
+$p_{dc}=0{,}9391$, $p_{dE}=0{,}7778$; $4\cdot0{,}9391=3{,}76$ sarebbe instabile.
+\begin{soluzione}[Velocità dello stimatore]
+Lo stimatore è un sensore dello stato, con la sua dinamica: va messo più veloce della retroazione,
+così i suoi modi si esauriscono prima e la risposta dipende dai poli di $\alpha_C$. Nel discreto ``$n$
+volte più veloce'' è la potenza $n$-esima del polo: $p_{dE}=(p_{dc})^4$.
+\end{soluzione}
+
+\section{Modi più veloci e poli complessi}
+\lezione{L18}
+\paragraph{Nel continuo.} un modo più veloce va a zero in meno tempo: $\e^{\sigma_2t}$ con
+$\sigma_2<\sigma_1<0$. I modi oscillanti $\e^{\sigma t}\sin(\omega t+\varphi)$ stanno fra gli inviluppi
+$\pm\e^{\sigma t}$ -> stessa $\pm j\omega$, parte reale più negativa.
+\paragraph{Nel discreto} ($t=kT$; Unità 5, cap.~2).
+\begin{equation}
+  \e^{\sigma Tk}\,\e^{\pm j\omega Tk}
+  \;\freccia\;
+  p_d=\rho\,\e^{\pm j\theta},\qquad \rho=\e^{\sigma T},\qquad \theta=\omega T
+\end{equation}
+-> $\rho$ dice quanto in fretta il modo si spegne, $\theta$ a che frequenza oscilla.
+\paragraph{L'errore da non fare con i poli complessi.}
+\begin{equation}
+  (\rho\,\e^{j\theta})^4=\rho^4\,\e^{j4\theta}\quad\text{(sbagliato: ruota il polo, cioè quadruplica la
+  frequenza)}
+\end{equation}
+\begin{equation}
+  \sigma\pm j\omega\to4\sigma\pm j\omega
+  \;\freccia\;
+  p_{dE}=\e^{4\sigma T}\,\e^{\pm j\omega T}=\rho^4\,\e^{\pm j\theta}
+\end{equation}
+-> si accorcia il vettore con lo stesso angolo; oppure autovalori reali $\rho^{4\div10}$ (veloci, senza
+oscillazioni). Es.: $\sigma=-20$, $\omega=2\pi\cdot5$~rad/s, $T=10$~ms -> $\rho=0{,}8187$,
+$\theta=18^\circ$, $\rho^4=0{,}4493$ (con l'errore l'angolo diventa $72^\circ$).
+\paragraph{La regola di progetto.}
+\begin{equation}
+  \text{specifiche}\to\lambda_C\to K,\qquad
+  \lambda_E=\big(\min_i|\lambda_{iC}|\big)^{4\div10}\to L
+\end{equation}
+-> il modulo più piccolo è l'autovalore di retroazione più veloce: lo stimatore supera \emph{tutti} i
+modi della retroazione (a voce il prof dice ``il più lento'', ma nell'esempio c'è un solo polo).
+\begin{soluzione}[Poli dello stimatore]
+Specifiche $\to\lambda_C\to K$, poi $\lambda_E=\big(\min_i|\lambda_{iC}|\big)^{4\div10}\to L$. Con
+poli complessi $\rho\,\e^{\pm j\theta}$: $\rho^4\e^{\pm j\theta}$ (stessa frequenza, modulo più
+piccolo) oppure poli reali $\rho^{4\div10}$. Mai $(\rho\,\e^{j\theta})^4$, che ruota il polo.
+\end{soluzione}
+\paragraph{In simulazione} (massa del cap.~8, $T=1$~ms, retroazione con poli in $0{,}9391$, gradino;
+stimatori 4 volte, 10 volte e 2 volte più lento: poli in $0{,}7778$, $0{,}5335$, $0{,}9691$).
+-> (a) stima iniziale giusta: risposte identiche per tutti (il riferimento non eccita l'errore, cap.~5).
+(b) $\hat x_1(0)=0{,}2$: con gli stimatori veloci scarto massimo circa $0{,}14$, sotto l'1\% dopo circa
+$0{,}09$~s; con quello lento fino a $0{,}2$~s e sovraelongazione del $5{,}5\%$. Con 10 volte $\hat x_2$
+arriva a $-40$ nel transitorio, contro $-8$: guadagni $L$ grandi, più rumore.
+
+\section{La massa con lo stimatore}
+\lezione{L18}
+\paragraph{Il modello} (Unità 9, cap.~5; $x_1$ posizione, $x_2$ velocità, $y=x_1$).
+\begin{equation}
+  \Phi=\begin{bmatrix}1&T\\0&1\end{bmatrix},\qquad
+  \Gamma=\begin{bmatrix}T^2/2\\T\end{bmatrix},\qquad
+  H=\begin{bmatrix}1&0\end{bmatrix}
+\end{equation}
+-> negli appunti (pag.~7) $[x_1;\ x_1]$ è un refuso per $[x_1;\ x_2]$.
+\paragraph{Osservabile e raggiungibile?} (per $L$ e per $K$; il campionamento non deve far perdere
+rango, Unità 9, cap.~3).
+\begin{equation}
+  \mathcal O=\begin{bmatrix}1&0\\1&T\end{bmatrix},\ \ \det\mathcal O=T;
+  \qquad
+  \mathcal R=[\Gamma,\ \Phi\Gamma]=\begin{bmatrix}T^2/2&3T^2/2\\T&T\end{bmatrix},\ \
+  \det\mathcal R=-T^3
+\end{equation}
+-> rango $2$ per ogni $T>0$.
+\paragraph{$K$ e $L$ a mano} (poli $p_1$, $p_2$ della retroazione, Unità 9, cap.~5; poli $q_1$, $q_2$
+dello stimatore).
+\begin{equation}
+  \det(zI-\Phi+LH)=\det\begin{bmatrix}z-1+\ell_1&-T\\\ell_2&z-1\end{bmatrix}
+  =z^2-(2-\ell_1)\,z+1-\ell_1+T\ell_2=(z-q_1)(z-q_2)
+\end{equation}
+\begin{equation}
+  k_1=\frac{(1-p_1)(1-p_2)}{T^2},\quad k_2=\frac{3-p_1-p_2-p_1p_2}{2T};
+  \qquad
+  \ell_1=2-q_1-q_2,\quad \ell_2=\frac{(1-q_1)(1-q_2)}{T}
+\end{equation}
+-> $T=1$~ms, $p_{1,2}=0{,}9391$, $q_{1,2}=0{,}7778$: $K=[3709\ \ 119{,}9]$, $L=[0{,}4445;\ 49{,}39]$
+(come \texttt{acker}); $q_{1,2}=0$: dead-beat $L=[2;\ 1/T]$.
+\paragraph{Lo stimatore in Simulink} (blocco Discrete State-Space, un solo ingresso: $\tilde u=[u;\ y]$).
+\begin{equation}
+  \hat x(k+1)=\underbrace{(\Phi-LH)}_{A}\,\hat x(k)
+  +\underbrace{\begin{bmatrix}\Gamma&L\end{bmatrix}}_{B}\begin{bmatrix}u(k)\\y(k)\end{bmatrix},
+  \qquad
+  \hat x(k)=\underbrace{I}_{C}\,\hat x(k)+\underbrace{0}_{D}\,\tilde u(k)
+\end{equation}
+\begin{center}
+\small
+\begin{tabular}{llll}
+\hline
+A & \texttt{Phi - L*H} & C & \texttt{eye(2)} \\
+B & \texttt{[Gamma L]} & D & \texttt{zeros(2,2)} \\
+\hline
+\end{tabular}
+\end{center}
+-> Initial conditions \texttt{0}, Sample time \texttt{-1} (ereditato); per la massa tutte $2\times2$,
+con $n$ stati $B$ è $n\times2$, $C=$ \texttt{eye(n)}, $D=$ \texttt{zeros(n,2)}; $\tilde u$ con un Mux,
+$\hat x$ separato con un Demux.
+\paragraph{$K$ e $L$ in MATLAB} ($K$ riga, $L$ colonna; \texttt{acker} dà una riga -> duale e trasposta).
+\begin{lstlisting}
+K = acker(Phi, Gamma, lambdaC);     % autovalori della retroazione
+L = (acker(Phi', H', lambdaE))';    % lambdaE piu' veloci di lambdaC (cap. 7)
+\end{lstlisting}
+\begin{soluzione}[Retroazione dallo stato stimato in pratica]
+Osservabilità e raggiungibilità del discreto; $K$ con \texttt{acker} su $(\Phi,\Gamma)$, $L$ con
+\texttt{acker} su $(\Phi^\top,H^\top)$ e trasposta; stimatore come blocco Discrete State-Space con
+$A=\Phi-LH$, $B=[\Gamma\ \ L]$, $C=I$, $D=0$, ingresso $[u;\ y]$, uscita $\hat x$. È la procedura del
+laboratorio sul motore (il QUBE): posizione dall'encoder, velocità stimata con il predittore.
+\end{soluzione}
+\peresame{} doppio integratore dato per scontato, modelli al massimo $2\times2$, a mano solo casi
+semplici (Unità 3, cap.~5): il conto di $K$ e $L$ per la massa è uno di questi.
+
+\section{Stato stimato e disturbi}
+\lezione{L18}
+\paragraph{Il problema.} i disturbi, mai trattati in Teoria dei sistemi, possono cambiare l'equilibrio
+degli stati e delle stime: con un disturbo la velocità stimata a regime non è zero, anche a macchina
+ferma (non ci si può fidare della stima per sapere se la macchina è ferma).
+\paragraph{Il caso di studio} (massa con retroazione dallo stato stimato; $d$ matched dopo la tenuta,
+Unità 8, cap.~4).
+\begin{equation}
+  u_d(k)=k_1\big(x_1^*-\hat x_1(k)\big)+k_2\big(x_2^*-\hat x_2(k)\big),\qquad
+  u'(t)=u_H(t)-d(t),\qquad d=\text{cost}
+\end{equation}
+-> $d$ rappresenta anche le differenze fra modello e sistema vero; vive nel continuo, quindi va dopo la
+tenuta.
+\paragraph{L'equilibrio} (tipo 2: $\bar x=[\alpha\ \ 0]^\top$, ingresso netto nullo; Unità 9, cap.~6).
+\begin{equation}
+  x_2(\infty)=0,\qquad \bar u'=\bar u_H-d=0
+  \;\freccia\;
+  \bar u_H=d
+\end{equation}
+\paragraph{Prima senza disturbo, $d=0$} ($x^*=0$, $u_d\to0$; lo stimatore è asintoticamente stabile, con
+$u=0$ e $y$ costante -> va a un valore costante).
+\begin{equation}
+  \hat x=(\Phi-LH)\hat x+Ly:\qquad
+  \hat x_1=\hat x_1+T\hat x_2-\ell_1\hat x_1+\ell_1y,
+  \qquad
+  \hat x_2=\hat x_2-\ell_2\hat x_1+\ell_2y
+\end{equation}
+-> dalla seconda $\hat x_1(\infty)=y(\infty)$; dalla prima $T\hat x_2=0$, $\hat x_2(\infty)=0$; dal
+comando $0=-k_1\hat x_1$ -> $\hat x_1(\infty)=y(\infty)=0$: l'uscita converge al riferimento.
+\paragraph{Con il disturbo costante} (quattro fatti: $\bar u_H=d$; $x_2(\infty)=0$; anello
+asintoticamente stabile per progetto; $u_d(\infty)=d=-k_1\hat x_1-k_2\hat x_2$, con stime costanti).
+\begin{equation}
+  \hat x=\Phi\hat x+\Gamma d+L(y-H\hat x):
+  \qquad
+  \begin{aligned}
+    \hat x_1&=\hat x_1+T\hat x_2+\tfrac{T^2}{2}\,d+\ell_1(x_1-\hat x_1),\\
+    \hat x_2&=\hat x_2+Td+\ell_2(x_1-\hat x_1)
+  \end{aligned}
+\end{equation}
+\begin{equation}
+  \boxed{x_1-\hat x_1=-\frac{Td}{\ell_2}}
+  \;\freccia\;
+  T\hat x_2+\frac{T^2}{2}\,d-\ell_1\frac{Td}{\ell_2}=0
+  \;\freccia\;
+  \boxed{\hat x_2=-d\Big[\frac T2-\frac{\ell_1}{\ell_2}\Big]\neq0}
+\end{equation}
+\begin{equation}
+  \hat x_1=-\frac{d}{k_1}-\frac{k_2}{k_1}\,\hat x_2,
+  \qquad
+  x_1=\hat x_1-\frac{Td}{\ell_2}\neq\hat x_1
+\end{equation}
+-> refusi degli appunti: $u_d(\infty)=-d$ (pag.~11) è $+d$; in $x_1=-\frac{Td}{\ell_1}+\hat x_1$ (pag.~12)
+il denominatore è $\ell_2$.
+\begin{soluzione}[Retroazione dallo stato stimato con un disturbo costante]
+Con un disturbo costante matched, a regime:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item lo stato vero non va dove vogliamo: $[x_1;\ 0]\neq[x_1^*;\ 0]$. La massa si ferma (velocità vera
+        zero), ma non nel riferimento: una retroazione su posizione e velocità è un PD (cap.~2), e con un
+        disturbo costante un PD lascia un errore a regime;
+  \item lo stato stimato non coincide con quello vero: $\hat x\neq[x_1;\ 0]$, con una velocità stimata
+        $\hat x_2=-d\big[\frac T2-\frac{\ell_1}{\ell_2}\big]\neq0$ a massa ferma.
+\end{itemize}
+``It does not work as a sensor.''
+\end{soluzione}
+\paragraph{I numeri} (simulazione: $T=1$~ms, $K=[3709\ \ 119{,}9]$, $L=[0{,}4445;\ 49{,}39]$,
+$d=0{,}5$~N da $t=0{,}05$~s, riferimento zero).
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\hline
+ & simulazione & formula \\
+\hline
+$x_1$ & $-0{,}282$~mm & $\hat x_1-Td/\ell_2$ \\
+$\hat x_1$ & $-0{,}272$~mm & $-d/k_1-(k_2/k_1)\hat x_2$ \\
+$x_2$ & $0$ & \\
+$\hat x_2$ & $4{,}25$~mm/s & $-d\,(T/2-\ell_1/\ell_2)$ \\
+$u_d$ & $0{,}5$~N $=d$ & \\
+\hline
+\end{tabular}
+\end{center}
+\paragraph{Perché lo stimatore sbaglia.} non conosce $d$: per il suo modello la massa, spinta da
+$u_d=d$, accelera, ma la misura dice che è ferma -> serve una correzione costante $L(y-\hat y)$, cioè
+un'innovazione costante non nulla: $\hat x_1\neq x_1$ e $\hat x_2\neq0$. Un disturbo sconosciuto è un
+errore di modello, che lo stimatore ``spalma'' sulle stime.
+\paragraph{Che cosa viene dopo.} modello aumentato con il disturbo come stato -> osservatore dei
+disturbi (disturbance observer), prima con funzioni di trasferimento e Bode, poi con le variabili di
+stato.
+\peresame{} i modelli $3\times3$ arrivano solo con i modelli aumentati, con variabili in più per i
+disturbi (Unità 3, cap.~5): è dove porta questo capitolo, il motore del secondo ordine più il
+disturbo. In laboratorio l'attrito del motore è un disturbo matched: velocità stimata non nulla a
+motore fermo.
 
 \end{document}

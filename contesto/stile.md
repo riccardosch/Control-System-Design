@@ -13,6 +13,8 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
 - Prima pagina: intestazione e indice (`tocdepth` 1: solo unità e capitoli); le unità iniziano dopo.
   L'indice è su due colonne in `\small`, con le voci delle unità a grandezza normale (`\cftpartfont`):
   se non sta più nella prima pagina, ridurre `\cftbeforepartskip` prima di toccare il resto.
+  Dalla L18 è già a `0pt plus 1pt` in `main.tex` e in `studio.tex`: il passo successivo è accorciare
+  i titoli che vanno a capo nell'indice (in `studio.tex` anche l'intestazione è su una riga e `\multicolsep` è ridotto).
 
 ## Schema di un capitolo su un metodo
 1. Equazione di partenza -> equazione approssimata, sulla stessa riga, con il grafico piccolo a destra
