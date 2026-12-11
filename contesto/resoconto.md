@@ -31,8 +31,11 @@ unico: la struttura in vigore è quella della sezione «Struttura di v1» qui so
 | a2eb98a | ultima versione prima della riorganizzazione (lezione 18) | branch e main |
 | 6889ec3 | **v0**: versione originale; `riferimento/v0.pdf` e `riferimento/v0.txt` come riferimento | branch e main |
 | 84e3dd2 | **v1**: un file per capitolo, label e rimandi automatici, contenuto invariato | branch e main |
-| 0337ccd | analisi dello step 2: `controllo/ripetizioni_v1.md`, `controllo/ordine_v1.md` | solo branch |
+| 0337ccd | analisi dello step 2: `controllo/ripetizioni_v1.md`, `controllo/ordine_v1.md` | branch e main |
+| bfc0da0 | questo resoconto (`contesto/resoconto.md`) | branch e main |
 
+- Dopo i push dell'11/12 `main` e il branch di lavoro coincidono. L'ultimo commit (vedi `git log`)
+  aggiorna questo resoconto e aggiunge `contesto/riorganizzazione.md`.
 - I tag `v0` e `v1` esistono solo nella copia locale della sessione: il push dei tag è rifiutato (HTTP 403).
 - All'utente ho dato i comandi per crearli dal suo computer:
   `git tag -a v0 6889ec3 -m "v0: versione originale"`,
@@ -163,6 +166,8 @@ ordine delle unità ricavato dalle dipendenze. Le decisioni restano all'utente.
   - In `main.tex` il blocco delle righe 173-181 va prima delle righe 162-170.
   - Prova su una copia: 97 pagine, 0 errori, 0 RIMANDO.
 - Nel file ci sono anche le alternative scartate e tre spostamenti facoltativi di capitoli.
+- **Superata dalla decisione dell'utente:** ha scelto un riordino più ampio, in 11 unità, di cui lo
+  scambio Unità 1 ↔ 2 è la parte iniziale (vedi «Decisioni dell'utente»).
 
 ### `controllo/ripetizioni_v1.md`
 
@@ -187,23 +192,33 @@ ordine delle unità ricavato dalle dipendenze. Le decisioni restano all'utente.
 - Il file elenca anche le ripetizioni controllate e lasciate, e un refuso:
   «relaizione» in `capitoli/modello_per_controllo.tex:165`.
 
-## Decisioni in sospeso (chieste all'utente, senza risposta)
+## Decisioni dell'utente (11 dicembre 2026)
 
-1. Fare lo scambio Unità 1 ↔ 2?
-2. Quali gruppi di tagli applicare?
-3. Quale conto tenere quando ce ne sono due:
-   - G: la DFT con gli esponenziali (U7.4) o con le formule trigonometriche (U7.8, forse quello del prof);
-   - H: il motore di U7.1 o quello più completo di U7.11.
-4. Spostamenti facoltativi:
-   - l'elenco «come si svolge l'esame» (U3.5:103-118) in testa al documento;
-   - la derivazione da Newton della massa (U9.5:57-60) in U3.2.
-5. Riordinare anche `studio.tex`? Prima andrebbero convertiti i suoi 70 rimandi scritti a mano.
-6. Portare su `main` il commit 0337ccd?
+Vengono dal suo documento di stato, salvato com'è in `contesto/riorganizzazione.md`: **leggerlo prima
+di cominciare**. Rispetto alle domande lasciate aperte dallo step 2:
+
+1. **Ordine:** non solo lo scambio Unità 1 ↔ 2, ma un riordino in 11 unità (tabella nel documento).
+   «Dal modello al controllo» sparisce e la lezione 19 va in coda a «Stima dello stato».
+2. **Tagli:** tutti i gruppi di `ripetizioni_v1.md`, un commit per gruppo; il gruppo K (stimatore) per
+   ultimo, dopo la lezione 19.
+3. **G (DFT):** restano tutte e due le dimostrazioni, in U7.4; il conto trigonometrico di U7.8 diventa
+   un riquadro «Dimostrazione alternativa (come a lezione)».
+4. **H (motore DC):** il conto completo di U7.11 va in U7.1; in U7.11 resta la formula con un rimando.
+5. **Massa:** la derivazione da Newton (U9.5) va in U3.2.
+6. **`studio.tex`:** non toccarlo fino alla fine dello step 3.
+7. **Portare su `main` 0337ccd e bfc0da0:** fatto su richiesta dell'utente.
+
+Ancora da decidere, secondo il documento: l'elenco «come si svolge l'esame» in testa al documento
+(proposto, da confermare), le interruzioni di pagina dopo i tagli, e se uniformare `\jot`.
+
+**Il riordino (step 2) e i tagli (step 3) non sono ancora partiti**: si aspetta il prompt dell'utente.
+Dopo v1 nessun `.tex` è stato modificato.
 
 ## Come lavorare nello step successivo
 
-- **Prima di cominciare:** rileggere `controllo/ripetizioni_v1.md` e `controllo/ordine_v1.md`.
-  Le righe citate valgono per v1: si spostano appena si modifica un file.
+- **Prima di cominciare:** rileggere `contesto/riorganizzazione.md` (decisioni dell'utente), poi
+  `controllo/ripetizioni_v1.md` e `controllo/ordine_v1.md`. Le righe citate valgono per v1: si
+  spostano appena si modifica un file.
 - **Rimandi:** si scrivono solo nelle tre forme automatiche. Un taglio sostituito da un richiamo
   punta alla sede con `\ref`.
 - **Build:** compilare due volte una copia pulita
