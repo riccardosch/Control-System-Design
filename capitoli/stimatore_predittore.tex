@@ -1,0 +1,90 @@
+\inizio[8pt]
+\newpage
+\section{Lo stimatore predittore}
+\etichetta{stimatore_predittore}
+\lezione{L18}
+\compatto
+
+\paragraph{Perché uno stimatore.} la retroazione dallo stato ha bisogno di tutto lo stato, ma alcune
+variabili non sono accessibili, oppure il sensore costerebbe troppo o sarebbe troppo ingombrante. Lo
+\emph{stimatore} (estimator) ricostruisce lo stato da ciò che si conosce: l'ingresso e le misure.
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Lo stimatore ad anello aperto} (open loop estimator). una \emph{copia} $\hat\Sigma$ del
+sistema, con le stesse matrici, gira nel computer e riceve lo stesso $u(k)$; come uscita dà tutto il
+suo stato ($I$ al posto di $H$):
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u(k),\qquad y'(k)=\hat x(k).
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u(k)$};
+  \node[block, right=8mm of u] (s) {$\Sigma$:\ $x(k)$};
+  \node[right=6mm of s] (y) {$y(k)$};
+  \node[block, below=5mm of s] (sh) {$\hat\Sigma$:\ $\hat x(k)$};
+  \node[right=6mm of sh] (yh) {$y'(k)=\hat x(k)$};
+  \draw[sig] (u) -- coordinate[pos=0.4] (bu) (s); \fill (bu) circle (1pt);
+  \draw[sig] (s) -- (y);
+  \draw[sig] (bu) |- (sh); \draw[sig] (sh) -- (yh);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Quanto è buona la stima?} ``How good is this estimate?'' Con l'errore di stima
+$\varepsilon(k)=x(k)-\hat x(k)$ (il prof lo chiama $e$), sottraendo la copia dal sistema, con il
+modello uguale al sistema:
+\begin{equation}
+  \varepsilon(k+1)=\Phi x(k)+\Gamma u(k)-\Phi\hat x(k)-\Gamma u(k)=\Phi\,\varepsilon(k)
+  \;\freccia\;
+  \varepsilon(k)=\Phi^k\,\varepsilon(0):
+\end{equation}
+$\Gamma u$ si cancella perché sistema e copia ricevono lo stesso ingresso. Con $\varepsilon(0)=0$ (stato
+iniziale noto esattamente, difficile al 100\%) la stima resta esatta. Altrimenti decidono gli
+autovalori di $\Phi$, perché gli elementi di $\Phi^k$ sono combinazioni dei modi $\lambda_i^k$ (e di
+$k^q\lambda_i^k$ con autovalori multipli). Con tutti i $|\lambda|<1$, $\varepsilon(k)\to0$; con alcuni
+$|\lambda|=1$ e nessuno maggiore, $\varepsilon(k)\not\to0$ (a voce: modi costanti o oscillanti ad
+ampiezza costante, e con i termini $k^q\lambda^k$ l'errore diverge); con almeno un $|\lambda|>1$,
+$\varepsilon(k)\to\infty$. Lo decide il processo: ``I have no way to control this, because it is open loop''. Per esempio (non
+detto dal prof) la massa ha due autovalori in $1$: un errore iniziale sulla velocità fa crescere
+l'errore di posizione linearmente, per sempre.
+
+\paragraph{Lo stimatore predittore.} lo stimatore \emph{asintotico} rende la velocità di convergenza
+un parametro di progetto. Il prof ne considera un solo tipo (``for the sake of reducing the amount of
+stuff you have to learn''), il predittore (predicting estimator) del cap.~\ref{c:osservabilita}\stessaunita{osservabilita}: la copia più una
+correzione,
+\begin{equation}
+  \hat x(k+1)=\underbrace{\Phi\hat x(k)+\Gamma u(k)}_{\text{anello aperto}}+L\big[y(k)-H\hat x(k)\big],
+  \qquad
+  y(k)-\hat y(k)=H\big(x(k)-\hat x(k)\big)=H\varepsilon(k).
+\end{equation}
+La differenza fra uscita vera e uscita stimata si chiama \emph{innovazione} (innovation): quello che la
+misura porta di nuovo rispetto al modello. A voce: ``ricircolo'' la differenza per correggere la stima
+ad anello aperto. Sottraendo dal sistema, $\Gamma u$ si cancella di nuovo:
+\begin{equation}
+  \varepsilon(k+1)=\Phi\varepsilon(k)-LH\varepsilon(k)=(\Phi-LH)\,\varepsilon(k)
+  \;\freccia\;
+  \varepsilon(k)=(\Phi-LH)^k\,\varepsilon(0).
+\end{equation}
+
+\paragraph{Lo stimatore dead-beat.} tutti gli autovalori di $\Phi-LH$ in $0$: l'errore va a zero in un
+numero \emph{finito} di passi. Perché (non detto dal prof): il polinomio caratteristico è $z^n$ e, per
+Cayley--Hamilton, $(\Phi-LH)^n=0$ (matrice nilpotente), quindi $\varepsilon(n)=0$ qualunque sia
+$\varepsilon(0)$; nel continuo gli esponenziali vanno a zero solo asintoticamente. Per la massa
+(cap.~\ref{c:massa_stimatore}\stessaunita{massa_stimatore}) basta $L=[2;\ 1/T]$:
+\begin{equation}
+  \Phi-LH=\begin{bmatrix}1-2&T\\-1/T&1\end{bmatrix}
+  \;\freccia\;
+  (\Phi-LH)^2=\begin{bmatrix}1-1&-T+T\\1/T-1/T&-1+1\end{bmatrix}=0:
+\end{equation}
+errore nullo dopo due passi. Il prezzo: guadagni grandi, molto sensibili al rumore di misura.
+
+\begin{soluzione}[Stimatore predittore]
+$\hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big]$, errore
+$\varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)$. Con $\{\Phi,H\}$ completamente osservabile gli autovalori
+di $\Phi-LH$ si mettono dove si vuole (dualità, cap.~\ref{c:osservabilita}\stessaunita{osservabilita}): la stima converge con la velocità scelta, fino
+al dead-beat. Con $L=0$ (anello aperto) l'errore evolve con $\Phi$, cioè con il processo.
+\end{soluzione}
+

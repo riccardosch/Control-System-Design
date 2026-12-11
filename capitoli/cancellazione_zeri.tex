@@ -1,0 +1,93 @@
+\inizio
+\newpage
+\section{\texorpdfstring{Cancellazione con $B^+$ e $B^-$}{Cancellazione con B+ e B-}}
+\etichetta{cancellazione_zeri}
+\lezione{L7}
+\compatto
+
+\paragraph{Il controllore che si otterrebbe.} progetto diretto (cap. \ref{c:progetto_diretto}\stessaunita{progetto_diretto}) sull'integratore con
+ritardo (cap. \ref{c:esempi_ritardo}\stessaunita{esempi_ritardo}):
+\begin{equation}
+  C_d(z)=\frac{1}{P_{dd}(z)}\cdot\frac{W(z)}{1-W(z)}
+  \;\freccia\;
+  C_d(z)=\frac{z\,(z-1)}{0{,}4\,(z+1{,}5)}\cdot\frac{W(z)}{1-W(z)}.
+\end{equation}
+Lo zero in $-1{,}5$ diventa un polo di $C_d$ -> controllore \emph{instabile}.
+
+\paragraph{Perché è un problema: la saturazione.} un collega teorico diceva al prof: nessun
+problema, ad anello chiuso tutti i modi vanno a zero, anche quelli di $C_d$. Ma così non si
+considera la realtà, che si presenta con la saturazione.
+
+\begin{definizione}[Saturazione]
+L'attuatore non può dare il comando richiesto: tra controllore e processo c'è una funzione di
+saturazione (es.\ uscita limitata tra $-10$ e $+10$).
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+Se $C_d$ chiede più di $10$ arriva $10$ -> è come avere $C_d$ scollegato e il processo con
+ingresso costante $10$ -> anello \emph{aperto} -> $C_d$ instabile diverge da solo. ``Be very
+careful when you open the loop on an unstable system'': un processo instabile è dato, un
+controllore instabile no. Come il windup (cap. \ref{c:progetto_diretto}\stessaunita{progetto_diretto}), ma peggio: diverge esponenzialmente.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  % anello con saturazione
+  \node[sum] (s) at (0.4,0) {};
+  \node[block] (C) at (1.4,0) {$C_d$};
+  \node[block, minimum width=11mm] (sat) at (2.9,0) {};
+  \draw ($(sat.center)+(-0.4,-0.17)$) -- ++(0.22,0) -- ++(0.36,0.34) -- ++(0.22,0);
+  \node[block] (P) at (4.4,0) {$P$};
+  \draw[sig] (-0.2,0) -- (s); \draw[sig] (s) -- (C); \draw[sig] (C) -- (sat);
+  \draw[sig] (sat) -- (P);
+  \draw (P) -- (5.1,0); \draw[sig] (5.1,0) -- (5.1,-0.65) -| (s);
+  \node[above] at (sat.north) {$\pm10$};
+  \node at (2.75,-1.05) {$\equiv$};
+  % anello aperto
+  \node[sum] (s2) at (0.4,-2.0) {};
+  \node[block] (C2) at (1.4,-2.0) {$C_d$};
+  \node[block] (k) at (3.15,-2.0) {$10$};
+  \node[block] (P2) at (4.4,-2.0) {$P$};
+  \draw[sig] (-0.2,-2.0) -- (s2); \draw[sig] (s2) -- (C2); \draw (C2) -- (2.05,-2.0);
+  \draw[thick] (2.05,-2.0) -- ++(0.3,0.25);
+  \draw[sig] (k) -- (P2);
+  \draw (P2) -- (5.1,-2.0); \draw[sig] (5.1,-2.0) -- (5.1,-2.65) -| (s2);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Fattorizzazione del numeratore.} metto in evidenza la parte instabile:
+\begin{equation}
+  P_{dd}(z)=\frac{B(z)}{A(z)}
+  \;\freccia\;
+  P_{dd}(z)=\frac{B^+(z)\,B^-(z)}{A(z)},
+\end{equation}
+$B^+$: zeri con $|z|>1$ (instabili); $B^-$: zeri con $|z|\le1$ (anche quelli sul cerchio).
+Åström e Wittenmark usano la convenzione opposta ($B^+$ = parte cancellabile); seguo il prof.
+
+\paragraph{Il trucco.} $W$ deve contenere gli zeri instabili di $P_{dd}$; $B_W$ = altri zeri a
+scelta, $A_W$ = denominatore desiderato:
+\begin{equation}
+  W(z)=\frac{B^+(z)\,B_W(z)}{A_W(z)}.
+\end{equation}
+Sostituisco nel progetto diretto, moltiplico sopra e sotto la seconda frazione per $A_W$, poi
+semplifico $B^+$:
+\begin{align}
+  C_d=\frac{A}{B^+B^-}\cdot\frac{B^+B_W/A_W}{1-B^+B_W/A_W}
+    &\;\freccia\; C_d=\frac{A}{B^+B^-}\cdot\frac{B^+B_W}{A_W-B^+B_W} \\
+  &\;\freccia\; C_d=\frac{A\,B_W}{B^-\,(A_W-B^+B_W)}.
+\end{align}
+
+\begin{soluzione}[Cancellazione by design]
+\begin{equation}
+  W=\frac{B^+B_W}{A_W}
+  \;\freccia\;
+  C_d=\frac{A\,B_W}{B^-\,(A_W-B^+B_W)}.
+\end{equation}
+$B^+$ non compare al denominatore di $C_d$: nessun polo instabile dovuto agli zeri di $P_{dd}$.
+``It's not an actual cancellation. It's cancellation by design'': lo zero instabile resta
+nell'anello chiuso. Prezzo: $W$ non è più libera, va progettata di conseguenza. Nell'esempio
+$B^+=z+1{,}5$ e $B^-=0{,}4$. Il prof lo annuncia soltanto: ``we'll be coming back''.
+\end{soluzione}
+

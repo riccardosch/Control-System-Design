@@ -1,0 +1,72 @@
+\inizio[8pt]
+\newpage
+\section{Gli stati di equilibrio}
+\etichetta{stati_equilibrio}
+\lezione{L16}
+\compatto
+
+\paragraph{Richiamo.} $\lambda$ è autovalore di $F$ se $Fv=\lambda v$ per un $v\neq0$ (radici di
+$\det(\lambda I-F)=0$). Da ricordare: $F$ ha un autovalore in $0$ $\iff$ $\det F=0$ $\iff$ $F$ non è
+invertibile $\iff$ esiste $v\neq0$ con $Fv=0$.
+
+\paragraph{Continuo.} se $F$ è invertibile, $-F\bar x=G\bar u$ -> $\bar x=-F^{-1}G\bar u$.
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{Domanda 1}: con $\bar u=0$ c'è sempre $\bar x=0$; esiste anche un $\bar x\neq0$? Serve
+        $F\bar x=0$ con $\bar x\neq0$: \emph{se e solo se $F$ ha un autovalore in $0$}.
+  \item \emph{Domanda 2}: ci sono coppie $\{\bar u,\bar x\}$ con $\bar u\neq0$? Se sì,
+        $\bar x=-F^{-1}G\bar u$, ma solo se $F^{-1}$ esiste: con autovalori in zero no.
+\end{itemize}
+
+\paragraph{La massa.} $\det(\lambda I-F)=\lambda^2$: due autovalori in $0$, $F$ non invertibile.
+Direttamente:
+\begin{equation}
+  F\bar x+G\bar u=\begin{bmatrix}\bar x_2\\\bar u\end{bmatrix}=\begin{bmatrix}0\\0\end{bmatrix}
+  \;\freccia\;
+  \bar x_2=0,\quad \bar u=0,\quad \bar x_1\ \text{qualunque}.
+\end{equation}
+Ferma solo senza velocità e senza forza, in \emph{qualunque} posizione; con una forza costante
+accelera per sempre.
+
+\paragraph{Autovalori in zero, poli in zero, tipo.}
+\begin{equation}
+  P(s)=H(sI-F)^{-1}G=H\,\frac{\mathrm{adj}(sI-F)}{\det(sI-F)}\,G
+  \;\freccia\;
+  P(s)=\frac{1}{s^\mu}\,P^*(s):
+\end{equation}
+gli autovalori di $F$ sono i poli di $P(s)$ (senza cancellazioni: raggiungibile e osservabile), e
+$\mu$ autovalori in $0$ sono $\mu$ poli nell'origine, con $P^*$ senza poli in zero. $\mu$ è il
+\emph{tipo}, il numero di integratori puri: $\frac{1}{s+1}$ tipo $0$, motore in posizione
+$\frac{k}{s(s+p)}$ tipo $1$, massa $\frac{1}{s^2}$ tipo $2$.
+
+\begin{soluzione}[Equilibri e tipo]
+Se $P(s)$ è di tipo $\geq1$ ($F$ con almeno un autovalore in $0$): l'equilibrio non si mantiene con
+$\bar u\neq0$, si raggiunge con $\bar u=0$. ``That's very important.''
+\end{soluzione}
+\noindent
+Perché: un integratore raggiungibile riceve l'ingresso e, con $\bar u\neq0$ costante, integra per
+sempre (con $w^\top F=0$ è $w^\top G\,\bar u=0$, e la raggiungibilità dà $w^\top G\neq0$). Con tipo $0$
+$F$ è invertibile: un equilibrio per ogni $\bar u$ ($\dot x=-x+u$ ha $\bar x=\bar u$).
+
+\paragraph{Discreto.} se $I-\Phi$ è invertibile, $(I-\Phi)\,\bar x=\Gamma\bar u$ ->
+$\bar x=(I-\Phi)^{-1}\Gamma\bar u$. Se $\Phi$ ha un autovalore in $1$, $\Phi\tilde x=\tilde x$ con
+$\tilde x\neq0$ -> $(I-\Phi)\tilde x=0$: $I-\Phi$ non è invertibile e, come in continuo, non ci sono
+coppie con $\bar u\neq0$. Massa, come in continuo:
+\begin{equation}
+  \begin{bmatrix}-T\bar x_2\\0\end{bmatrix}=\begin{bmatrix}T^2\bar u/2\\T\bar u\end{bmatrix}
+  \;\freccia\;
+  \bar u=0,\quad \bar x_2=0.
+\end{equation}
+E $P_d(z)=H\frac{\mathrm{adj}(zI-\Phi)}{\det(zI-\Phi)}\Gamma$ ha un polo in $z=1$: è l'integratore,
+$\frac1s\to\frac{T}{z-1}$, perché $s=0\to z=\e^0=1$ (negli appunti il numeratore non è leggibile:
+conta il polo). Tipo $\geq1$ in discreto = poli in $1$.
+
+\begin{soluzione}[Conclusione del prof]
+Se un sistema continuo ha uno o più integratori, il suo equivalente discreto è di tipo $\geq1$ (poli
+in $1$). Per la regolazione con la retroazione dallo stato ci saranno due soluzioni diverse: una per
+i sistemi \emph{con} integratori e una per quelli \emph{senza} (cap.~\ref{c:equilibri_nucleo}\stessaunita{equilibri_nucleo}--\ref{c:nu_o_integrale}\stessaunita{nu_o_integrale}).
+\end{soluzione}
+\noindent
+Il motore del laboratorio: in posizione, $\frac{k}{s(s+p)}$, è di tipo $1$ come la massa (ogni
+posizione è un equilibrio con tensione nulla); in velocità, $\frac{k}{s+p}$, è di tipo $0$ (per tenere
+una velocità costante serve una tensione costante): sono proprio i due casi.
+

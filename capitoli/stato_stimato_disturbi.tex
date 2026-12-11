@@ -1,0 +1,217 @@
+\inizio[8pt]
+\newpage
+\section{Stato stimato e disturbi}
+\etichetta{stato_stimato_disturbi}
+\lezione{L18}
+\compatto
+
+\paragraph{La digressione del prof.} quello che si vede in Teoria dei sistemi è vero ``solo in
+parte''. È un approccio molto teorico, utile e necessario come strumento. Ma applicando retroazione
+dallo stato e stimatori a sistemi reali si inciampa in ciò che lì non si tratta mai, i
+\emph{disturbi}, che possono cambiare l'equilibrio sia degli stati sia delle loro stime. Il prof
+anticipa la fine: con lo stimatore sulla massa ci si aspetta che a regime la velocità stimata sia zero,
+come quella vera; con un disturbo non lo è. ``That's a big big problem'': sapere che la velocità è
+zero serve, per esempio, a sapere che la macchina è ferma e che si possono mettere le mani sotto. Se
+la stima sbaglia, ``you lose your fingers''.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (x1s) at (0,0) {$x_1^*$};
+  \node[sum] (s1) at (1,0) {};
+  \node[block] (k1) at (2.2,0) {$k_1$};
+  \node (x2s) at (0,-0.9) {$x_2^*$};
+  \node[sum] (s2) at (1.8,-0.9) {};
+  \node[block] (k2) at (2.9,-0.9) {$k_2$};
+  \node[sum] (su) at (3.9,0) {};
+  \node[block] (h0) at (5.4,0) {$H_0$};
+  \node[sum] (sd) at (7,0) {};
+  \node[block] (p) at (8.4,0) {$\frac{1}{s^2}$};
+  \node (y) at (10.4,0) {$y(t)$};
+  \node[block] (est) at (6.2,-1.75) {EST};
+  \draw[sig] (x1s) -- (s1);
+  \draw[sig] (s1) -- (k1);
+  \draw[sig] (k1) -- (su);
+  \draw[sig] (x2s.east) -- (0.85,-0.9) arc[start angle=180, end angle=0, radius=0.15] -- (s2.west);
+  \draw[sig] (s2) -- (k2);
+  \draw[sig] (k2) -| (su);
+  \draw[sig] (su) -- node[above] {$u_d(k)$} coordinate[pos=0.4] (pu) (h0); \fill (pu) circle (1pt);
+  \draw[sig] (h0) -- node[above] {$u_H$} (sd);
+  \draw[sig] (7,0.8) node[above] {$d$} -- node[pos=0.8, right] {$-$} (sd);
+  \draw[sig] (sd) -- node[above] {$u'$} (p);
+  \draw[sig] (p) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw (py) -- ++(0,-0.55) coordinate (c1);
+  \draw[thick] (c1) -- ++(0.2,-0.3);
+  \node[right] at ($(c1)+(0.2,-0.1)$) {$T$};
+  \draw[sig] ($(c1)+(0,-0.38)$) |- node[pos=0.75, below] {$y_d(k)$} (est.east);
+  \draw[sig] (pu) |- (est.west);
+  \draw[sig] ($(est.south)+(-0.15,0)$) -- ++(0,-0.4) -| node[pos=0.97, right] {$-$}
+    node[pos=0.75, right] {$\hat x_2$} (s2.south);
+  \draw[sig] ($(est.south)+(0.15,0)$) -- ++(0,-0.75) -| node[pos=0.98, left] {$-$}
+    node[pos=0.65, left] {$\hat x_1$} (s1.south);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Il caso di studio.} ``Disturbances may influence the equilibrium state of both actual and
+estimated variables.'' È la massa con la retroazione dallo stato stimato: $x_1^*-\hat x_1$ e
+$x_2^*-\hat x_2$ passano per $k_1$ e $k_2$ e danno $u_d(k)$. Dopo la tenuta agisce un disturbo $d$:
+\begin{equation}
+  u'(t)=u_H(t)-d(t).
+\end{equation}
+È un disturbo \emph{matched}: entra dallo stesso punto del comando (Unità \ref{cu:disturbi_schema}, cap.~\ref{c:disturbi_schema}). A voce il prof
+sottolinea che rappresenta molti problemi reali, comprese le differenze fra il modello usato per il
+progetto e il sistema vero. Il disturbo vive nel tempo continuo, quindi va messo \emph{dopo} la tenuta.
+Caso semplice: $d$ costante, $\dot d=0$.
+
+\paragraph{L'equilibrio.} la massa è di tipo 2: gli equilibri sono $\bar x=[\alpha\ \ 0]^\top$,
+posizione qualunque e velocità zero, con ingresso netto nullo (Unità \ref{cu:stati_equilibrio}, cap.~\ref{c:stati_equilibrio}):
+\begin{equation}
+  x_2(\infty)=0,\qquad \bar u'=\bar u_H-d=0
+  \;\freccia\;
+  \bar u_H=d:
+\end{equation}
+il comando deve compensare esattamente il disturbo.
+
+\paragraph{Prima senza disturbo, $d=0$.} è il quadro di Teoria dei sistemi. $u_H\to0$, quindi anche
+$u_d(k)\to0$ (la tenuta non cambia il valore). Con $x_1^*=x_2^*=0$ il comando
+$u_d(k)=-k_1\hat x_1(k)-k_2\hat x_2(k)$ si annulla con $\hat x=0$, ma anche con qualunque combinazione
+delle stime che dà zero: quale vale? Lo stimatore, raccogliendo $\hat x$, è
+$\hat x(k+1)=(\Phi-LH)\hat x(k)+\Gamma u(k)+Ly(k)$, asintoticamente stabile per progetto, con $u\to0$ e
+$y$ costante (la massa si ferma da qualche parte). A voce: un sistema asintoticamente stabile con
+ingresso costante va a un valore costante, perché i modi si estinguono. A regime
+$\hat x=(\Phi-LH)\hat x+Ly$:
+\begin{equation}
+  \hat x_1=\hat x_1+T\hat x_2-\ell_1\hat x_1+\ell_1y,
+  \qquad
+  \hat x_2=\hat x_2-\ell_2\hat x_1+\ell_2y .
+\end{equation}
+Nella seconda $\hat x_2$ si cancella: $\hat x_1(\infty)=y(\infty)$, cioè la posizione stimata converge a
+quella vera (``that's very important''). Nella prima resta $T\hat x_2=0$, cioè $\hat x_2(\infty)=0$.
+Infine $u_d(\infty)=0=-k_1\hat x_1(\infty)$, quindi $\hat x_1(\infty)=0=y(\infty)$. ``The output
+converges to the reference. Wonderful.''
+
+\paragraph{Con il disturbo costante.} quattro fatti all'equilibrio, con $x_1^*=x_2^*=0$:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $\bar u_H=d$;
+  \item $x_2(\infty)=0$: il sistema si ferma;
+  \item l'anello è asintoticamente stabile per progetto ($K$ e $L$ mettono tutti i poli dentro il
+        cerchio unitario): con ingresso costante $d$ va a uno stato costante;
+  \item $u_d(\infty)=d=-k_1\hat x_1(\infty)-k_2\hat x_2(\infty)$, con le stime costanti, ma non
+        necessariamente nulle.
+\end{enumerate}
+Negli appunti (pag.~11) il punto 4 è scritto $u_d(\infty)=-d$: un refuso di segno. Al punto 1
+$\bar u_H=d$, la tenuta non cambia il valore e subito dopo il prof usa $d=u$; la simulazione dà
+$u_d(\infty)=+d$.
+
+\noindent
+Lo stimatore riceve $u_d=d$. A regime, con $y=x_1$:
+\begin{equation}
+  \hat x=\Phi\hat x+\Gamma d+L(y-H\hat x):
+  \qquad
+  \begin{aligned}
+    \hat x_1&=\hat x_1+T\hat x_2+\tfrac{T^2}{2}\,d+\ell_1(x_1-\hat x_1),\\
+    \hat x_2&=\hat x_2+Td+\ell_2(x_1-\hat x_1).
+  \end{aligned}
+\end{equation}
+Nella seconda si cancella $\hat x_2$. Nella prima si cancella $\hat x_1$, poi si sostituisce l'errore
+appena trovato e si semplifica una $T$:
+\begin{equation}
+  \boxed{x_1-\hat x_1=-\frac{Td}{\ell_2}}
+  \;\freccia\;
+  T\hat x_2+\frac{T^2}{2}\,d-\ell_1\frac{Td}{\ell_2}=0
+  \;\freccia\;
+  \boxed{\hat x_2=-d\Big[\frac T2-\frac{\ell_1}{\ell_2}\Big]\neq0}.
+\end{equation}
+La velocità stimata a regime \emph{non} è zero, ed è proporzionale al disturbo. Il prof: come
+sensore, ``this machine'' non funziona. Dal comando, $d=-k_1\hat x_1-k_2\hat x_2$, e dalla prima
+formula:
+\begin{equation}
+  \hat x_1=-\frac{d}{k_1}-\frac{k_2}{k_1}\,\hat x_2,
+  \qquad
+  x_1=\hat x_1-\frac{Td}{\ell_2}\neq\hat x_1 .
+\end{equation}
+Negli appunti (pag.~12), e anche a voce, l'ultima è $x_1=-\frac{Td}{\ell_1}+\hat x_1$: un refuso per
+$\ell_2$, che il prof stesso ha ricavato due righe prima. La simulazione dà
+$x_1-\hat x_1=-0{,}0101$~mm $=-Td/\ell_2$, mentre con $\ell_1$ sarebbe $-1{,}12$~mm. Le conclusioni
+non cambiano.
+
+\begin{soluzione}[Retroazione dallo stato stimato con un disturbo costante]
+Con un disturbo costante matched, a regime:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Lo stato vero non va dove vogliamo: $[x_1;\ 0]\neq[x_1^*;\ 0]$. La massa si ferma (velocità vera
+        zero), ma non nel riferimento. A voce: una retroazione su posizione e velocità è un PD (cap.~\ref{c:inseguimento_stato}\stessaunita{inseguimento_stato}),
+        e con un disturbo costante un PD lascia un errore a regime.
+  \item Lo stato stimato non coincide con quello vero: $\hat x\neq[x_1;\ 0]$, con una velocità stimata
+        $\hat x_2=-d\big[\frac T2-\frac{\ell_1}{\ell_2}\big]\neq0$ a massa ferma.
+\end{itemize}
+``It does not work as a sensor.''
+\end{soluzione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{I numeri} (simulazione non mostrata a lezione). La massa con $T=1$~ms,
+$K=[3709\ \ 119{,}9]$ (poli in $0{,}9391$), $L=[0{,}4445;\ 49{,}39]$ (poli in $0{,}7778$), riferimento
+zero, $d=0{,}5$~N da $t=0{,}05$~s. A regime:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lcc}
+\hline
+ & simulazione & formula \\
+\hline
+$x_1$ & $-0{,}282$~mm & $\hat x_1-Td/\ell_2$ \\
+$\hat x_1$ & $-0{,}272$~mm & $-d/k_1-(k_2/k_1)\hat x_2$ \\
+$x_2$ & $0$ & \\
+$\hat x_2$ & $4{,}25$~mm/s & $-d\,(T/2-\ell_1/\ell_2)$ \\
+$u_d$ & $0{,}5$~N $=d$ & \\
+\hline
+\end{tabular}
+\end{center}
+La massa è ferma a $0{,}28$~mm dal riferimento, ma lo stimatore dice che si muove a $4{,}25$~mm/s: è
+proprio il caso delle dita sotto la macchina.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.15cm, font=\scriptsize]
+  \begin{scope}[y=4.5cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (37,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-0.33) -- (0,0.08) node[above] {$x_1$ [mm]};
+    \draw (0,-0.282) -- (-0.5,-0.282) node[left] {$-0{,}28$};
+    \draw[very thick] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-0.001) (5.4,-0.004) (5.6,-0.009) (5.8,-0.016) (6,-0.024) (6.2,-0.034) (6.4,-0.044) (6.6,-0.056) (6.8,-0.067) (7,-0.080) (7.2,-0.092) (7.4,-0.104) (7.6,-0.116) (7.8,-0.127) (8,-0.139) (8.2,-0.149) (8.4,-0.159) (8.6,-0.169) (8.8,-0.178) (9,-0.187) (9.2,-0.194) (9.4,-0.202) (9.6,-0.209) (9.8,-0.215) (10,-0.221) (10.2,-0.226) (10.4,-0.231) (10.6,-0.236) (10.8,-0.240) (11,-0.244) (11.2,-0.248) (11.4,-0.251) (11.6,-0.254) (11.8,-0.257) (12,-0.259) (12.2,-0.261) (12.4,-0.263) (12.6,-0.265) (12.8,-0.267) (13,-0.268) (13.2,-0.270) (13.4,-0.271) (13.6,-0.272) (13.8,-0.273) (14,-0.274) (14.2,-0.275) (14.4,-0.276) (14.6,-0.276) (14.8,-0.277) (15,-0.278) (15.2,-0.278) (15.4,-0.278) (15.6,-0.279) (15.8,-0.279) (16,-0.280) (16.5,-0.280) (17,-0.281) (17.5,-0.281) (18,-0.281) (18.5,-0.282) (19,-0.282) (19.5,-0.282) (20,-0.282) (20.5,-0.282) (21,-0.282) (21.5,-0.282) (22,-0.282) (22.5,-0.282) (23,-0.282) (23.5,-0.282) (24,-0.282) (24.5,-0.282) (25,-0.282) (25.5,-0.282) (26,-0.282) (26.5,-0.282) (27,-0.282) (27.5,-0.282) (28,-0.282) (28.5,-0.282) (29,-0.282) (29.5,-0.282) (30,-0.282) (30.5,-0.282) (31,-0.282) (31.5,-0.282) (32,-0.282) (32.5,-0.282) (33,-0.282) (33.5,-0.282) (34,-0.282) (34.5,-0.282) (35,-0.282)};
+    \draw[densely dashed] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-0.000) (5.4,-0.001) (5.6,-0.004) (5.8,-0.010) (6,-0.017) (6.2,-0.025) (6.4,-0.035) (6.6,-0.046) (6.8,-0.058) (7,-0.070) (7.2,-0.082) (7.4,-0.094) (7.6,-0.106) (7.8,-0.117) (8,-0.128) (8.2,-0.139) (8.4,-0.149) (8.6,-0.159) (8.8,-0.168) (9,-0.176) (9.2,-0.184) (9.4,-0.192) (9.6,-0.199) (9.8,-0.205) (10,-0.211) (10.2,-0.216) (10.4,-0.221) (10.6,-0.226) (10.8,-0.230) (11,-0.234) (11.2,-0.238) (11.4,-0.241) (11.6,-0.244) (11.8,-0.247) (12,-0.249) (12.2,-0.251) (12.4,-0.253) (12.6,-0.255) (12.8,-0.257) (13,-0.258) (13.2,-0.260) (13.4,-0.261) (13.6,-0.262) (13.8,-0.263) (14,-0.264) (14.2,-0.265) (14.4,-0.266) (14.6,-0.266) (14.8,-0.267) (15,-0.267) (15.2,-0.268) (15.4,-0.268) (15.6,-0.269) (15.8,-0.269) (16,-0.269) (16.5,-0.270) (17,-0.271) (17.5,-0.271) (18,-0.271) (18.5,-0.272) (19,-0.272) (19.5,-0.272) (20,-0.272) (20.5,-0.272) (21,-0.272) (21.5,-0.272) (22,-0.272) (22.5,-0.272) (23,-0.272) (23.5,-0.272) (24,-0.272) (24.5,-0.272) (25,-0.272) (25.5,-0.272) (26,-0.272) (26.5,-0.272) (27,-0.272) (27.5,-0.272) (28,-0.272) (28.5,-0.272) (29,-0.272) (29.5,-0.272) (30,-0.272) (30.5,-0.272) (31,-0.272) (31.5,-0.272) (32,-0.272) (32.5,-0.272) (33,-0.272) (33.5,-0.272) (34,-0.272) (34.5,-0.272) (35,-0.272)};
+  \end{scope}
+  \begin{scope}[yshift=-3.35cm, y=0.2cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (37,0) node[below] {$t$ [s]};
+    \draw[-{Stealth[length=1.4mm]}] (0,-6.8) -- (0,5.6) node[above] {$x_2$ [mm/s]};
+    \draw (0,4.25) -- (-0.5,4.25) node[left] {$4{,}25$};
+    \draw (0,-6.1) -- (-0.5,-6.1) node[left] {$-6{,}1$};
+    \foreach \t/\l in {10/0{,}1, 20/0{,}2, 30/0{,}3}
+      {\draw (\t,0) -- (\t,-0.4); \node[below] at (\t,-6.8) {$\l$};}
+    \draw[very thick] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-1.000) (5.4,-1.990) (5.6,-2.930) (5.8,-3.778) (6,-4.503) (6.2,-5.089) (6.4,-5.534) (6.6,-5.843) (6.8,-6.031) (7,-6.111) (7.2,-6.101) (7.4,-6.016) (7.6,-5.871) (7.8,-5.680) (8,-5.455) (8.2,-5.205) (8.4,-4.939) (8.6,-4.664) (8.8,-4.385) (9,-4.108) (9.2,-3.835) (9.4,-3.569) (9.6,-3.312) (9.8,-3.067) (10,-2.833) (10.2,-2.612) (10.4,-2.403) (10.6,-2.208) (10.8,-2.025) (11,-1.854) (11.2,-1.696) (11.4,-1.549) (11.6,-1.413) (11.8,-1.287) (12,-1.172) (12.2,-1.066) (12.4,-0.968) (12.6,-0.879) (12.8,-0.797) (13,-0.723) (13.2,-0.655) (13.4,-0.592) (13.6,-0.536) (13.8,-0.484) (14,-0.438) (14.2,-0.395) (14.4,-0.357) (14.6,-0.322) (14.8,-0.290) (15,-0.261) (15.2,-0.235) (15.4,-0.212) (15.6,-0.191) (15.8,-0.171) (16,-0.154) (16.5,-0.118) (17,-0.090) (17.5,-0.069) (18,-0.052) (18.5,-0.040) (19,-0.030) (19.5,-0.023) (20,-0.017) (20.5,-0.013) (21,-0.010) (21.5,-0.007) (22,-0.006) (22.5,-0.004) (23,-0.003) (23.5,-0.002) (24,-0.002) (24.5,-0.001) (25,-0.001) (25.5,-0.001) (26,-0.001) (26.5,-0.000) (27,-0.000) (27.5,-0.000) (28,-0.000) (28.5,-0.000) (29,-0.000) (29.5,-0.000) (30,-0.000) (30.5,-0.000) (31,-0.000) (31.5,-0.000) (32,-0.000) (32.5,-0.000) (33,-0.000) (33.5,-0.000) (34,-0.000) (34.5,-0.000) (35,-0.000)};
+    \draw[densely dashed] plot coordinates {(0,0.000) (0.2,0.000) (0.4,0.000) (0.6,0.000) (0.8,0.000) (1,0.000) (1.2,0.000) (1.4,0.000) (1.6,0.000) (1.8,0.000) (2,0.000) (2.2,0.000) (2.4,0.000) (2.6,0.000) (2.8,0.000) (3,0.000) (3.2,0.000) (3.4,0.000) (3.6,0.000) (3.8,0.000) (4,0.000) (4.2,0.000) (4.4,0.000) (4.6,0.000) (4.8,0.000) (5,0.000) (5.2,-0.012) (5.4,-0.131) (5.6,-0.380) (5.8,-0.710) (6,-1.060) (6.2,-1.384) (6.4,-1.647) (6.6,-1.834) (6.8,-1.939) (7,-1.964) (7.2,-1.918) (7.4,-1.809) (7.6,-1.649) (7.8,-1.448) (8,-1.217) (8.2,-0.963) (8.4,-0.694) (8.6,-0.417) (8.8,-0.137) (9,0.141) (9.2,0.414) (9.4,0.681) (9.6,0.937) (9.8,1.183) (10,1.417) (10.2,1.638) (10.4,1.846) (10.6,2.042) (10.8,2.225) (11,2.396) (11.2,2.554) (11.4,2.701) (11.6,2.837) (11.8,2.962) (12,3.078) (12.2,3.184) (12.4,3.281) (12.6,3.371) (12.8,3.452) (13,3.527) (13.2,3.595) (13.4,3.657) (13.6,3.714) (13.8,3.765) (14,3.812) (14.2,3.855) (14.4,3.893) (14.6,3.928) (14.8,3.960) (15,3.989) (15.2,4.015) (15.4,4.038) (15.6,4.059) (15.8,4.078) (16,4.096) (16.5,4.132) (17,4.160) (17.5,4.181) (18,4.197) (18.5,4.210) (19,4.220) (19.5,4.227) (20,4.233) (20.5,4.237) (21,4.240) (21.5,4.242) (22,4.244) (22.5,4.246) (23,4.247) (23.5,4.247) (24,4.248) (24.5,4.248) (25,4.249) (25.5,4.249) (26,4.249) (26.5,4.249) (27,4.249) (27.5,4.250) (28,4.250) (28.5,4.250) (29,4.250) (29.5,4.250) (30,4.250) (30.5,4.250) (31,4.250) (31.5,4.250) (32,4.250) (32.5,4.250) (33,4.250) (33.5,4.250) (34,4.250) (34.5,4.250) (35,4.250)};
+  \end{scope}
+\end{tikzpicture}
+
+{\footnotesize Spessa: vera; tratteggiata: stimata. Il disturbo parte a $t=0{,}05$~s; la velocità vera
+torna a $0$, quella stimata resta a $4{,}25$~mm/s.\par}
+\end{minipage}
+
+\paragraph{Perché lo stimatore sbaglia} (non detto dal prof). lo stimatore riceve il comando $u_d$, ma
+non sa del disturbo. A regime il comando vale $d$: per il suo modello la massa, spinta da $d$, dovrebbe
+accelerare per sempre, ma la misura dice che è ferma. Per restare fermo anche lui, lo stimatore deve
+correggere di continuo la previsione, e una correzione costante $L(y-\hat y)$ richiede un'innovazione
+costante non nulla: $\hat x_1\neq x_1$. La correzione entra anche nell'equazione della velocità, che
+si assesta su un valore sbagliato. Un disturbo che lo stimatore non conosce è un errore di modello, e
+lo stimatore lo ``spalma'' sulle stime.
+
+\paragraph{Che cosa viene dopo.} nella prossima lezione il sistema si \emph{aumenta} con un modello
+del disturbo, con le sue variabili di stato che, sotto certe ipotesi, si possono stimare: è
+l'\emph{osservatore dei disturbi} (disturbance observer). Prima con le funzioni di trasferimento e
+Bode (``very easy, but very important to understand''), poi con le variabili di stato.
+
+\noindent
+\peresame{} i modelli $3\times3$ arrivano solo con i modelli aumentati, con variabili in più per i
+disturbi (Unità \ref{cu:esempio_guadagno_statico}, cap.~\ref{c:esempio_guadagno_statico}): è dove porta questo capitolo, il motore del secondo ordine più il
+disturbo. In laboratorio l'attrito del motore agisce proprio come un disturbo matched: a motore fermo
+ci si può aspettare una velocità stimata non nulla.
+

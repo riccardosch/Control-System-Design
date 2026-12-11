@@ -1,0 +1,146 @@
+\inizio
+\newpage
+\section{\texorpdfstring{$P_d$ in variabili di stato}{Pd in variabili di stato}}
+\etichetta{pd_stato}
+\lezione{L4, L6}
+
+Notazione: $A,B,C,D$ in continuo, $\Phi,\Gamma$ in discreto (il prof usa $F,G,H,J$ e $F_d,G_d$).
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{Obiettivo.} stessa struttura del modello continuo, con l'equazione alle differenze al
+posto di quella differenziale; campiono uscita e stato (``fotografia'' dello stato a ogni $kT$).
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=5mm of u] (H) {$H_0$};
+  \node[block, right=8mm of H] (S) {$\Sigma$};
+  \coordinate[right=6mm of S] (c);
+  \node[right=7mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- node[above] {$u_H$} (S);
+  \draw (S) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \coordinate[below=5mm of S] (cx);
+  \draw (S) -- (cx); \draw[thick] (cx) -- ++(0.22,-0.35);
+  \node[below=4mm of cx] (x) {$x_d(k)$};
+  \draw[sig] ($(cx)+(0,-0.42)$) -- (x);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  \begin{cases}\dot x(t)=A\,x(t)+B\,u(t)\\ y(t)=C\,x(t)+D\,u(t)\end{cases}
+  \;\freccia\;
+  \begin{cases}x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k)\\ y_d(k)=C\,x_d(k)+D\,u_d(k)\end{cases}
+\end{equation}
+L'equazione d'uscita è statica (identità punto per punto, vale anche in $t=kT$) -> stesse $C$ e
+$D$.
+
+\paragraph{Soluzione dell'equazione di stato (Lagrange).}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Porto $Ax$ a sinistra e premoltiplico per $\e^{-At}$.
+  \item A sinistra c'è la derivata di un prodotto:
+        $\frac{d}{dt}\big[\e^{-At}x\big]=-\e^{-At}Ax+\e^{-At}\dot x$.
+  \item Integro da $0$ a $t$ ($\e^{0}=I$), poi premoltiplico per $\e^{At}$.
+\end{itemize}
+\begin{align}
+  \e^{-At}\big[\dot x(t)-Ax(t)\big]=\e^{-At}Bu(t)
+    &\;\freccia\; \frac{d}{dt}\big[\e^{-At}x(t)\big]=\e^{-At}Bu(t) \\
+  \e^{-At}x(t)-x(0)=\int_0^t\e^{-A\tau}Bu(\tau)\,d\tau
+    &\;\freccia\; x(t)=\e^{At}x(0)+\int_0^t\e^{A(t-\tau)}Bu(\tau)\,d\tau.
+\end{align}
+Evoluzione libera ($\e^{At}$ fa avanzare lo stato di $t$) + evoluzione forzata (ogni spinta
+$Bu(\tau)\,d\tau$ evolve per il tempo che resta, $t-\tau$).
+
+\paragraph{Su un periodo.} da $kT$ a $(k+1)T$ (tempo-invariante); la ZOH tiene
+$u_H(\tau)=u_d(k)$ costante -> esce dall'integrale e resta la matrice $\Gamma$; poi cambio
+variabile $\sigma=(k+1)T-\tau$, $d\tau=-d\sigma$:
+{\footnotesize
+\begin{align}
+  x_d(k+1)=\e^{AT}x_d(k)+\int_{kT}^{(k+1)T}\!\!\e^{A[(k+1)T-\tau]}B\,u_H(\tau)\,d\tau
+    &\;\freccia\; x_d(k+1)=\e^{AT}x_d(k)+\Gamma\,u_d(k) \\
+  \Gamma=\int_{kT}^{(k+1)T}\!\!\e^{A[(k+1)T-\tau]}d\tau\,B
+    &\;\freccia\; \Gamma=\int_0^{T}\e^{A\sigma}d\sigma\,B\quad\text{(non dipende da $k$)}.
+\end{align}}%
+
+\begin{soluzione}[Equivalente discreto in variabili di stato]
+\begin{equation}
+  x_d(k+1)=\Phi\,x_d(k)+\Gamma\,u_d(k),\quad y_d(k)=C\,x_d(k)+D\,u_d(k),
+  \qquad \Phi=\e^{AT},\quad \Gamma=\int_0^{T}\e^{A\sigma}d\sigma\;B.
+\end{equation}
+Esatto, non un'approssimazione come Eulero: tra due campioni l'ingresso è davvero costante.
+$\Phi$ = dove va lo stato in un periodo senza ingresso; $\Gamma$ = spostamento dovuto a un
+ingresso unitario tenuto per un periodo.
+\end{soluzione}
+
+\paragraph{Calcolo di $\Phi$ e $\Gamma$.} serie, integrata termine a termine per $\Gamma$:
+\begin{equation}
+  \Phi=I+AT+\frac{(AT)^2}{2}+\frac{(AT)^3}{3!}+\cdots
+  \;\freccia\;
+  \Gamma=\Big[IT+\frac{AT^2}{2}+\frac{A^2T^3}{3!}+\cdots\Big]B.
+\end{equation}
+$A$ nilpotente ($A^j=0$) -> la serie si ferma. Altrimenti tronco: conta $\|AT\|$ piccolo, non solo
+$T$ piccolo (con $T=1$~ms e autovalori $\sim-1000$, $AT\approx-1$). In MATLAB \texttt{expm}.
+
+\newpage
+\paragraph{Funzione di trasferimento.} anticipo $\Zt[x_d(k+1)]=z\,X_d(z)$ (c.i.\ nulle); $z$ è
+scalare -> $zX_d=zI\,X_d$:
+\begin{align}
+  zX_d(z)=\Phi X_d(z)+\Gamma U_d(z)
+    &\;\freccia\; X_d(z)=(zI-\Phi)^{-1}\Gamma\,U_d(z) \\
+  Y_d(z)=C\,X_d(z)+D\,U_d(z)
+    &\;\freccia\; Y_d(z)=\big[C\,(zI-\Phi)^{-1}\Gamma+D\big]\,U_d(z).
+\end{align}
+
+\begin{soluzione}[Funzione di trasferimento del DTE]
+\begin{equation}
+  P_d(z)=C\,(zI-\Phi)^{-1}\Gamma+D=C\,\frac{\mathrm{adj}(zI-\Phi)}{\det(zI-\Phi)}\,\Gamma+D.
+\end{equation}
+$\det(zI-\Phi)$ ha grado $n$ -> $P_d(z)$ razionale, poli = autovalori di $\Phi$ (salvo
+cancellazioni). Modi $t^j\e^{\lambda_it}$ campionati -> $k^j\lambda_{id}^{\,k}$, con
+$\lambda_{id}=\e^{\lambda_iT}$: la mappa è l'esponenziale.
+\end{soluzione}
+
+\subsection{Esempio: il doppio integratore}
+
+Massa unitaria (``a unity mass under a force''): $x_1$ posizione, $x_2$ velocità, $u$ forza.
+\peresame{} il modello di stato del doppio integratore è dato per scontato.
+
+\noindent
+\begin{minipage}{0.48\textwidth}
+\begin{equation}
+  A=\begin{bmatrix}0&1\\0&0\end{bmatrix},\ \
+  B=\begin{bmatrix}0\\1\end{bmatrix},\ \
+  C=\begin{bmatrix}1&0\end{bmatrix},\ \ D=0.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.50\textwidth}
+\begin{equation}
+  A^2=\begin{bmatrix}0&0\\0&0\end{bmatrix}
+  \;\freccia\;
+  \Phi=I+AT=\begin{bmatrix}1&T\\0&1\end{bmatrix}.
+\end{equation}
+\end{minipage}
+
+\begin{align}
+  \Gamma=\Big(IT+A\frac{T^2}{2}\Big)B
+    &\;\freccia\; \Gamma=\begin{bmatrix}T&T^2/2\\0&T\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}
+    =\begin{bmatrix}T^2/2\\ T\end{bmatrix} \\
+  zI-\Phi=\begin{bmatrix}z-1&-T\\0&z-1\end{bmatrix}
+    &\;\freccia\; \det=(z-1)^2,\quad \mathrm{adj}=\begin{bmatrix}z-1&T\\0&z-1\end{bmatrix} \\
+  C\,\mathrm{adj}(zI-\Phi)\,\Gamma=\begin{bmatrix}z-1&T\end{bmatrix}\begin{bmatrix}T^2/2\\ T\end{bmatrix}
+    &\;\freccia\; C\,\mathrm{adj}\,\Gamma=(z-1)\frac{T^2}{2}+T^2=\frac{T^2}{2}\,(z+1).
+\end{align}
+
+\begin{soluzione}[Doppio integratore campionato]
+\begin{equation}
+  \frac{1}{s^2}
+  \;\freccia\;
+  P_d(z)=\frac{T^2}{2}\,\frac{z+1}{(z-1)^2}.
+\end{equation}
+Due poli in $z=1=\e^{0\cdot T}$ e uno \emph{zero in $z=-1$} che $1/s^2$ non ha: primo esempio di
+zero di campionamento (Unità \ref{u:zeri_instabili}).
+\end{soluzione}
+Lettura fisica: forza costante $u$ per un tempo $T$ -> la velocità cresce di $Tu$, la posizione di
+$T\,x_2+\frac{T^2}{2}u$ (moto uniformemente accelerato).
+

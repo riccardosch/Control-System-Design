@@ -1,0 +1,77 @@
+\inizio[8pt]
+\newpage
+\section{L'identificazione}
+\etichetta{identificazione_base}
+\lezione{L12}
+
+\begin{definizione}[Procedura di identificazione]
+Procedura per ottenere un modello del sistema basata sull'osservazione dei suoi ingressi e
+delle sue uscite.\\
+Solo sistemi \emph{lineari}: con le non linearità (saturazione, attrito coulombiano) la
+sovrapposizione degli effetti non vale -> segnali di prova piccoli, che non le attivano.
+\end{definizione}
+
+\begin{itemize}
+  \item \textbf{Parametrica:} cerco \emph{numeri}: i parametri fisici, se possibile, o almeno
+        quelli del modello ingresso--uscita -> coefficienti dell'equazione differenziale, della
+        funzione di trasferimento, matrici $A,B,C,D$.
+  \item \textbf{Non parametrica:} cerco il \emph{comportamento} in risposta a certi stimoli ->
+        risposta impulsiva, al gradino, sinusoidale.
+\end{itemize}
+
+\paragraph{Risposta impulsiva.}: con la convoluzione dà la risposta a
+qualunque ingresso.
+\begin{equation}
+  y(t)=\int_0^t g(\tau)\,u(t-\tau)\,d\tau
+  \;\freccia[\Lap]\;
+  Y(s)=G(s)\,U(s),\quad g(t)=\Lap^{-1}[G(s)].
+\end{equation}
+
+\bigskip
+\noindent
+\begin{minipage}{0.62\textwidth}
+\textbf{Risposta in frequenza per punti.} se il sistema è BIBO stabile:
+\small
+\begin{equation}
+  A\sin(\omega t)
+  \;\freccia[t\gg0]\;
+  A\,|G(j\omega)|\sin\big(\omega t+\angle G(j\omega)\big).
+\end{equation}
+\normalsize
+Modello \emph{non parametrico}: non un'equazione, ma una sequenza di punti ripeto per ogni frequenza.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, y=0.045cm, font=\scriptsize,
+  declare function={z(\x)=4.605*(\x-1.5); mg(\x)=-4.343*(max(z(\x),0)+ln(1+exp(-abs(z(\x)))));}]
+  \draw[dashed] plot[domain=0:4, samples=60] (\x,{mg(\x)});
+  \foreach \x in {0.25,0.75,...,3.75}{
+    \node at (\x,{mg(\x)}) {$\times$};
+  }
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (4.3,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-50) -- (0,8) node[left] {$|G|_{dB}$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{L'impulso non si applica.} durata nulla, ampiezza infinita -> irrealizzabile. \\La risposta impulsiva è la derivata nel tempo della risposta al gradino:
+$\delta(t)=\frac{d}{dt}\delta_{-1}(t)$
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (a) {$\frac1s$};
+  \node[block, right=5mm of a] (d) {$s$};
+  \node[block, right=8mm of d] (g) {$G(s)$};
+  \node[right=5mm of g] (o) {$g(t)$};
+  \draw[sig] (a) -- (d); \draw[sig] (d) -- node[above] {$\delta$} (g); \draw[sig] (g) -- (o);
+  \node[right=6mm of o] (eq) {$\equiv$};
+  \node[right=6mm of eq] (a2) {$\frac1s$};
+  \node[block, right=5mm of a2] (g2) {$G(s)$};
+  \node[block, right=14mm of g2] (d2) {$s$};
+  \node[right=5mm of d2] (o2) {$g(t)$};
+  \draw[sig] (a2) -- (g2); \draw[sig] (g2) -- node[above] {gradino} (d2); \draw[sig] (d2) -- (o2);
+\end{tikzpicture}
+\end{center}
+
+
+

@@ -1,0 +1,91 @@
+\inizio[8pt]
+\newpage
+\section{La massa con lo stimatore}
+\etichetta{massa_stimatore}
+\lezione{L18}
+\compatto
+
+\paragraph{Il modello.} la massa $M=1$ senza attrito, spinta dalla forza $u$ attraverso la tenuta
+$H_0$, con la posizione misurata con periodo $T$ (Unità \ref{cu:schema_regolazione}, cap.~\ref{c:schema_regolazione}): $x_1$ posizione, $x_2$ velocità,
+$\Phi=\left[\begin{smallmatrix}1&T\\0&1\end{smallmatrix}\right]$,
+$\Gamma=\left[\begin{smallmatrix}T^2/2\\T\end{smallmatrix}\right]$, $H=[1\ \ 0]$. Negli appunti
+(pag.~7) il vettore degli stati del continuo è scritto $[x_1;\ x_1]$: un refuso per $[x_1;\ x_2]$.
+
+\paragraph{Osservabile e raggiungibile?} ``We didn't check anything about observability and
+reachability of our systems''. Per la retroazione serve la raggiungibilità, per lo stimatore
+l'osservabilità, e il campionamento non deve far perdere rango (Unità \ref{cu:allocazione_poli}, cap.~\ref{c:allocazione_poli}). Qui il rango è $2$
+per qualunque $T>0$, quindi la massa è osservabile e raggiungibile:
+\begin{equation}
+  \mathcal O=\begin{bmatrix}H\\H\Phi\end{bmatrix}=\begin{bmatrix}1&0\\1&T\end{bmatrix},\quad
+  \det\mathcal O=T;
+  \qquad
+  \mathcal R=\big[\Gamma,\ \Phi\Gamma\big]=\begin{bmatrix}T^2/2&3T^2/2\\T&T\end{bmatrix},\quad
+  \det\mathcal R=-T^3.
+\end{equation}
+
+\paragraph{$K$ e $L$ a mano} (non svolto dal prof). $K=[k_1\ \ k_2]$ con poli $p_1$, $p_2$ viene dal
+conto dell'Unità \ref{cu:schema_regolazione}, cap.~\ref{c:schema_regolazione}. Per lo stimatore, con $L=[\ell_1;\ \ell_2]$ e poli $q_1$, $q_2$:
+\begin{equation}
+  \det(zI-\Phi+LH)=\det\begin{bmatrix}z-1+\ell_1&-T\\\ell_2&z-1\end{bmatrix}
+  =z^2-(2-\ell_1)\,z+1-\ell_1+T\ell_2=(z-q_1)(z-q_2):
+\end{equation}
+\begin{equation}
+  k_1=\frac{(1-p_1)(1-p_2)}{T^2},\quad k_2=\frac{3-p_1-p_2-p_1p_2}{2T};
+  \qquad
+  \ell_1=2-q_1-q_2,\quad \ell_2=\frac{(1-q_1)(1-q_2)}{T}.
+\end{equation}
+Con $T=1$~ms, $p_{1,2}=0{,}9391$ (10~Hz) e $q_{1,2}=0{,}7778$ (40~Hz): $K=[3709\ \ 119{,}9]$,
+$L=[0{,}4445;\ 49{,}39]$, come con \texttt{acker}; con $q_{1,2}=0$ il dead-beat $L=[2;\ 1/T]$ del cap.~\ref{c:stimatore_predittore}\stessaunita{stimatore_predittore}.
+
+\paragraph{Lo stimatore in Simulink.} lo stimatore ha \emph{due} ingressi, $u(k)$ e $y(k)$. Il blocco
+\emph{Discrete State-Space} ne ha uno solo (vettoriale): $x_{n+1}=Ax_n+Bu_n$, $y_n=Cx_n+Du_n$. Il
+trucco è un nuovo ingresso $\tilde u=[u;\ y]$; raccogliendo $\hat x$:
+\begin{equation}
+  \hat x(k+1)=\underbrace{(\Phi-LH)}_{A}\,\hat x(k)
+  +\underbrace{\begin{bmatrix}\Gamma&L\end{bmatrix}}_{B}\begin{bmatrix}u(k)\\y(k)\end{bmatrix},
+  \qquad
+  \hat x(k)=\underbrace{I}_{C}\,\hat x(k)+\underbrace{0}_{D}\,\tilde u(k).
+\end{equation}
+
+\noindent
+\begin{minipage}{0.64\textwidth}
+L'uscita del blocco deve essere lo stato stesso, altrimenti non lo si può usare. Valori scritti dal
+prof in rosso nella finestra del blocco (pag.~8), più Initial conditions \texttt{0} e Sample time
+\texttt{-1} (ereditato). Per la massa tutte $2\times2$; con $n$ stati $B$ è $n\times2$, $C=$
+\texttt{eye(n)}, $D=$ \texttt{zeros(n,2)}. In pratica (non detto dal prof): $\tilde u$ con un
+\emph{Mux} (prima $u$, poi $y$), $\hat x$ separato con un \emph{Demux}.
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\small
+\begin{tabular}{ll}
+\hline
+campo & valore \\
+\hline
+A & \texttt{Phi - L*H} \\
+B & \texttt{[Gamma L]} \\
+C & \texttt{eye(2)} \\
+D & \texttt{zeros(2,2)} \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\paragraph{$K$ e $L$ in MATLAB.} $K=[k_1\ \cdots\ k_n]$ è un vettore riga, $L=[\ell_1;\ \dots;\ \ell_n]$
+un vettore colonna:
+\begin{lstlisting}
+K = acker(Phi, Gamma, lambdaC);     % autovalori della retroazione
+L = (acker(Phi', H', lambdaE))';    % lambdaE piu' veloci di lambdaC (cap. 7)
+\end{lstlisting}
+A voce: \texttt{acker} dà un vettore riga, quindi $L$ si calcola sul duale e si traspone (l'apice).
+
+\begin{soluzione}[Retroazione dallo stato stimato in pratica]
+Osservabilità e raggiungibilità del discreto; $K$ con \texttt{acker} su $(\Phi,\Gamma)$, $L$ con
+\texttt{acker} su $(\Phi^\top,H^\top)$ e trasposta; stimatore come blocco Discrete State-Space con
+$A=\Phi-LH$, $B=[\Gamma\ \ L]$, $C=I$, $D=0$, ingresso $[u;\ y]$, uscita $\hat x$. È la procedura del
+laboratorio sul motore (il QUBE): posizione dall'encoder, velocità stimata con il predittore.
+\end{soluzione}
+
+\noindent
+\peresame{} doppio integratore dato per scontato, modelli al massimo $2\times2$, a mano
+solo casi semplici (Unità \ref{cu:esempio_guadagno_statico}, cap.~\ref{c:esempio_guadagno_statico}): il conto di $K$ e $L$ per la massa è uno di questi.
+

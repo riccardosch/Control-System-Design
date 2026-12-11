@@ -1,0 +1,119 @@
+\inizio
+\newpage
+\section{\texorpdfstring{Esempio $10/(s+10)$ e guadagno statico}{Esempio 10/(s+10) e guadagno statico}}
+\etichetta{esempio_guadagno_statico}
+\lezione{L6, L11}
+
+\paragraph{Fratti semplici.} poli semplici in $0$ e $-10$; principio d'identità dei polinomi:
+\begin{align}
+  \frac{10}{s\,(s+10)}=\frac{R_1}{s}+\frac{R_2}{s+10}
+    &\;\freccia\; \frac{10}{s\,(s+10)}=\frac{(R_1+R_2)\,s+10R_1}{s\,(s+10)} \\
+  R_1+R_2=0,\quad 10R_1=10
+    &\;\freccia\; R_1=1,\quad R_2=-1.
+\end{align}
+
+\paragraph{Antitrasformata e campionamento.}
+\begin{equation}
+  y_1(t)=\delta_{-1}(t)\big[1-\e^{-10t}\big]
+  \;\freccia[t=kT]\;
+  y_{1d}(k)=\delta_{-1}(k)-\delta_{-1}(k)\,p_d^{\,k},\qquad p_d=\e^{-10T}.
+\end{equation}
+
+\paragraph{Trasformata Z.} a denominatore comune, poi $(1-z^{-1})$:
+\begin{align}
+  Y_{1d}(z)=\frac{1}{1-z^{-1}}-\frac{1}{1-p_dz^{-1}}
+    &\;\freccia\; Y_{1d}(z)=\frac{z^{-1}(1-p_d)}{\big(1-z^{-1}\big)\big(1-p_dz^{-1}\big)} \\
+  P_d(z)=\big(1-z^{-1}\big)\,Y_{1d}(z)
+    &\;\freccia\; P_d(z)=\frac{z^{-1}(1-p_d)}{1-p_dz^{-1}}=\frac{1-p_d}{z-p_d}.
+\end{align}
+Polo $-10$ -> $p_d=\e^{-10T}$; nessuno zero in più. Con $T=0{,}01$~s: $p_d=0{,}9048$,
+$P_d(z)=\frac{0{,}0952}{z-0{,}9048}$ (uguale a \texttt{c2d}).
+
+\paragraph{Verifica in variabili di stato.} forma canonica: $A=-10$, $B=1$, $C=10$, $D=0$; sistema
+scalare -> esponenziale ordinario:
+\begin{align}
+  \Phi=\e^{-10T}=p_d
+    &\;\freccia\; \Gamma=\int_0^T\e^{-10\sigma}d\sigma=\frac{1-p_d}{10} \\
+  P_d(z)=C\,(z-\Phi)^{-1}\,\Gamma
+    &\;\freccia\; P_d(z)=10\cdot\frac{1}{z-p_d}\cdot\frac{1-p_d}{10}=\frac{1-p_d}{z-p_d}.
+\end{align}
+Stesso risultato, senza fratti semplici, antitrasformate e serie geometriche.
+
+\begin{definizione}[Guadagno statico]
+Ingresso costante unitario; a transitorio finito (tutti i modi spenti) misuro l'uscita a regime.
+Se il sistema è BIBO stabile vale $G(0)$ in continuo e $G_d(1)$ in discreto. Con integratori non
+esiste (rampa): si parla di guadagno di velocità.
+\end{definizione}
+
+\paragraph{Continuo.} $G$ stabile, modi $t^q\e^{\sigma_it}\to0$; teorema del valore finale:
+\begin{equation}
+  Y(s)=G(s)\,\frac1s=\frac{R_0}{s}+\sum_{i,j}\frac{R'_{ij}}{(s-p_i)^j}
+  \;\freccia\;
+  \lim_{t\to\infty}y(t)=\lim_{s\to0}s\,\frac1s\,G(s)=G(0)=R_0.
+\end{equation}
+\paragraph{Discreto.} $\Zt[\delta_{-1}(k)]=\frac{z}{z-1}$, modi $k^q p_{di}^{\,k}\to0$ se
+$|p_{di}|<1$; il termine in $z=1$ è un gradino ritardato di un passo, di ampiezza $R_{d0}$:
+\begin{equation}
+  Y_d(z)=G_d(z)\,\frac{z}{z-1}=\frac{R_{d0}}{z-1}+\cdots
+  \;\freccia\;
+  R_{d0}=Y_d(z)\,(z-1)\Big|_{z=1}=G_d(1).
+\end{equation}
+$z=1$ è l'immagine di $s=0$ ($\e^{0\cdot T}=1$).
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+\begin{soluzione}[Guadagno statico dell'equivalente ZOH]
+\begin{equation}
+  G_d(1)=G(0).
+\end{equation}
+Gradino discreto -> dopo la tenuta è un gradino continuo; $G(s)$ va a regime a $G(0)$ e i campioni pure.
+\end{soluzione}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$\delta_{-1}(k)$};
+  \node[block, right=4mm of u] (H) {$H_0$};
+  \node[block, right=6mm of H] (G) {$G(s)$};
+  \coordinate[right=4mm of G] (c);
+  \node[right=6mm of c] (y) {$\to G(0)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- (G);
+  \draw (G) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(H.south west)+(-0.1,-0.15)$) -- ($(c)+(0.5,-0.45)$) node[midway, below=4pt] {$G_d(z)$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent Nell'esempio: $P(0)=1$ e $P_d(1)=\frac{1-p_d}{1-p_d}=1$.
+
+\paragraph{Eulero e Tustin.} in $z=1$ si annulla $1-z^{-1}$, quindi $s\to0$: sopravvivono solo i
+termini di grado zero,
+\begin{equation}
+  G(s)=\frac{b_ms^m+\dots+b_0}{a_ms^m+\dots+a_0}
+  \;\freccia\;
+  G_{dE}(1)=G_{dT}(1)=\frac{b_0}{a_0}=G(0).
+\end{equation}
+Anche le approssimazioni conservano il guadagno statico (utile per discretizzare un filtro in
+fretta).
+
+\medskip
+\noindent
+\peresame{} come si svolge, secondo il prof:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item orale, 50 minuti -- 1 ora; domande soprattutto sui metodi e sulle soluzioni visti a lezione e
+        applicati in laboratorio;
+  \item nessun esercizio nuovo: ``If you repeat the examples I gave you in classes, it's enough'';
+  \item a mano solo casi semplici come questo: ``why should I cry and sweat on third-order polynomials
+        with multiple poles? The concept is here''; per il resto MATLAB;
+  \item variabili di stato: niente esercizi aperti, modelli al massimo $2\times2$, $3\times3$ solo con i
+        modelli aumentati (variabili in più per i disturbi) e calcoli molto semplici; il doppio
+        integratore è dato per scontato (cap. \ref{c:pd_stato}\stessaunita{pd_stato});
+  \item alcuni risultati sono a tempo continuo, con i diagrammi di Bode: servono le basi del controllo
+        classico;
+  \item la risposta in frequenza discreta a mano non viene chiesta (Unità \ref{cu:risposta_frequenza_discreta}, cap. \ref{c:risposta_frequenza_discreta});
+  \item relazioni di laboratorio una settimana prima, scritte da ciascuno: l'AI solo per correggere
+        l'inglese, non per i contenuti.
+\end{itemize}
+

@@ -1,0 +1,126 @@
+\inizio[8pt]
+\newpage
+\section{L'azione integrale e lo stato aumentato}
+\etichetta{azione_integrale}
+\lezione{L17}
+\compatto
+
+\paragraph{L'idea.} un integratore accumula il suo ingresso; se l'ingresso va a zero, da lì in poi
+l'uscita resta costante. Si integra l'errore fra riferimento e \emph{uscita} (``voglio portare
+l'uscita al riferimento, dello stato non mi importa''): un anello esterno alla retroazione dallo
+stato, che dà un contributo costante quando $y=r$. Il prof usa i simboli del libro (``così non vi
+perdete''), con l'errore di segno cambiato:
+\begin{equation}
+  e=-(r-y)=y-r
+  \;\freccia\;
+  u_I=-K_I\int_0^t e(\sigma)\,d\sigma\ \to\ \text{costante se } e=0 .
+\end{equation}
+Il meno è quello del blocco $-K_I$ dello schema: $u_I=K_I\int(r-y)$, il solito integrale dell'errore.
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Perché risolve l'errore di modello.} a regime tutto è costante, anche $u_I$; ma $u_I$ è
+costante solo se il suo ingresso è nullo. Quindi a regime $e=0$ \emph{per forza}, qualunque sia il $p$
+vero: l'integratore ``trova da solo'' l'ingresso giusto, e $N_u$ non serve più.
+
+\medskip
+\textbf{In discreto: la somma cumulata} (cumulated sum), l'errore sommato all'uscita ritardata:
+\begin{equation}
+  x_I(k+1)=x_I(k)+e(k)
+  \;\freccia[\Zt]\;
+  X_I(z)=\frac{E(z)}{z-1}:
+\end{equation}
+il polo in $z=1$ è l'integratore (cap.~\ref{c:stati_equilibrio}\stessaunita{stati_equilibrio}). È un integrale pesato: Eulero somma rettangoli di base
+$T$, $I(k+1)=I(k)+T\,e(k)$, quindi $x_I=I/T$, e la costante finisce in $K_I$.
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[x=0.68cm, y=1cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) -- plot coordinates {(0.000,1.300) (0.049,1.276) (0.098,1.249) (0.148,1.218) (0.197,1.185) (0.246,1.149) (0.295,1.111) (0.345,1.070) (0.394,1.028) (0.443,0.984) (0.492,0.938) (0.542,0.890) (0.591,0.842) (0.640,0.792) (0.689,0.741) (0.739,0.690) (0.788,0.639) (0.837,0.587) (0.886,0.535) (0.936,0.483) (0.985,0.431) (1.034,0.380) (1.083,0.329) (1.133,0.279) (1.182,0.230) (1.231,0.182) (1.280,0.134) (1.330,0.088) (1.379,0.043) (1.428,0.000)} -- cycle;
+  \fill[pattern=dots] plot coordinates {(1.428,0.000) (1.493,-0.055) (1.558,-0.107) (1.623,-0.157) (1.688,-0.203) (1.753,-0.246) (1.817,-0.286) (1.882,-0.322) (1.947,-0.356) (2.012,-0.385) (2.077,-0.411) (2.142,-0.434) (2.207,-0.454) (2.272,-0.470) (2.337,-0.483) (2.402,-0.492) (2.467,-0.499) (2.531,-0.502) (2.596,-0.503) (2.661,-0.500) (2.726,-0.496) (2.791,-0.488) (2.856,-0.478) (2.921,-0.466) (2.986,-0.453) (3.051,-0.437) (3.116,-0.419) (3.181,-0.400) (3.245,-0.380) (3.310,-0.358) (3.375,-0.336) (3.440,-0.312) (3.505,-0.288) (3.570,-0.263) (3.635,-0.239) (3.700,-0.213) (3.765,-0.188) (3.830,-0.163) (3.895,-0.138) (3.959,-0.114) (4.024,-0.090) (4.089,-0.066) (4.154,-0.043) (4.219,-0.021) (4.284,-0.000)} -- cycle;
+  \fill[pattern=north east lines] plot coordinates {(4.284,-0.000) (4.357,0.023) (4.430,0.044) (4.504,0.064) (4.577,0.083) (4.650,0.100) (4.723,0.116) (4.797,0.130) (4.870,0.142) (4.943,0.153) (5.016,0.162) (5.090,0.170) (5.163,0.176) (5.236,0.180) (5.309,0.183) (5.382,0.185) (5.456,0.185) (5.529,0.184) (5.602,0.182) (5.675,0.178) (5.749,0.174) (5.822,0.168) (5.895,0.162) (5.968,0.155) (6.042,0.147) (6.115,0.138) (6.188,0.129) (6.261,0.120) (6.334,0.110) (6.408,0.100) (6.481,0.089) (6.554,0.079) (6.627,0.068) (6.701,0.058) (6.774,0.048) (6.847,0.037) (6.920,0.028) (6.994,0.018) (7.067,0.009) (7.140,0.000)} -- cycle;
+  \draw[black!55] (0.0,0) rectangle (0.5,1.300);
+  \draw[black!55] (0.5,0) rectangle (1.0,0.930);
+  \draw[black!55] (1.0,0) rectangle (1.5,0.416);
+  \draw[black!55] (1.5,0) rectangle (2.0,-0.061);
+  \draw[black!55] (2.0,0) rectangle (2.5,-0.380);
+  \draw[black!55] (2.5,0) rectangle (3.0,-0.501);
+  \draw[black!55] (3.0,0) rectangle (3.5,-0.449);
+  \draw[black!55] (3.5,0) rectangle (4.0,-0.290);
+  \draw[black!55] (4.0,0) rectangle (4.5,-0.099);
+  \draw[black!55] (4.5,0) rectangle (5.0,0.063);
+  \draw[black!55] (5.0,0) rectangle (5.5,0.160);
+  \draw[black!55] (5.5,0) rectangle (6.0,0.185);
+  \draw[black!55] (6.0,0) rectangle (6.5,0.151);
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (8.4,0) node[below] {$\sigma$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.65) -- (0,1.55) node[left] {$e$};
+  \draw[thick] plot coordinates {(0.000,1.300) (0.050,1.276) (0.100,1.248) (0.150,1.217) (0.200,1.183) (0.250,1.146) (0.300,1.107) (0.350,1.066) (0.400,1.023) (0.450,0.977) (0.500,0.930) (0.550,0.882) (0.600,0.832) (0.650,0.782) (0.700,0.730) (0.750,0.678) (0.800,0.626) (0.850,0.573) (0.900,0.521) (0.950,0.468) (1.000,0.416) (1.050,0.364) (1.100,0.312) (1.150,0.262) (1.200,0.212) (1.250,0.163) (1.300,0.116) (1.350,0.069) (1.400,0.025) (1.450,-0.019) (1.500,-0.061) (1.550,-0.101) (1.600,-0.140) (1.650,-0.176) (1.700,-0.211) (1.750,-0.244) (1.800,-0.275) (1.850,-0.305) (1.900,-0.332) (1.950,-0.357) (2.000,-0.380) (2.050,-0.401) (2.100,-0.420) (2.150,-0.437) (2.200,-0.452) (2.250,-0.465) (2.300,-0.476) (2.350,-0.485) (2.400,-0.492) (2.450,-0.497) (2.500,-0.501) (2.550,-0.503) (2.600,-0.503) (2.650,-0.501) (2.700,-0.498) (2.750,-0.493) (2.800,-0.487) (2.850,-0.479) (2.900,-0.471) (2.950,-0.460) (3.000,-0.449) (3.050,-0.437) (3.100,-0.424) (3.150,-0.409) (3.200,-0.394) (3.250,-0.378) (3.300,-0.362) (3.350,-0.344) (3.400,-0.327) (3.450,-0.309) (3.500,-0.290) (3.550,-0.271) (3.600,-0.252) (3.650,-0.233) (3.700,-0.213) (3.750,-0.194) (3.800,-0.175) (3.850,-0.155) (3.900,-0.136) (3.950,-0.117) (4.000,-0.099) (4.050,-0.080) (4.100,-0.062) (4.150,-0.045) (4.200,-0.028) (4.250,-0.011) (4.300,0.005) (4.350,0.021) (4.400,0.035) (4.450,0.050) (4.500,0.063) (4.550,0.076) (4.600,0.089) (4.650,0.100) (4.700,0.111) (4.750,0.121) (4.800,0.130) (4.850,0.139) (4.900,0.147) (4.950,0.154) (5.000,0.160) (5.050,0.166) (5.100,0.171) (5.150,0.175) (5.200,0.178) (5.250,0.181) (5.300,0.183) (5.350,0.184) (5.400,0.185) (5.450,0.185) (5.500,0.185) (5.550,0.183) (5.600,0.182) (5.650,0.180) (5.700,0.177) (5.750,0.174) (5.800,0.170) (5.850,0.166) (5.900,0.161) (5.950,0.156) (6.000,0.151) (6.050,0.146) (6.100,0.140) (6.150,0.134) (6.200,0.128) (6.250,0.121) (6.300,0.114) (6.350,0.108) (6.400,0.101) (6.450,0.094) (6.500,0.086) (6.550,0.079) (6.600,0.072) (6.650,0.065) (6.700,0.058) (6.750,0.051) (6.800,0.044) (6.850,0.037) (6.900,0.030) (6.950,0.024) (7.000,0.017) (7.050,0.011) (7.100,0.005) (7.150,-0.001) (7.200,-0.007) (7.250,-0.012) (7.300,-0.018) (7.350,-0.023) (7.400,-0.028) (7.450,-0.032) (7.500,-0.036) (7.550,-0.040) (7.600,-0.044) (7.650,-0.048) (7.700,-0.051) (7.750,-0.054) (7.800,-0.056) (7.850,-0.059) (7.900,-0.061) (7.950,-0.063) (8.000,-0.064)};
+  \draw (0,-0.07) -- (0,-0.15) (0.5,-0.07) -- (0.5,-0.15);
+  \node[below] at (0.25,-0.1) {$T$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize L'integrale è la somma delle aree con segno (tratteggio $+$, puntini $-$): se da un
+istante $e=0$, smette di cambiare. Eulero: rettangoli di base $T$.\par}
+\end{minipage}
+
+\noindent
+\begin{minipage}{0.4\textwidth}
+\textbf{Lo schema.} $r$ passa per $N_x$ ($x_r$); l'errore $e=y-r$ passa per $\frac{1}{z-1}$ e per
+$-K_I$ ($u_I$); la retroazione dà $u_{fb}=K(x_r-x)$; $u=u_I+u_{fb}$. Niente $N_u$: tutto l'ingresso di
+regime lo dà l'integrale. Nel tratteggio la dinamica dell'integratore, che si aggiunge a quella del
+sistema.
+\end{minipage}\hfill
+\begin{minipage}{0.57\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) at (0,0) {$r$};
+  \node[sum] (se) at (1.0,0) {};
+  \node[block] (int) at (2.05,0) {$\frac{1}{z-1}$};
+  \node[block] (ki) at (3.35,0) {$-K_I$};
+  \node[sum] (su) at (4.65,0) {};
+  \node[block] (sys) at (5.6,0) {$\Sigma$};
+  \node[block] (h) at (6.75,0) {$H$};
+  \node (y) at (7.7,0) {$y$};
+  \node[block] (nx) at (2.05,-1.2) {$N_x$};
+  \node[sum] (sx) at (3.35,-1.2) {};
+  \node[block] (k) at (4.65,-1.2) {$K$};
+  \coordinate (br) at (0.45,0); \fill (br) circle (1pt);
+  \draw[sig] (r) -- node[pos=0.85, below] {$-$} (se);
+  \draw[sig] (se) -- node[above] {$e$} (int); \draw[sig] (int) -- node[above] {$x_I$} (ki);
+  \draw[sig] (ki) -- node[pos=0.6, above] {$u_I$} (su); \draw[sig] (su) -- node[above] {$u$} (sys);
+  \draw[sig] (sys) -- coordinate[pos=0.5] (px) (h); \fill (px) circle (1pt);
+  \draw[sig] (h) -- coordinate[pos=0.4] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) -- ++(0,0.8) -| node[pos=0.95, left] {$+$} (se);
+  \draw[sig] (br) |- (nx); \draw[sig] (nx) -- node[above] {$x_r$} (sx);
+  \draw[sig] (px) -- ++(0,-1.85) -| node[pos=0.95, left] {$-$} node[pos=0.3, below] {$x$} (sx);
+  \draw[sig] (sx) -- (k); \draw[sig] (k) -- node[right] {$u_{fb}$} (su);
+  \draw[densely dashed] ($(int.north west)+(-0.12,0.22)$) rectangle ($(ki.south east)+(0.08,-0.22)$);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Lo stato aumentato.} due sistemi dinamici, $\Sigma$ ($x\in\mathbb R^n$) e l'integratore
+($x_I$), in un unico stato con l'integratore sopra, $z=[x_I;\ x]\in\mathbb R^{n+1}$. Con $e=Hx-r$ e
+$u=u_I+u_{fb}=-K_Ix_I-Kx+KN_x\,r$:
+\begin{equation}
+  z(k+1)=\underbrace{\begin{bmatrix}1&H\\0&\Phi\end{bmatrix}}_{\Phi^*}z(k)
+  +\underbrace{\begin{bmatrix}0\\\Gamma\end{bmatrix}}_{\Gamma^*}u(k)
+  +\begin{bmatrix}-1\\0\end{bmatrix}r(k),
+  \qquad
+  u(k)=-\underbrace{\begin{bmatrix}K_I&K\end{bmatrix}}_{K^*}z(k)+KN_x\,r .
+\end{equation}
+Prima riga: $x_I(k+1)=x_I(k)+Hx(k)-r(k)$; seconda: $x(k+1)=\Phi x(k)+\Gamma u(k)$.
+
+\begin{soluzione}[Azione integrale con lo stato aumentato]
+\begin{equation}
+  z(k+1)=\big[\Phi^*-\Gamma^*K^*\big]\,z(k)+\begin{bmatrix}-1\\\Gamma KN_x\end{bmatrix}r(k):
+\end{equation}
+è la retroazione dallo stato (cap.~\ref{c:allocazione_poli}\stessaunita{allocazione_poli}) sul sistema aumentato. $K^*=[K_I\ \ K]$ con l'allocazione dei
+poli, dando $n+1$ autovalori (la dimensione è cresciuta di uno):
+$K^*=\texttt{acker}(\Phi^*,\Gamma^*,[\lambda_1\ \dots\ \lambda_{n+1}])$.
+\end{soluzione}
+\noindent
+A voce: non si progetta $K$ e poi si tara $K_I$ a parte: azione integrale e retroazione
+interagiscono, quindi si riprogetta tutto sul sistema aumentato.
+

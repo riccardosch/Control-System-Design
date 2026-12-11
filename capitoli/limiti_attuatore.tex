@@ -1,0 +1,114 @@
+\inizio
+\newpage
+\section{Limiti dell'attuatore}
+\etichetta{limiti_attuatore}
+\lezione{L11}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Perché interessano.} raddoppio l'ingresso e l'uscita non raddoppia: la risposta dipende
+dall'ampiezza in modo non lineare, per i limiti degli attuatori. Nell'identificazione (Unità \ref{u:identificazione})
+eccito il processo con una sinusoide e misuro la risposta: se l'attuatore satura la sinusoide esce
+tagliata, l'ampiezza applicata è più piccola di quella che credo e stimo un guadagno più piccolo di
+quello vero.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.5cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (8.6,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.8) -- (0,1.9);
+  \draw[densely dotted] (0,0.8) node[left] {$u_{max}$} -- (8.2,0.8);
+  \draw[densely dotted] (0,-0.8) node[left] {$-u_{max}$} -- (8.2,-0.8);
+  \draw[dashed, domain=0:8, samples=100] plot (\x,{1.5*sin(90*\x)});
+  \draw[thick, domain=0:8, samples=200] plot (\x,{max(-0.8,min(0.8,1.5*sin(90*\x)))});
+  \draw[dashed] (0.6,-2.5) -- ++(0.6,0) node[right] {voluta};
+  \draw[thick] (4.6,-2.5) -- ++(0.6,0) node[right] {applicata};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}{0.4\textwidth}
+\textbf{La catena completa.} fra la CPU e il processo c'è l'attuatore (ACT); sulla misura il filtro
+anti-aliasing (LPF, Unità \ref{cu:regole_scelta_t}, cap. \ref{c:regole_scelta_t}).
+\end{minipage}\hfill
+\begin{minipage}{0.56\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node[block] (cpu) {CPU};
+  \node[block, right=10mm of cpu] (da) {D/A};
+  \node[block, right=10mm of da] (act) {ACT};
+  \node[block, right=6mm of act] (P) {$P(s)$};
+  \node[block, below=5mm of act] (lpf) {LPF};
+  \node[block, below=5mm of da] (ad) {A/D};
+  \draw[sig] (cpu) -- node[above] {$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above] {$u_H(t)$} (act);
+  \draw[sig] (act) -- (P);
+  \draw[sig] (P.east) -- ++(4mm,0) |- node[pos=0.75, below] {$y(t)$} (lpf.east);
+  \draw[sig] (lpf) -- node[below] {$y_f(t)$} (ad);
+  \draw[sig] (ad.west) -| node[pos=0.25, below] {$y_d(k)$} (cpu.south);
+\end{tikzpicture}
+\end{minipage}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $u_d(k)$ è un numero, ``no energy, only information'': a meno di un fattore di scala dice
+        quanta energia o potenza trasferire al processo;
+  \item $u_H(t)$, all'uscita del D/A, è una tensione o una corrente proporzionale a quell'energia, ma
+        con contenuto energetico trascurabile;
+  \item l'attuatore la trasforma in una grandezza fisica compatibile con l'ingresso del processo:
+        forza o coppia (meccanico), calore (termico), tensione o corrente (elettrico).
+\end{itemize}
+
+\begin{definizione}[``All actuators have limitations!'']
+Ogni attuatore ha limiti in \emph{ampiezza}, in \emph{frequenza} e nella \emph{forma d'onda}.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Il ponte H.} con un motore elettrico la coppia (o la forza) è proporzionale alla corrente,
+ma la corrente è limitata. Il ponte H alimenta il motore nei due versi: quattro interruttori ``ad
+H'' con il motore nel ramo centrale; chiudendo una diagonale o l'altra applico $+V_{DC}$ o
+$-V_{DC}$. Con un avvolgimento di resistenza $R$:
+\begin{equation}
+  I_{MAX}\approx\frac{V_{DC}}{R}
+\end{equation}
+(meno le cadute sui componenti attivi del ponte). La corrente resta fra $-I_{MAX}$ e $+I_{MAX}$: è la
+\emph{saturazione}.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.6cm, y=0.6cm, font=\scriptsize]
+  \draw (0,0) -- (3,0); \draw (0,2.2) -- (3,2.2);
+  \draw (0,0) -- (0,2.2); \draw (3,0) -- (3,2.2);
+  \draw (0,1.1) -- (1.05,1.1); \draw (1.95,1.1) -- (3,1.1);
+  \draw (1.5,1.1) circle (0.45) node {M};
+  \foreach \x/\y in {0/1.65, 3/1.65, 0/0.55, 3/0.55}
+    \draw[fill=white] (\x-0.17,\y-0.17) rectangle (\x+0.17,\y+0.17);
+  \node[above] at (1.5,2.2) {$+V_{DC}$};
+  \node[below] at (1.5,0) {$0$};
+\end{tikzpicture}\hspace{4mm}%
+\begin{tikzpicture}[x=0.55cm, y=0.55cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-2,0) -- (2.2,0) node[below] {$i^*$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.6) -- (0,1.7) node[left] {$i$};
+  \draw[densely dotted] (0,1) node[left] {$I_{MAX}$} -- (1,1);
+  \draw[densely dotted] (0,-1) node[right] {$-I_{MAX}$} -- (-1,-1);
+  \draw[thick] (-1.9,-1) -- (-1,-1) -- (1,1) -- (1.9,1);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Un limite che non è fisso.} la forza controelettromotrice riduce la tensione disponibile
+per l'avvolgimento quando il motore gira in un verso; in frenata (verso opposto) ce n'è di più. Il
+valore di saturazione non si conosce con precisione: ``determining amplitude and shape of desired
+behavior not causing saturation in actuator is not an easy task''. Di solito lo si fa in modo
+\emph{statico}, senza entrare nella dinamica.
+
+\begin{soluzione}[Limiti dell'attuatore]
+Prima di comandare o identificare un processo bisogna conoscere i limiti dell'attuazione e scegliere
+ampiezza, frequenza e forma del segnale perché l'attuatore non saturi: altrimenti il processo riceve
+un ingresso diverso da quello calcolato, e controllo e identificazione sono falsati.
+\end{soluzione}
+
+\noindent
+In laboratorio il motore è comandato in tensione da un ponte H: riferimenti con fronti troppo ripidi
+possono saturarlo anche quando il valore finale è ragionevole (cap. \ref{c:inversione_processo}\stessaunita{inversione_processo}).
+

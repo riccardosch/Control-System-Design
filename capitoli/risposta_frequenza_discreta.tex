@@ -1,0 +1,149 @@
+\inizio
+\section{Risposta in frequenza discreta}
+\etichetta{risposta_frequenza_discreta}
+\lezione{L10, L11}
+\compatto
+
+\paragraph{Nel continuo.} $G(s)$ stabile BIBO (poli con parte reale negativa), ingresso
+$\sin\omega t$: finito il transitorio i modi di $G$ sono spenti ed esce una sinusoide alla stessa
+frequenza,
+\begin{equation}
+  y(t)\simeq M\sin(\omega t+\varphi),\qquad M=|G(j\omega)|,\quad \varphi=\angle G(j\omega).
+\end{equation}
+Nel discreto si può definire una risposta in frequenza? Ingresso: il coseno campionato,
+$u_d(k)=\cos(\omega kT)=\cos(\theta k)$ con $\theta=\omega T$ (Unità \ref{cu:poli_complessi_aliasing}, cap. \ref{c:poli_complessi_aliasing}).
+
+\paragraph{Trasformata del coseno.} somma di due esponenziali, $p=\e^{\pm j\theta}$; per ciascuno la
+serie geometrica dà $\Zt[p^k]=\frac{z}{z-p}$:
+\begin{equation}
+  U_d(z)=\frac12\Big[\frac{z}{z-\e^{j\theta}}+\frac{z}{z-\e^{-j\theta}}\Big],
+  \qquad Y_d(z)=G_d(z)\,U_d(z).
+\end{equation}
+
+\paragraph{Il trucco: dividere per $\boldsymbol{z}$.} (``computational trick'') scompongo in fratti
+semplici $Y_d(z)/z$ e non $Y_d(z)$: rimoltiplicando per $z$ ogni termine diventa
+$\frac{z}{z-p}\to p^k$. Ipotesi: $G_d(z)$ stabile BIBO, tutti i poli con $|p_i|<1$. Con poli
+distinti:
+\begin{equation}
+  \frac{Y_d(z)}{z}=\frac12\,G_d(z)\Big[\frac{1}{z-\e^{j\theta}}+\frac{1}{z-\e^{-j\theta}}\Big]
+  =\sum_{i=1}^{n}\frac{R_i}{z-p_i}+\frac{R_{n+1}}{z-\e^{j\theta}}+\frac{R_{n+2}}{z-\e^{-j\theta}}.
+\end{equation}
+I modi $R_ip_i^{\,k}$ vanno a zero (anche con poli multipli). Restano i due residui sul cerchio:
+moltiplico per $(z-\e^{j\theta})$ e calcolo in $\e^{j\theta}$, dove l'altro termine si annulla
+($\theta\neq0,\pi$):
+\begin{equation}
+  R_{n+1}=\lim_{z\to\e^{j\theta}}\frac12\,G_d(z)\Big[1+\frac{z-\e^{j\theta}}{z-\e^{-j\theta}}\Big]
+  =\frac12\,G_d(\e^{j\theta}),
+  \qquad R_{n+2}=\frac12\,G_d(\e^{-j\theta}).
+\end{equation}
+
+\paragraph{Simmetria hermitiana.} $G_d(z)$ ha coefficienti reali -> $G_d(z^*)=G_d^*(z)$ (il
+coniugato passa dentro somme e prodotti). Con $G_d(\e^{j\theta})=N\e^{j\varphi}$ ho
+$G_d(\e^{-j\theta})=N\e^{-j\varphi}$ e a regime restano i due termini sul cerchio:
+\begin{equation}
+  y_{ss}(k)=\Zt^{-1}\Big[\frac{N}{2}\Big(\frac{\e^{j\varphi}z}{z-\e^{j\theta}}
+  +\frac{\e^{-j\varphi}z}{z-\e^{-j\theta}}\Big)\Big]
+  =N\,\frac{\e^{j(\theta k+\varphi)}+\e^{-j(\theta k+\varphi)}}{2}=N\cos(\theta k+\varphi).
+\end{equation}
+
+\begin{soluzione}[Risposta in frequenza discreta]
+$G_d(z)$ stabile BIBO e $u_d(k)=\cos(\theta k)$: a regime
+\begin{equation}
+  y_{ss}(k)=N\cos(\theta k+\varphi),\qquad N=|G_d(\e^{j\theta})|,\quad \varphi=\angle G_d(\e^{j\theta}).
+\end{equation}
+$G_d(z)$ si calcola sul \emph{cerchio unitario}, non sull'asse immaginario: $\theta=\omega T$ da $0$
+a $\pi$ percorre il semicerchio superiore, cioè $\omega$ da $0$ a $\Omega_N$ (Unità \ref{cu:mappa_s_z}, cap. \ref{c:mappa_s_z}).
+\end{soluzione}
+
+\paragraph{Confronto con il continuo.} per l'equivalente con tenuta, a bassa frequenza
+$G_d(\e^{j\omega T})\approx G(j\omega)\,\e^{-j\omega T/2}$: quasi lo stesso modulo, in più il ritardo
+della tenuta (Unità \ref{cu:risposta_zoh}, cap. \ref{c:risposta_zoh}). Es. $\frac{10}{s+10}$, $T=0{,}1$~s, $\theta=0{,}5$: moduli $0{,}894$ e
+$0{,}903$, fasi $-26{,}6^\circ$ e $-43{,}3^\circ$ (con il ritardo: $-40{,}9^\circ$). Verso Nyquist le
+differenze crescono: nell'identificazione la tenuta va corretta (Unità \ref{cu:correzione_tenuta}, cap. \ref{c:correzione_tenuta}).
+
+\paragraph{Metodo grafico (solo l'idea).} \peresame{} non viene chiesto (a mano ``you get crazy''). Un Bode per il discreto non
+c'è (``No''): per disegnare la risposta a mano ``the only tool'' sono i vettori. Esempio
+$G_d(z)=\frac{z+0{,}4}{z-0{,}4}$, zero in $-0{,}4$ e polo in $0{,}4$. In $z=\e^{j\theta}$ numeratore e
+denominatore sono i vettori che vanno dallo zero e dal polo al punto del cerchio ($\vec{AB}=B-A$);
+modulo di un rapporto = rapporto dei moduli, fase = differenza degli angoli:
+\begin{equation}
+  |G_d(\e^{j\theta})|=\frac{\ell_1}{\ell_2},\qquad \angle G_d(\e^{j\theta})=\alpha-\beta.
+\end{equation}
+Con più zeri e poli: $|k_G|$ per il prodotto delle lunghezze dagli zeri diviso il prodotto delle
+lunghezze dai poli; somma degli angoli dagli zeri meno somma degli angoli dai poli.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Punti notevoli.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\theta=0$ ($z=1$): $\ell_1=1{,}4$, $\ell_2=0{,}6$, $\alpha=\beta=0$ -> $|G_d|=2{,}33$, fase
+        $0$;
+  \item $\theta=\frac\pi2$ ($z=j$, $\omega=\Omega_N/2$): zero e polo simmetrici, $\ell_1=\ell_2$ ->
+        $|G_d|=1$; il vettore dal polo è più ripido, $\beta>\alpha$ -> fase negativa
+        ($68{,}2^\circ-111{,}8^\circ=-43{,}6^\circ$; ``the phase is complicated'': il prof dà solo il
+        segno);
+  \item $\theta=\pi$ ($z=-1$, $\omega=\Omega_N$): $\ell_1=0{,}6$, $\ell_2=1{,}4$, $\alpha=\beta=\pi$
+        -> $|G_d|=0{,}43$, fase $0$.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.75, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-1.2,0) -- (1.3,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.12) -- (0,1.25) node[left] {Im};
+  \draw (1,0) arc (0:180:1);
+  \coordinate (P) at (60:1);
+  \draw[thick,-{Stealth[length=1.6mm]}] (-0.4,0) -- (P);
+  \draw[thick,dashed,-{Stealth[length=1.6mm]}] (0.4,0) -- (P);
+  \node[above left] at ($(-0.4,0)!0.3!(P)$) {$\ell_1$};
+  \node[right] at ($(0.4,0)!0.55!(P)$) {$\ell_2$};
+  \draw (-0.18,0) arc (0:43.9:0.22); \node at (-0.07,0.11) {$\alpha$};
+  \draw (0.56,0) arc (0:83.4:0.16); \node at (0.64,0.2) {$\beta$};
+  \draw[fill=white] (-0.4,0) circle (1.3pt);
+  \node at (0.4,0) {$\times$};
+  \node[below] at (-0.4,-0.03) {$-0{,}4$};
+  \node[below] at (0.4,-0.03) {$0{,}4$};
+  \fill (P) circle (1.1pt) node[above right] {$\e^{j\theta}$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+In mezzo il punto si allontana dal polo e si avvicina allo zero: $\ell_2$ cresce, $\ell_1$ cala ->
+modulo decrescente; $\beta>\alpha$ sempre -> fase negativa.
+
+\begin{center}
+\begin{tikzpicture}[x=0.9cm, font=\scriptsize]
+  \begin{scope}[y=0.55cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.5,0) node[below] {$\theta$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,2.9) node[left] {$|G_d|$};
+    \foreach \y/\l in {2.333/2{,}33, 1/1, 0.4286/0{,}43}
+      \draw[densely dotted] (0,\y) node[left] {$\l$} -- (3,\y);
+    \draw[thick, domain=0:180, samples=60, variable=\t]
+      plot ({\t/60},{sqrt(1.16+0.8*cos(\t))/sqrt(1.16-0.8*cos(\t))});
+    \foreach \x/\l in {1.5/\frac\pi2, 3/\pi} \draw (\x,0.08) -- (\x,-0.08) node[below] {$\l$};
+  \end{scope}
+  \begin{scope}[xshift=5cm, y=0.028cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.5,0) node[above] {$\theta$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-55) -- (0,20) node[left] {$\angle G_d$};
+    \draw[densely dotted] (0,-43.6) node[left] {$-43{,}6^\circ$} -- (1.5,-43.6);
+    \draw[thick, domain=0:180, samples=60, variable=\t]
+      plot ({\t/60},{atan2(sin(\t),cos(\t)+0.4)-atan2(sin(\t),cos(\t)-0.4)});
+    \foreach \x/\l in {1.5/\frac\pi2, 3/\pi} \draw (\x,-2) -- (\x,2) node[above] {$\l$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+
+``Sembra un passa-basso'', ``but it's not that easy'': non è un Bode (asse lineare in $\theta$, modulo
+non in dB) e prevederla richiede esperienza. Mi fermo a $\pi$ (``why do I stop here?''): per la
+simmetria hermitiana oltre $\pi$ il modulo è speculare e la fase cambia segno.
+
+\paragraph{Esempio: integratore discreto.} (compito) $G_d(z)=\frac{z}{z-1}$, zero nell'origine e
+polo in $1$: $\ell_1=1$, $\alpha=\theta$; da $\e^{j\theta}-1=\e^{j\theta/2}\,2j\sin\frac\theta2$ ho
+$\ell_2=2\sin\frac\theta2$ e $\beta=\frac\theta2+\frac\pi2$:
+\begin{equation}
+  |G_d(\e^{j\theta})|=\frac{1}{2\sin(\theta/2)},\qquad \angle G_d(\e^{j\theta})=\frac\theta2-\frac\pi2 .
+\end{equation}
+Per $\theta\to0$ il modulo va all'infinito e la fase a $-90^\circ$: a bassa frequenza è come $1/s$.
+

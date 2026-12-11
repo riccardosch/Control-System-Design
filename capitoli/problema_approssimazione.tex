@@ -1,0 +1,97 @@
+\inizio
+\section{Il problema}
+\etichetta{problema_approssimazione}
+\lezione{L3}
+
+Ho bisogno di un controllore discreto $C_d(z)$ da implementare in un computer-based control system, ma il progetto è più semplice in tempo continuo. Come si fa a passare da $C(s)$ a $C_d(z)$?
+
+\begin{definizione}[Controllore discreto]
+Controllore descritto dalla sua
+funzione di trasferimento in $z$, rapporto tra la trasformata Z dell'uscita e quella
+dell'ingresso (con condizioni iniziali nulle):
+\begin{equation}
+  C_d(z)=\frac{\Zt[u_d(k)]}{\Zt[y_d(k)]}=\frac{U_d(z)}{Y_d(z)}.
+\end{equation}
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  y(t)
+  \;\freccia[\text{A/D}]\;
+  y_d(k)=y(kT)
+  \;\freccia[C_d(z)]\;
+  u_d(k)
+  \;\freccia[\substack{\text{D/A}\\=\,\text{ZOH}}]\;
+  \tilde u(t)
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  % legenda
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {$\tilde u(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Tenuta di ordine zero (ZOH).} il D/A mantiene il valore per tutto il periodo ->
+uscita a gradini.
+
+\paragraph{Obiettivo.} $\tilde u(t)\approx u(t)$: il processo deve ``vedere'' $C(s)$ -> è
+solo un'approssimazione (gradini $\neq$ segnale continuo).
+
+\paragraph{Domanda.} Qual è il modo più semplice di approssimare $C(s)$ con un sistema discreto
+$C_d(z)$?
+
+\subsection{Approccio semplificato}
+
+L'approccio semplificato ha due passi:
+\begin{enumerate}
+  \item progettare $C(s)$ in tempo continuo, a partire dalle specifiche e da $P(s)$, con i metodi
+        classici;
+  \item tradurre $C(s)$ in $C_d(z)$ con una regola di discretizzazione.
+\end{enumerate}
+L'idea è approssimare in discreto l'integratore $1/s$: poiché $C(s)$ è costruita con potenze di
+$s$, basta una sostituzione $s\leftrightarrow f(z^{-1})$ per discretizzare qualunque
+controllore.
+
+% richiami: Laplace a sinistra, Z a destra, fino al fondo della pagina
+\par
+\setlength{\spaziorimasto}{\dimexpr\pagegoal-\pagetotal-10pt\relax}
+\begin{tcbraster}[raster columns=2, raster rows=1, raster height=\spaziorimasto, raster column skip=4mm,
+  raster before skip=8pt, raster after skip=0pt,
+  enhanced, colback=white, colframe=black, coltitle=black, colbacktitle=white,
+  titlerule=0.6pt, halign title=center,
+  fonttitle=\bfseries\small, fontupper=\footnotesize, boxrule=0.6pt, sharp corners,
+  left=2mm, right=2mm, top=1mm, bottom=1mm, toptitle=0.5mm, bottomtitle=0.5mm,
+  before upper={\setlength{\parindent}{0pt}\setlength{\parskip}{8pt}}]
+\begin{tcolorbox}[title={Trasformata di Laplace\strut}]
+\textbf{Definizione ($f$ causale):}\par
+\centerline{$F(s)=\Lap[f(t)]=\int_0^{\infty} f(t)\,\e^{-st}\,dt$}\par
+\textbf{Linearità:} $\Lap[af+bg]=aF(s)+bG(s)$\par
+\textbf{Derivata (c.i.\ nulle):} $\Lap[\dot f(t)]=sF(s)$\par
+\textbf{Integrale:} $\Lap\big[\int_0^t f(\tau)\,d\tau\big]=\frac{1}{s}F(s)$\par
+\textbf{Esponenziale:} $\Lap[\e^{pt}]=\dfrac{1}{s-p}$
+\end{tcolorbox}
+\begin{tcolorbox}[title={Trasformata Z\strut}]
+\textbf{Definizione ($x$ causale):}\par
+\centerline{$X(z)=\Zt[x(k)]=\sum_{k=0}^{\infty} x(k)\,z^{-k}$}\par
+\textbf{Linearità:} $\Zt[ax+bw]=aX(z)+bW(z)$\par
+\textbf{Ritardo di $n$ campioni:} $\Zt[x(k-n)]=z^{-n}X(z)$\par
+\textbf{Impulso di Kronecker:} $\Zt[\delta(k)]=1$\par
+\textbf{Esponenziale ($|z|>|p_d|$):} $\Zt[p_d^{\,k}]=\dfrac{1}{1-p_d\,z^{-1}}$
+\end{tcolorbox}
+\end{tcbraster}

@@ -1,0 +1,116 @@
+\inizio[8pt]
+\newpage
+\section{La velocità dello stimatore}
+\etichetta{velocita_stimatore}
+\lezione{L18}
+\compatto
+
+\paragraph{L'analogia con il trasduttore.} ``With the estimator, it is like having an additional
+dynamics in measuring the state.'' In un anello classico l'uscita è misurata da un trasduttore
+$G_T(s)$, e il confronto avviene con la misura (il prof chiama il trasduttore $T$; qui $T$ resta il
+periodo).
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+Seguendo il segnale lungo l'anello, $y=PC\,(r-G_T\,y)$, quindi
+\begin{equation}
+  W_{ry}=\frac{CP}{1+CP\,G_T}.
+\end{equation}
+Il trasduttore è un passa-basso: segue i segnali fino alla sua banda $\omega_B$, poi la risposta cala.
+Se la banda dell'anello chiuso $\omega_{cl}$ è molto più bassa, nella banda che interessa
+$G_T\simeq1$:
+\begin{equation}
+  \omega_{cl}\ll\omega_B
+  \;\freccia\;
+  W_{ry}\simeq\frac{PC}{1+PC}.
+\end{equation}
+Per questo di solito la dinamica dei trasduttori si trascura.
+\end{minipage}\hfill
+\begin{minipage}{0.44\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[sum, right=5mm of r] (s) {};
+  \node[block, right=6mm of s] (c) {$C$};
+  \node[block, right=6mm of c] (p) {$P$};
+  \node[right=7mm of p] (y) {$y$};
+  \node[block, below=4mm of c, xshift=7mm] (t) {$G_T(s)$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- (c); \draw[sig] (c) -- (p);
+  \draw[sig] (p) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) |- (t); \draw[sig] (t) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=1.3cm, y=1cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.3,0) node[below] {$\omega$ (log)};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.35) node[left] {$|G_T|$};
+  \draw[thick] plot[domain=0:3, samples=40] (\x, {1/sqrt(1+(10^(\x-2))^2)});
+  \draw[densely dotted] (2,0) -- (2,1.1); \node[below] at (2,0) {$\omega_B$};
+  \draw[densely dotted] (0.7,0) -- (0.7,1.1); \node[below] at (0.7,0) {$\omega_{cl}$};
+  \node[left] at (0,1) {$1$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{E con la retroazione dallo stato?} ``What about state feedback?'' Il prof usa un caso
+semplice, nel continuo: un polo della retroazione e uno dello stimatore,
+\begin{equation}
+  W(s)=\frac{N(s)}{\underbrace{(1+s\tau_1)}_{\alpha_C}\,\underbrace{(1+s\tau_2)}_{\alpha_E}},
+  \qquad
+  \tau_1\gg\tau_2>0
+  \;\freccia\;
+  W(s)\simeq\frac{N(s)}{1+s\tau_1}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.53\textwidth}
+I poli sono $p_1=-1/\tau_1$, vicino all'origine, e $p_2=-1/\tau_2$, molto più a sinistra. Il modo
+$\e^{p_2t}$ va a zero molto prima di $\e^{p_1t}$, e la risposta è dominata dal più lento (il polo
+dominante). Con i fratti semplici (non detto dal prof)
+$W=\frac{A}{1+s\tau_1}+\frac{B}{1+s\tau_2}$: dopo qualche $\tau_2$ resta solo il primo termine. In
+frequenza, fino a $\omega\ll1/\tau_2$ si ha $1+s\tau_2\simeq1$.
+\end{minipage}\hfill
+\begin{minipage}{0.43\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-2.2,0) -- (0.4,0) node[below] {Re};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.7) -- (0,0.8) node[left] {Im};
+  \node at (-0.35,0) {$\times$}; \node[above] at (-0.35,0.05) {$p_1$};
+  \node at (-1.8,0) {$\times$}; \node[above] at (-1.8,0.05) {$p_2$};
+  \node[below] at (-0.35,-0.08) {$-\frac{1}{\tau_1}$};
+  \node[below] at (-1.8,-0.08) {$-\frac{1}{\tau_2}$};
+  \begin{scope}[xshift=0.9cm, yshift=-0.55cm, x=0.5cm, y=1.2cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.2);
+    \draw[thick] plot[domain=0:5, samples=40] (\x, {exp(-0.5*\x)});
+    \draw[densely dashed] plot[domain=0:5, samples=40] (\x, {exp(-3*\x)});
+    \node[right] at (2,0.45) {$\e^{p_1t}$};
+    \node[right] at (0.55,0.12) {$\e^{p_2t}$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{``Estimation must be faster than control''.} non voglio che sia la stima a decidere la
+dinamica complessiva: altrimenti il massimo che ottengo è la velocità del sistema più lento, cioè dello
+stimatore. Come per il trasduttore: lo stimatore è un ``sensore'' dello stato, e deve essere più
+rapido dell'anello che lo usa.
+
+\paragraph{Quanto più veloce, nel discreto.} retroazione con banda di circa $10$~Hz, stimatore quattro
+volte più veloce, circa $40$~Hz:
+\begin{equation}
+  p_c=-2\pi\cdot10\ \text{rad/s}\;\to\;p_{dc}=\e^{-2\pi10T},
+  \qquad
+  p_E=-2\pi\cdot40\ \text{rad/s}\;\to\;p_{dE}=\e^{-2\pi40T}=(p_{dc})^4 ,
+\end{equation}
+perché $\e^{-2\pi40T}=\big(\e^{-2\pi10T}\big)^4$. A voce: nel discreto ``quattro volte più veloce'' non vuol dire moltiplicare il polo per quattro, ma
+elevarlo alla quarta. E il numero da solo non dice tutto: va letto insieme al periodo di
+campionamento. Con $T=1$~ms (non svolto dal prof): $p_{dc}=\e^{-0{,}0628}=0{,}9391$ e
+$p_{dE}=0{,}9391^4=0{,}7778=\e^{-0{,}2513}$. Moltiplicando per quattro si avrebbe $3{,}76$, fuori dal
+cerchio unitario: un polo instabile.
+
+\begin{soluzione}[Velocità dello stimatore]
+Lo stimatore è un sensore dello stato, con la sua dinamica: va messo più veloce della retroazione,
+così i suoi modi si esauriscono prima e la risposta dipende dai poli di $\alpha_C$. Nel discreto ``$n$
+volte più veloce'' è la potenza $n$-esima del polo: $p_{dE}=(p_{dc})^4$.
+\end{soluzione}
+

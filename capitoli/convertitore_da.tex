@@ -1,0 +1,96 @@
+\inizio
+\newpage
+\section{Convertitore D/A e ZOH}
+\etichetta{convertitore_da}
+\lezione{L5}
+
+\noindent
+\begin{minipage}{0.60\textwidth}
+\textbf{Catena.} intero $u_I(kT)$ -> $\times\,q_{DAC}$ (scala; $q_{DAC}$ può essere diverso da
+$q_{ADC}$) -> campioni $u_d(kT)$ -> tenuta $H_0$ -> scala $u_H(t)$. Tempo continuo, ma ampiezze in
+numero finito (multipli di $q_{DAC}$).
+
+\smallskip
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node (uI) {$u_I(kT)\in\mathbb{N}$};
+  \node[block, right=6mm of uI] (q) {$q_{DAC}$};
+  \node[block, right=12mm of q] (H) {$H_0$};
+  \node[right=6mm of H] (uH) {$u_H(t)$};
+  \draw[sig] (uI) -- (q); \draw[sig] (q) -- node[above] {$u_d(kT)$} (H); \draw[sig] (H) -- (uH);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.36cm, y=0.5cm]
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (1,0) {$T$}; \node[below] at (2,0) {$2T$};
+  \assit[$u_H$]
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[Tenuta di ordine zero (ZOH)]
+Mantiene il valore di ogni campione per tutto il periodo:
+\begin{equation}
+  u_H(t)=u_d(kT)\qquad\text{per } t\in[kT,\,(k+1)T[.
+\end{equation}
+\end{definizione}
+
+\paragraph{Esempio: $K_P=2$ su computer.} controllore proporzionale sull'errore (sistema a errore
+campionato); A/D e D/A a 8 bit, $V_{FS}=5$~V, $q_{DAC}=q_{ADC}$; in un istante $e=1{,}72$~V:
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+  \node (e) {$e=1{,}72$~V};
+  \node[block, right=6mm of e] (ad) {A/D};
+  \node[block, right=9mm of ad] (cpu) {CPU\\[-1mm] $\times2$};
+  \node[block, right=9mm of cpu] (da) {D/A};
+  \node[right=6mm of da] (u) {$u_H=3{,}4375$~V $\neq3{,}44$~V};
+  \draw[sig] (e) -- (ad); \draw[sig] (ad) -- node[above] {$88$} (cpu);
+  \draw[sig] (cpu) -- node[above] {$176$} (da); \draw[sig] (da) -- (u);
+\end{tikzpicture}
+\end{center}
+\begin{align}
+  \frac{e}{q_{ADC}}=88{,}064
+    &\;\freccia\; M=88\;\freccia[\text{CPU}]\;2M=176 \\
+  u_H=176\cdot\frac{5}{256}
+    &\;\freccia\; u_H=3{,}4375~\text{V}\neq2\cdot1{,}72=3{,}44~\text{V}.
+\end{align}
+
+\begin{soluzione}[Conclusione del prof]
+Anche con una CPU a bit infiniti, A/D e D/A introducono approssimazioni -> inutile investire in
+parole lunghissime nella CPU: il limite è nelle letture e nei comandi.
+\end{soluzione}
+
+\paragraph{Modello dell'anello.} le strozzature sono all'ingresso e all'uscita della CPU, non
+dentro (via software i bit sono arbitrari) -> CPU a $\infty$ bit, rumore $\eta_{DAC}$ sul comando
+prima della tenuta, rumore $\eta_{ADC}$ sulla misura:
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (r) {$r$};
+  \node[sum, right=5mm of r] (s) {};
+  \node[block, right=6mm of s] (cpu) {CPU\\[-1mm] $\infty$ bit};
+  \node[sum, right=7mm of cpu] (n1) {};
+  \node[block, right=7mm of n1] (H) {$H_0$};
+  \node[block, right=7mm of H] (P) {$P$};
+  \node[right=8mm of P] (y) {$y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- (cpu); \draw[sig] (cpu) -- (n1);
+  \draw[sig] (n1) -- (H); \draw[sig] (H) -- (P); \draw[sig] (P) -- (y);
+  \node[above=5mm of n1] (eD) {$\eta_{DAC}\in\,]-\frac{q_{DAC}}2,\frac{q_{DAC}}2]$};
+  \draw[sig] (eD) -- (n1);
+  \coordinate (b) at ($(P.east)!0.5!(y.west)$);
+  \node[sum] (n2) at ($(b)+(0,-11mm)$) {};
+  \draw[sig] (b) -- (n2);
+  \node[right=5mm of n2] (eA) {$\eta_{ADC}\in\,]-\frac{q_{ADC}}2,\frac{q_{ADC}}2]$};
+  \draw[sig] (eA) -- (n2);
+  \draw[sig] (n2) -| node[pos=0.95, left] {$-$} (s);
+  \node[below=1mm of H, align=center] {\tiny campioni $\to$ scala};
+\end{tikzpicture}
+\end{center}
+

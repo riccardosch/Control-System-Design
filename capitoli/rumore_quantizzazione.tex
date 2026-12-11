@@ -1,0 +1,93 @@
+\inizio
+\newpage
+\section{Quale rumore di quantizzazione conta}
+\etichetta{rumore_quantizzazione}
+\lezione{L5}
+
+Trascuro campionamento e tenuta (anello come se fosse continuo). Rumori $\lambda_{DAC}$
+all'ingresso di $P$ e $\lambda_{ADC}$ sulla misura, riferimento nullo:
+
+\medskip
+\noindent
+\begin{minipage}{0.50\textwidth}
+\textbf{Rumore di misura = riferimento.} al nodo di confronto
+\begin{equation}
+  r-(y+\lambda_{ADC})=(r-\lambda_{ADC})-y
+\end{equation}
+-> sposto $\lambda_{ADC}$ sul riferimento, cambiandogli segno.
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r=0$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=5mm of s] (C) {$C$};
+  \node[sum, right=6mm of C] (n1) {};
+  \node[block, right=5mm of n1] (P) {$P$};
+  \node[right=7mm of P] (y) {$y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- (C); \draw[sig] (C) -- (n1);
+  \draw[sig] (n1) -- (P); \draw[sig] (P) -- (y);
+  \node[above=4mm of n1] (lD) {$\lambda_{DAC}$}; \draw[sig] (lD) -- (n1);
+  \coordinate (b) at ($(P.east)!0.5!(y.west)$);
+  \node[sum] (n2) at ($(b)+(0,-10mm)$) {};
+  \draw[sig] (b) -- (n2);
+  \node[right=4mm of n2] (lA) {$\lambda_{ADC}$}; \draw[sig] (lA) -- (n2);
+  \draw[sig] (n2) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Conti.}
+\begin{itemize}
+  \item $Y=P\,(U+\lambda_{DAC})$ e $U=C\,(0-Y-\lambda_{ADC})$.
+  \item Sovrapposizione: un ingresso alla volta.
+\end{itemize}
+\begin{align}
+  Y=P\lambda_{DAC}+PC\,(-Y-\lambda_{ADC})
+    &\;\freccia\; Y\,(1+PC)=P\lambda_{DAC}-PC\,\lambda_{ADC} \\
+  \frac{Y}{\lambda_{ADC}}=-\frac{PC}{1+PC}=-W
+    &\;\freccia\; \frac{Y}{\lambda_{DAC}}=\frac{P}{1+PC}=\frac1C\cdot\frac{PC}{1+PC}=\frac{W}{C}.
+\end{align}
+$W=\frac{PC}{1+PC}$: sensitività complementare, l'anello chiuso dal riferimento all'uscita.
+
+\medskip
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{Bode.}
+\begin{itemize}
+  \item $|W|\approx0$~dB nella banda (l'uscita insegue il riferimento) -> insegue anche
+        $\lambda_{ADC}$: nessuna reiezione.
+  \item $|W/C|_{dB}=|W|_{dB}-|C|_{dB}$, con $|C|$ grande in bassa frequenza (serve per avere
+        $W(0)=1$) -> $\lambda_{DAC}$ attenuato.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=1.2cm, y=0.55cm, font=\scriptsize]
+  \draw[densely dotted] (-1,0) -- (3,0);
+  \draw[thick] (-1,2) -- (0,1) -- (2,1) -- (3,0);
+  \draw[thick, dashed] (-1,0.06) -- (1.5,0.06) -- (3,-3);
+  \draw[thick, densely dotted] (-1,-2) -- (0,-1) -- (1.5,-1) -- (2,-2) -- (3,-3);
+  \draw[-{Stealth[length=1.6mm]}] (-1.1,-3.3) -- (3.3,-3.3) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (-1.1,-3.3) -- (-1.1,2.6) node[left] {dB};
+  \node[left] at (-1.1,0) {$0$};
+  \node[right] at (0.2,1.35) {$|C|$};
+  \node[right] at (1.6,0.35) {$|W|$};
+  \node[right] at (0.2,-1.4) {$|W/C|$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Investire sull'A/D]
+\begin{equation}
+  \frac{Y}{\lambda_{ADC}}=-W\ \ (\text{nessuna reiezione in banda}),
+  \qquad
+  \frac{Y}{\lambda_{DAC}}=\frac{W}{C}\ \ (\text{reiezione dove }|C|\gg1).
+\end{equation}
+``PUT your ¥, \$, € into the A/D!'': più bit sul sensore = più accuratezza. La quantizzazione
+dell'attuatore viene filtrata dall'anello, quella del sensore no.
+\end{soluzione}
+Termometro con risoluzione di $1^\circ$ -> controllo la stanza al grado, non meglio; la stufa ha
+1 bit (accesa/spenta) eppure la stanza si controlla, con piccole oscillazioni. L'anello corregge
+ciò che vede, non gli errori del proprio ``occhio''. Moto di precisione: encoder con più righe per
+giro possibile (risoluzione $2\pi/N_r$).
+

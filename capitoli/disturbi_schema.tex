@@ -1,0 +1,107 @@
+\inizio[8pt]
+\newpage
+\section{Disturbi: lo schema e la classe 1}
+\etichetta{disturbi_schema}
+\lezione{L15}
+\compatto
+
+\paragraph{Il disturbo o i suoi effetti.} un chihuahua che abbaia di continuo (``I don't insult
+anybody''): per eliminare il disturbo elimino il cane, per eliminarne gli \emph{effetti} compro i tappi
+per le orecchie. Nel controllo di solito si fa la seconda cosa. Per la temperatura dell'aula il disturbo
+è quella esterna: ``unless you are God'' non si cambia, è un ingresso non accessibile.
+
+\medskip
+\noindent
+\begin{minipage}{0.42\textwidth}
+\textbf{Lo schema.} $M$ sull'ingresso del processo, $M'$ sull'uscita, $N$ sulla misura del sensore $S$
+(il prof lo chiama $T$, qui $T$ resta il periodo); $Y_m$ è l'uscita misurata, $E=R-Y_m$.
+\end{minipage}\hfill
+\begin{minipage}{0.55\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=6mm of s] (C) {$C$};
+  \node[sum, right=7mm of C] (sm) {};
+  \node[block, right=5mm of sm] (P) {$P$};
+  \node[sum, right=5mm of P] (smp) {};
+  \node[right=8mm of smp] (y) {$Y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$E$} (C);
+  \draw[sig] (C) -- node[above] {$u$} (sm); \draw[sig] (sm) -- (P);
+  \draw[sig] (P) -- (smp); \draw[sig] (smp) -- (y);
+  \draw[sig] ($(sm)+(0,6mm)$) node[above] {$M$} -- (sm);
+  \draw[sig] ($(smp)+(0,6mm)$) node[above] {$M'$} -- (smp);
+  \coordinate (yb) at ($(smp.east)!0.5!(y.west)$); \fill (yb) circle (1pt);
+  \node[block] (S) at ($(P)+(0,-11mm)$) {$S$};
+  \node[sum] (sn) at ($(C)+(0,-11mm)$) {};
+  \draw[sig] (yb) |- (S); \draw[sig] (S) -- (sn);
+  \draw[sig] ($(sn)+(0,-6mm)$) node[below] {$N$} -- (sn);
+  \draw[sig] (sn) -| node[pos=0.9, left] {$-$} node[pos=0.3, above] {$Y_m$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[I tre disturbi]
+$M$ è un disturbo \emph{matched} (adattato): agisce attraverso lo stesso ingresso del comando. $M'$, sul
+l'uscita, equivale sempre a un matched $M'/P$ (riportato all'ingresso con $1/P$). $N$, di misura,
+equivale a cambiare il riferimento: $E=R-(SY+N)=(R-N)-SY$.
+\end{definizione}
+\noindent
+Rumore $\neq$ disturbo: il rumore (noise) ha una componente casuale; il disturbo è più generale, anche
+una costante.
+
+\paragraph{Classe 1: costanti o lentamente variabili.} \emph{offset} (bias), uno scostamento costante;
+\emph{drift} (deriva), una tendenza che cresce o cala nel tempo. In laboratorio: con una tensione
+sinusoidale la posizione media di alcuni motori si sposta lentamente (asimmetria del driver o
+dell'attrito).
+
+\paragraph{Offset del sensore: la stanza.} stufe comandate da una centralina, $R=20$~°C (``stated by the
+law''), sensore con $N=+1$~°C. A 20~°C veri misura 21, $e=-1$: smette di scaldare. A 19~°C veri misura
+20, $e=0$: è soddisfatto. Porta a 20~°C la temperatura \emph{misurata}; quella vera resta a 19~°C, anche
+con l'azione integrale, che annulla l'errore misurato, non quello vero.
+
+\begin{soluzione}[Errori di misura]
+La retroazione non è robusta agli errori di misura: passano direttamente sull'uscita. Correggerli è
+molto più difficile che correggere problemi del processo o dell'attuazione.
+\end{soluzione}
+
+\noindent
+Il sensore economico: ``what you get is what you get'', fino al $10\%$ dal nominale; quello calibrato ha
+la sua curva; ma va calibrata tutta la catena (acqua e ghiaccio a 0~°C, acqua bollente a circa
+100~°C).
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Drift: la cella di carico.} trave a sbalzo con estensimetri sopra (trazione, $+\Delta R$) e
+sotto (compressione, $-\Delta R$) a ponte di Wheatstone: $V_{out}=E\,\frac{\Delta R}{R}=E\,G_F\,
+\varepsilon$, proporzionale alla deformazione, quindi alla forza. Ma anche la temperatura cambia la
+resistenza, $\frac{\Delta R}{R}=\alpha\,\Delta T$, e il ponte non distingue le due variazioni: dopo un
+gradino di temperatura la componente termica (tratteggio) sale lentamente e si somma all'oscillazione
+dovuta alla forza. Ci sono trucchi (un estensimetro ``dummy'', senza forza, come sensore di
+temperatura), ma dalla sola misura una forza grande e lenta non si distingue da un effetto termico.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.6cm, y=0.6cm, font=\scriptsize]
+  \fill[pattern=north east lines] (-0.3,-0.6) rectangle (0,0.8);
+  \draw[thick] (0,-0.6) -- (0,0.8);
+  \draw[thick] (0,0.2) -- (5,0.2) -- (5,0) -- (0,0);
+  \draw[line width=1.6pt] (1,0.3) -- (2.6,0.3) node[above, midway] {$+\Delta R$};
+  \draw[line width=1.6pt] (1,-0.1) -- (2.6,-0.1) node[below, midway] {$-\Delta R$};
+  \draw[sig] (5,1.3) node[above] {$F$} -- (5,0.25);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=0.85cm, y=0.7cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (4.7,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,2.4) node[left] {$V_{out}$};
+  \draw[densely dashed] (0,0.8) -- (0.8,0.8);
+  \draw[densely dashed, domain=0.8:4.5, samples=60] plot (\x,{0.8+0.9*(1-exp(-(\x-0.8)/1.1))});
+  \draw[thick, domain=0:4.5, samples=200]
+    plot (\x,{0.8+0.3*sin(360*\x/1.1)+(\x>0.8)*0.9*(1-exp(-(\x-0.8)/1.1))});
+  \draw[densely dotted] (0.8,0) -- (0.8,2.2);
+  \node[below right] at (0.45,0) {gradino di temperatura};
+\end{tikzpicture}
+\end{minipage}
+

@@ -1,0 +1,105 @@
+\inizio[8pt]
+\newpage
+\section{Dal portare a zero alla regolazione}
+\etichetta{regolazione}
+\lezione{L16}
+\compatto
+
+\paragraph{La retroazione di Teoria dei sistemi.} $\bar x=0$ è l'equilibrio raggiunto per
+$k\to\infty$, con $\bar u=-K_d\bar x=0$ e $\bar y=C\bar x+D\bar u=0$: ``we drive the state to the
+origin''. Si controlla un sistema \emph{autonomo}, che dallo stato iniziale va a zero con la velocità
+decisa dagli autovalori: ``this control loop is aimed at turning off your system''. Un riferimento
+$r\neq0$ sommato all'ingresso sposterebbe l'equilibrio, ma non si sa di quanto (``how?'').
+
+\begin{definizione}[Regolazione e inseguimento]
+\emph{Regolazione} (regulation): portare il sistema a un equilibrio costante diverso dall'origine,
+$\bar x=\text{cost}\neq0$. \emph{Inseguimento} (tracking): lo stato desiderato è una traiettoria,
+$x^*=x(t)$.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Esempio: l'integratore.} ``just to understand what we are doing'': $\dot x=u$, $y=x$,
+$\lambda_{orig}=0$.
+
+\medskip
+\textbf{Passo 1: retroazione.} $u=-kx$ -> $\dot x=-kx$, $\lambda_{new}=-k$. All'equilibrio
+$0=-k\bar x$ -> $\bar x=0$: il polo si sposta, ma il sistema va solo a zero.
+
+\medskip
+\textbf{Passo 2: aggiungo un ingresso $u'$} nel nodo (a). Il polo resta $-k$ (dipende solo da $k$),
+l'equilibrio si sposta:
+\begin{equation}
+  0=-k\bar x+\bar u'
+  \;\freccia\;
+  \bar x=\frac{\bar u'}{k}.
+\end{equation}
+$W(s)=\frac{Y}{U'}=\frac{1}{s+k}$ è stabile per $k>0$, ma $W(0)=\frac1k$: con $u'$ costante $y\neq u'$,
+salvo $k=1$. E $k$ lo voglio scegliere per la dinamica (il polo $-k$), non per far tornare il
+guadagno.
+
+\medskip
+\textbf{Passo 3: un guadagno $k$ anche in ingresso} (b):
+\begin{equation}
+  W''(s)=\frac{Y}{U''}=k\cdot\frac{1}{s+k}=\frac{k}{s+k},\qquad W''(0)=1:
+\end{equation}
+all'equilibrio $\bar y=\bar u''$, per qualunque $k$.
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  % (a)
+  \node (la) at (-0.5,0.55) {(a)};
+  \node (u1) at (0,0) {$u'$};
+  \node[sum] (s1) at (1.6,0) {};
+  \node[block] (i1) at (2.7,0) {$\frac1s$};
+  \node (x1) at (4.3,0) {$x$};
+  \node[block] (k1) at (2.7,-0.85) {$k$};
+  \draw[sig] (u1) -- (s1); \draw[sig] (s1) -- node[above] {$u$} (i1);
+  \draw[sig] (i1) -- coordinate[pos=0.45] (o1) (x1); \fill (o1) circle (1pt);
+  \draw[sig] (o1) |- (k1); \draw[sig] (k1) -| node[pos=0.9, left] {$-$} (s1);
+  % (b)
+  \begin{scope}[yshift=-2.3cm]
+  \node (lb) at (-0.5,0.55) {(b)};
+  \node (u2) at (0,0) {$u''$};
+  \node[block] (kb) at (0.85,0) {$k$};
+  \node[sum] (s2) at (1.6,0) {};
+  \node[block] (i2) at (2.7,0) {$\frac1s$};
+  \node (x2) at (4.3,0) {$y$};
+  \node[block] (k2) at (2.7,-0.85) {$k$};
+  \draw[sig] (u2) -- (kb); \draw[sig] (kb) -- (s2); \draw[sig] (s2) -- (i2);
+  \draw[sig] (i2) -- coordinate[pos=0.45] (o2) (x2); \fill (o2) circle (1pt);
+  \draw[sig] (o2) |- (k2); \draw[sig] (k2) -| node[pos=0.9, left] {$-$} (s2);
+  \end{scope}
+  % (c)
+  \begin{scope}[yshift=-4.6cm]
+  \node (lc) at (-0.5,0.55) {(c)};
+  \node (u3) at (0,0) {$x^*$};
+  \node[sum] (s3) at (0.85,0) {};
+  \node[block] (kc) at (1.75,0) {$k$};
+  \node[block] (i3) at (2.85,0) {$\frac1s$};
+  \node (x3) at (4.3,0) {$x$};
+  \draw[sig] (u3) -- (s3); \draw[sig] (s3) -- (kc); \draw[sig] (kc) -- node[above] {$u$} (i3);
+  \draw[sig] (i3) -- coordinate[pos=0.45] (o3) (x3); \fill (o3) circle (1pt);
+  \draw[sig] (o3) -- ++(0,-0.75) -| node[pos=0.95, left] {$-$} (s3);
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Il blocco dopo il nodo.} lo stesso blocco $G_1$ sui due rami d'ingresso di un nodo si porta
+dopo il nodo, $G_1a-G_1b=G_1(a-b)$ (proprietà distributiva): da (b) a (c). Il riferimento $u''=x^*$ si
+confronta direttamente con lo stato, e l'errore $x^*-x$ passa per il guadagno $k$.
+
+\begin{soluzione}[Regolazione dell'integratore]
+All'equilibrio $\dot x=0$, quindi $\bar u=k(\bar x^*-\bar x)=0$ -> $\bar x=\bar x^*$: lo stato si ferma
+proprio sul riferimento. ``I can `regulate' the state/output of the system at a desired value
+$\neq0$, while maintaining the full control of dynamics, through $k$'': il riferimento decide
+\emph{dove} si ferma, $k$ \emph{quanto velocemente} ci arriva (polo $-k$).
+\end{soluzione}
+\noindent
+In (a) il sistema si ferma dove $-kx$ bilancia $u'$, in un punto che dipende da $k$; in (c) la
+retroazione agisce sulla \emph{differenza} fra dove voglio essere e dove sono, e si spegne solo
+quando la differenza è zero. A voce: è la soluzione che si adotta con la retroazione dallo stato per
+fare la regolazione in modo efficace.
+

@@ -1,0 +1,59 @@
+\inizio[8pt]
+\section{La retroazione dallo stato}
+\etichetta{retroazione_stato}
+\lezione{L16}
+\compatto
+
+``In this course $\Rightarrow$ state feedback'': si estende quanto visto in Teoria dei sistemi alla
+\emph{regolazione}, cioè a portare il sistema a un valore desiderato.
+
+\paragraph{Richiamo: lo stato.} l'insieme minimo di grandezze che, con l'ingresso futuro, basta a
+prevedere tutto il comportamento futuro: per una massa spinta da una forza, posizione e velocità.
+Ogni grandezza ``con memoria'' (carica di un condensatore, corrente in un induttore, posizione e
+velocità di un'inerzia) è una variabile di stato. Con $n$ stati, un ingresso e un'uscita (Unità \ref{cu:pd_stato},
+cap.~\ref{c:pd_stato} e \ref{c:matrici_abc}):
+\begin{equation}
+  \dot x=Ax+Bu,\quad y=Cx+Du
+  \;\freccia\;
+  P(s)=C(sI-A)^{-1}B+D,
+\end{equation}
+con i poli di $P(s)$ = autovalori di $A$ (salvo cancellazioni).
+
+\paragraph{Richiamo: la retroazione dallo stato.} se misuro (o stimo) tutto lo stato, uso come
+comando una combinazione lineare degli stati, $u=-Kx$ con $K=[k_1\ \cdots\ k_n]$: è una
+retroazione \emph{statica} (solo guadagni, nessuna dinamica nel controllore).
+\begin{equation}
+  \dot x=Ax+B(-Kx)
+  \;\freccia\;
+  \dot x=(A-BK)\,x:
+\end{equation}
+i poli ad anello chiuso sono gli autovalori di $A-BK$, e cambiano con $K$.
+
+\begin{definizione}[Allocazione dei poli (pole placement)]
+Scegliere $K$ in modo che $A-BK$ abbia gli autovalori voluti. Senza altri ingressi, se hanno tutti
+parte reale negativa lo stato va a zero.
+\end{definizione}
+
+\paragraph{Vantaggi.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{sistemi multivariabili}: lo stesso formalismo vale con più ingressi e più uscite, mentre
+        con le funzioni di trasferimento diventa scomodo;
+  \item \emph{controllo ottimo}: $K$ si può scegliere minimizzando un costo (lo vedremo);
+  \item \emph{stimatori}: lo stato che non si misura si ricostruisce (Unità \ref{cu:disturbi_non_persistenti}, cap.~\ref{c:disturbi_non_persistenti}, e Unità \ref{cu:osservabilita},
+        cap.~\ref{c:osservabilita}); a voce il prof
+        anticipa che lo stimatore verrà esteso anche alla reiezione dei disturbi.
+\end{itemize}
+
+\paragraph{Svantaggio.} ``we can set the closed loop poles, not the zeros'': la retroazione statica
+dallo stato sposta i poli, gli zeri restano dove sono. A voce: in alcune applicazioni è un problema,
+ma si risolve facilmente (cap.~\ref{c:prefiltro}\stessaunita{prefiltro}).
+
+\begin{soluzione}[Retroazione dallo stato]
+\begin{equation}
+  u=-Kx
+  \;\freccia\;
+  \dot x=(A-BK)\,x,
+\end{equation}
+poli ad anello chiuso = autovalori di $A-BK$, assegnabili con $K$; gli zeri non cambiano.
+\end{soluzione}
+

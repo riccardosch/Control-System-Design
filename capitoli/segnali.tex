@@ -1,0 +1,111 @@
+\inizio
+\section{Segnali}
+\etichetta{segnali}
+\lezione{L3, L4}
+
+\begin{definizione}[Segnale]
+Funzione, di solito del tempo, che porta informazione su un fenomeno. Ha una variabile
+indipendente (\emph{dominio}) e una dipendente (\emph{codominio}): la classificazione dipende da
+questi due insiemi.
+\end{definizione}
+
+\paragraph{Esempi.} profilo di una moneta, altezza$(x,y)$ (segnale nello spazio); temperatura
+della stanza $T(t)$; display binario $b(x,y)\in\{0,1\}$ con $x,y\in\mathbb{N}$ (in scala di grigi
+$b\in[0,1]$); video $b(x,y,t)$.
+
+\paragraph{Segnale causale.} $f(t)=0$ per $t<0$: es.\ angolo di un motore misurato da quando lo
+accendo. Nel corso tutti i segnali sono causali.
+
+\paragraph{La giostra.} giostra a velocità costante, osservatore fermo -> vede la persona una
+volta per giro, solo agli istanti $t=kT$, $k=0,1,2,\dots$ Il fenomeno è continuo, ma lo osservo
+solo in istanti precisi: $T$ = periodo di campionamento.
+
+\medskip
+\noindent
+\begin{minipage}{0.60\textwidth}
+\textbf{PWM.} in ogni periodo $T$ il segnale vale $1$ per $t_{on}$ e $0$ per il resto; duty cycle
+$dc=t_{on}/T$. Due soli valori, $y\in\{0,1\}$, ma l'informazione sta in $t_{on}\in[0,T[$: un
+numero reale.
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[x=0.85cm, y=0.6cm, font=\scriptsize]
+  \foreach \j/\d in {0/0.3,1/0.6,2/0.85,3/0.45}{
+    \draw[thick] (\j,0) -- (\j,1) -- ({\j+\d},1) -- ({\j+\d},0) -- ({\j+1},0);
+    \draw[densely dotted] ({\j+1},0) -- ({\j+1},1.2);
+  }
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.4,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,1.6);
+  \node[left] at (0,1) {$1$};
+  \node[below] at (1,0) {$T$}; \node[below] at (2,0) {$2T$};
+  \draw[decorate, decoration={brace, amplitude=2pt}] (1,1.08) -- (1.6,1.08)
+    node[midway, above=1pt] {$t_{on}$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Classificazione.} due domande: il tempo è continuo o discreto ($t=kT$)? L'ampiezza è
+continua (reale) o discreta (un insieme finito di valori)?
+\begin{center}
+\small
+\begin{tabular}{lcc}
+\hline
+ & ampiezza continua & ampiezza discreta \\
+\hline
+tempo continuo & analogico & quantizzato \\
+tempo discreto & campionato & numerico \\
+\hline
+\end{tabular}
+\end{center}
+
+\noindent
+\begin{minipage}[t]{0.245\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.32cm, y=0.5cm]
+  \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \assit
+\end{tikzpicture}\\
+{\footnotesize analogico}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.245\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.32cm, y=0.5cm]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,8}{
+    \draw (\j,0) -- (\j,{f(\j)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \assit
+\end{tikzpicture}\\
+{\footnotesize campionato}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.245\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.32cm, y=0.5cm]
+  \foreach \l in {0.5,1,...,2}{ \draw[densely dotted] (0,\l) -- (8.5,\l); }
+  \draw[thin, dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \draw[thick] plot[domain=0:8.5, samples=400] (\x,{0.5*floor(f(\x)/0.5)});
+  \assit
+\end{tikzpicture}\\
+{\footnotesize quantizzato}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.245\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.32cm, y=0.5cm]
+  \foreach \l in {0.5,1,...,2}{ \draw[densely dotted] (0,\l) -- (8.5,\l); }
+  \foreach \j in {0,...,8}{
+    \draw (\j,0) -- (\j,{0.5*floor(f(\j)/0.5)});
+    \fill (\j,{0.5*floor(f(\j)/0.5)}) circle (1.3pt);
+  }
+  \assit
+\end{tikzpicture}\\
+{\footnotesize numerico}
+\end{minipage}
+
+\medskip
+\begin{definizione}[Segnale numerico]
+Tempo discreto e ampiezza discreta: è l'unico tipo di segnale che una CPU sa elaborare.
+\end{definizione}
+Quantizzare = dividere i valori possibili in bande e assegnare a ogni banda un solo valore
+(inferiore, medio o un estremo). Un tempo esistevano computer \emph{analogici}: amplificatori
+operazionali che emulavano le leggi della fisica, in tempo reale.
+

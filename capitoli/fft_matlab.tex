@@ -1,0 +1,57 @@
+\inizio[8pt]
+\newpage
+\section{FFT in MATLAB}
+\etichetta{fft_matlab}
+\lezione{L13}
+
+\paragraph{I dati.} $N$ campioni di $u_d$ e $y_d$ in due vettori. Offset e trend da togliere:
+\begin{center}
+\texttt{ft = fft(detrend(u))}
+\end{center}
+\texttt{ft} = $N$ numeri complessi. \texttt{detrend} toglie per default una \emph{retta}: con pochi
+periodi nella finestra deforma la sinusoide -> \texttt{detrend(u,'constant')} toglie solo la media.
+
+\paragraph{Da indice a frequenza.} MATLAB parte da 1 -> tutto spostato di una posizione.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \i in {0,1,2} {\draw (\i*1.4,0) rectangle (\i*1.4+1.4,0.55);}
+  \draw (4.2,0) -- (6.6,0); \draw (4.2,0.55) -- (6.6,0.55); \node at (5.4,0.27) {$\cdots$};
+  \draw (6.6,0) rectangle (8.6,0.55);
+  \node[above] at (0.7,0.6) {$0$}; \node[above] at (2.1,0.6) {$\frac{\Omega_s}{N}$};
+  \node[above] at (3.5,0.6) {$\frac{2\Omega_s}{N}$}; \node[above] at (7.6,0.6) {$\frac{N-1}{N}\Omega_s$};
+  \node[below] at (0.7,0) {\texttt{ft(1)}}; \node[below] at (2.1,0) {\texttt{ft(2)}};
+  \node[below] at (3.5,0) {\texttt{ft(3)}}; \node[below] at (7.6,0) {\texttt{ft(N)}};
+  \node[left] at (-0.1,0.85) {freq.};
+\end{tikzpicture}
+\end{center}
+\begin{equation}
+  \text{bin } m
+  \;\freccia\;
+  \texttt{ft(m+1)},\qquad \Omega_s\ \text{manca (coincide con } 0\text{)}.
+\end{equation}
+Es.\ $\omega_\ell=10\,\Delta\Omega$ -> righe in $m=10$ e $m=N-10$ -> posizioni \texttt{11} e \texttt{N-9}.\\
+Errore tipico: cercare il bin $\ell$ nella posizione $\ell$.
+
+\paragraph{Transitorio.} sinusoide pura solo a regime -> esperimento lungo, scarto l'inizio
+(1/5 o 1/10, ``you can be generous'').\\
+$N$ = campioni \emph{analizzati} dopo lo scarto -> ogni frequenza multiplo intero di
+$\Delta\Omega=\Omega_s/N$, con un numero intero di periodi nella finestra.
+
+\paragraph{Fase.} rapporto fra numeri complessi, non fra moduli. \texttt{angle} dà valori in
+$[-\pi,\pi]$ -> oltre $-180^\circ$ la fase ``salta'' -> \texttt{unwrap} toglie i salti di $2\pi$.
+
+\paragraph{Demo.} $\frac{2\pi}{s+2\pi}$, $T=1$~ms, 30~s per frequenza, uso gli ultimi 20~s:
+$N=20\,000$, $\Delta f=0{,}05$~Hz. A 1~Hz: $-3$~dB e $-45{,}18^\circ$ invece di $-45^\circ$ -> la
+differenza è $\omega T/2=0{,}00314$~rad: il ritardo della ZOH.
+
+\begin{soluzione}[Risposta in frequenza in MATLAB]
+Passi della procedura:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item frequenze di prova sui bin del blocco analizzato;
+  \item per ogni frequenza: simulo o misuro, scarto il transitorio;
+  \item \texttt{fft(detrend(\dots))} di ingresso e uscita, bin $\ell$ in posizione $\ell+1$;
+  \item $G=Y_\ell/U_\ell$ complesso -> modulo in dB, fase \texttt{unwrap} in gradi, \texttt{semilogx}.
+\end{enumerate}
+\end{soluzione}
+

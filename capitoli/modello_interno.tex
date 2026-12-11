@@ -1,0 +1,77 @@
+\inizio[8pt]
+\section{L'inseguimento e il modello interno}
+\etichetta{modello_interno}
+\lezione{L17}
+\compatto
+
+\paragraph{Il feedforward puro.} dalla regolazione (riferimento costante, Unità \ref{u:retroazione_regolazione}) all'inseguimento
+(tracking): l'uscita deve seguire un riferimento che varia, $y^*(t)$. La prima idea è quella
+dell'Unità \ref{cu:feedforward_limiti}, cap.~\ref{c:feedforward_limiti}: il riferimento passa per l'inversa del processo,
+\begin{equation}
+  y^*\;\to\;P^{-1}\;\to\;u\;\to\;P\;\to\;y=y^* ,
+\end{equation}
+e l'inseguimento è perfetto \emph{se e solo se} $u$ è realizzabile e $P$ è invertibile. In generale,
+per muovere l'uscita serve $u\neq0$.
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Con la sola retroazione.} se il riferimento varia, per esempio oscilla, per avere un'uscita
+che varia serve un comando che varia, $u\neq0$ e non costante. Ma $C$ produce un comando solo a
+partire dall'errore: serve $e\neq0$, a meno che $C$ sappia generare da sé quel segnale.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$y^*$};
+  \node[sum, right=5mm of r] (s) {};
+  \node[block, right=8mm of s] (c) {$C$};
+  \node[block, right=11mm of c] (p) {$P$};
+  \node[right=6mm of p] (y) {$y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$e\neq0$} (c);
+  \draw[sig] (c) -- node[above] {$u\neq0$} (p);
+  \draw[sig] (p) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) -- ++(0,-7mm) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[Principio del modello interno]
+Con la retroazione non si insegue perfettamente $y^*$, a meno che il controllore $C$ contenga un
+\emph{modello del segnale} da inseguire (internal model principle). In termini di funzioni di
+trasferimento: i poli del segnale da inseguire (o del disturbo da respingere) devono essere poli
+di $C$.
+\end{definizione}
+
+\paragraph{Il riferimento sinusoidale.} con $y^*=\sin(\omega t)$ il controllore deve contenere
+l'oscillatore puro:
+\begin{equation}
+  C(s)=C^*(s)\cdot\frac{\omega}{s^2+\omega^2}:
+\end{equation}
+così $C$ genera un segnale che oscilla a $\omega$ anche quando il suo ingresso, l'errore, va a zero.
+È lo stesso meccanismo del gradino: la sua trasformata è $\frac1s$, e l'integratore nel controllore
+(Unità \ref{cu:azione_integrale}, cap.~\ref{c:azione_integrale}) dà un'uscita costante con errore nullo; $\frac{\omega}{s^2+\omega^2}$ è la
+trasformata di $\sin\omega t$. A voce: è difficile se la frequenza del riferimento cambia o se il
+riferimento ne contiene molte: servirebbe un oscillatore per ciascuna.
+
+\paragraph{La soluzione pratica.} ``Perfect tracking is usually obtained by a combination of FF and
+FBK'': lo schema del mantra (Unità \ref{cu:mantra}, cap.~\ref{c:mantra}), con $Y^*$ che passa per $P^{-1}$ (feedforward) e si
+confronta con l'uscita attraverso $C$ (retroazione). Il prof calcola l'errore con la
+sovrapposizione degli effetti:
+\begin{equation}
+  E=Y^*-Y=Y^*-\frac{P}{1+PC}\,P^{-1}Y^*-\frac{PC}{1+PC}\,Y^*
+  =Y^*-\frac{1+PC}{1+PC}\,Y^*=0\,!
+\end{equation}
+A voce: con un'inversione perfetta l'errore è zero; la retroazione interviene solo quando ci sono
+disturbi o errori di modello.
+
+\begin{soluzione}[Inseguimento]
+Tre strade per far seguire $y^*$ all'uscita:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{feedforward puro}: perfetto se $P$ è invertibile e $u$ realizzabile, ma senza
+        correzioni;
+  \item \emph{sola retroazione}: perfetto solo se $C$ contiene il modello del segnale;
+  \item \emph{in pratica}: feedforward più retroazione, $E=0$ con il modello esatto e la retroazione
+        per il resto.
+\end{itemize}
+\end{soluzione}
+

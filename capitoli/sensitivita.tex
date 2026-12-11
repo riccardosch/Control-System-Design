@@ -1,0 +1,116 @@
+\inizio[8pt]
+\newpage
+\section{Sensitività e disturbi}
+\etichetta{sensitivita}
+\lezione{L16}
+\compatto
+
+\noindent
+\begin{minipage}{0.44\textwidth}
+\textbf{Lo schema.} quello del cap.~\ref{c:disturbi_schema}\stessaunita{disturbi_schema} con il sensore ideale e $R=0$: interessa solo l'effetto dei
+disturbi. Il prof riporta $N$ all'ingresso come $-N$: il sommatore calcola $R-(Y+N)=(R-N)-Y$.
+\end{minipage}\hfill
+\begin{minipage}{0.53\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R=0$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=5mm of s] (C) {$C$};
+  \node[sum, right=6mm of C] (sm) {};
+  \node[block, right=5mm of sm] (P) {$P$};
+  \node[sum, right=5mm of P] (smp) {};
+  \node[right=7mm of smp] (y) {$Y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- node[above] {$U$} (sm); \draw[sig] (sm) -- (P);
+  \draw[sig] (P) -- (smp); \draw[sig] (smp) -- (y);
+  \draw[sig] ($(sm)+(0,6mm)$) node[above] {$M$} -- (sm);
+  \draw[sig] ($(smp)+(0,6mm)$) node[above] {$M'$} -- (smp);
+  \coordinate (yb) at ($(smp.east)!0.5!(y.west)$); \fill (yb) circle (1pt);
+  \node[sum] (sn) at ($(P)+(0,-9mm)$) {};
+  \draw[sig] (yb) |- (sn);
+  \draw[sig] ($(sn)+(0,-6mm)$) node[below] {$N$} -- (sn);
+  \draw[sig] (sn) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Un ingresso alla volta.} sistema lineare -> sovrapposizione degli effetti, con gli altri
+ingressi a zero. Seguo il segnale lungo l'anello: $U=-CY$ (con il rumore $U=-C(Y+N)$).
+\begin{align}
+  M':\quad Y=P(-CY)+M'
+    &\;\freccia\; \frac{Y}{M'}=\frac{1}{1+PC}=S \\
+  M:\quad Y=P(-CY+M)
+    &\;\freccia\; \frac{Y}{M}=\frac{P}{1+PC}=P\,S \\
+  N:\quad Y=-PC\,(Y+N)
+    &\;\freccia\; \frac{Y}{N}=-\frac{PC}{1+PC}=-W .
+\end{align}
+Il segno meno: l'anello ``crede'' che l'uscita sia più alta del vero e la abbassa.
+
+\begin{definizione}[Sensitività e sensitività complementare]
+$S=\frac{1}{1+PC}$ è la sensitività (sensitivity function), $W=\frac{PC}{1+PC}$ la sensitività
+complementare (complementary sensitivity). Il prof la chiama $T$: qui $T$ resta il periodo e, come
+nell'Unità \ref{cu:rumore_quantizzazione}, cap.~\ref{c:rumore_quantizzazione}, è $W$. Da qui $S$ è la sensitività, non più il sensore del cap.~\ref{c:disturbi_schema}\stessaunita{disturbi_schema}. $W$ è anche
+l'anello chiuso da $R$ a $Y$: la funzione che fa inseguire il riferimento fa passare il rumore di
+misura, che entra nello stesso punto di $R$.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.68\textwidth}
+\textbf{``Note that''.} a ogni frequenza
+\begin{equation}
+  S+W=\frac{1}{1+PC}+\frac{PC}{1+PC}=1:
+\end{equation}
+$W$ è ciò che manca a $S$ per fare $1$ (complementare). Per limitare $N$ serve $W$ piccola, per $M'$
+(e in parte $M$) serve $S$ piccola: ``they can't be small at the same time''. A una $\omega$ data sono
+vettori che sommati danno $1$: due vettori corti non ci arrivano. Grandi tutti e due invece sì, con
+fasi quasi opposte: è il picco vicino all'attraversamento.
+\end{minipage}\hfill
+\begin{minipage}{0.28\textwidth}
+\centering
+\begin{tikzpicture}[x=2.9cm, y=2.9cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-0.08,0) -- (1.2,0) node[below] {Re};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.08) -- (0,0.62) node[left] {Im};
+  \fill (1,0) circle (0.9pt) node[below] {$1$};
+  \draw[thick, -{Stealth[length=2mm]}] (0,0) -- node[above left] {$W(j\omega)$} (0.62,0.42);
+  \draw[thick, -{Stealth[length=2mm]}] (0.62,0.42) -- node[above right] {$S(j\omega)$} (1,0);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{Sul diagramma di Bode.} dalla funzione d'anello $PC$, con $\omega_{gc}$ l'attraversamento
+($|PC(j\omega_{gc})|=1$):
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item basse frequenze, $|PC|\gg1$: $1+PC\simeq PC$ -> $W\simeq1$ (0~dB) e $S\simeq\frac{1}{PC}$,
+        lo specchio di $|PC|$ rispetto a 0~dB;
+  \item alte frequenze, $|PC|\ll1$: $1+PC\simeq1$ -> $W\simeq PC$ e $S\simeq1$;
+  \item vicino a $\omega_{gc}$ nessuna delle due: $|1+PC|$ dipende dalla fase; con un margine di fase
+        piccolo $PC(j\omega_{gc})$ è vicino a $-1$ -> picco di $|S|$ e di $|W|$.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.37\textwidth}
+\centering
+\begin{tikzpicture}[x=1.45cm, y=0.4cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-1.5,0) -- (1.75,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (-1.5,-3.3) -- (-1.5,3.4) node[left] {dB};
+  \node[left] at (-1.5,0) {$0$};
+  \begin{scope}
+    \clip (-1.5,-3.2) rectangle (1.6,3.2);
+    \draw plot coordinates {(-1.50,3.00) (-1.45,2.90) (-1.40,2.80) (-1.35,2.70) (-1.30,2.60) (-1.25,2.50) (-1.20,2.40) (-1.15,2.30) (-1.10,2.20) (-1.05,2.10) (-1.00,2.00) (-0.95,1.89) (-0.90,1.79) (-0.85,1.69) (-0.80,1.59) (-0.75,1.49) (-0.70,1.38) (-0.65,1.28) (-0.60,1.17) (-0.55,1.07) (-0.50,0.96) (-0.45,0.85) (-0.40,0.74) (-0.35,0.62) (-0.30,0.50) (-0.25,0.38) (-0.20,0.25) (-0.15,0.12) (-0.10,-0.02) (-0.05,-0.16) (0.00,-0.31) (0.05,-0.46) (0.10,-0.62) (0.15,-0.79) (0.20,-0.96) (0.25,-1.13) (0.30,-1.31) (0.35,-1.50) (0.40,-1.69) (0.45,-1.88) (0.50,-2.08) (0.55,-2.28) (0.60,-2.49) (0.65,-2.70) (0.70,-2.91) (0.75,-3.13) (0.80,-3.36) (0.85,-3.59) (0.90,-3.60) (0.95,-3.60) (1.00,-3.60) (1.05,-3.60) (1.10,-3.60) (1.15,-3.60) (1.20,-3.60) (1.25,-3.60) (1.30,-3.60) (1.35,-3.60) (1.40,-3.60) (1.45,-3.60) (1.50,-3.60)};
+    \draw[very thick] plot coordinates {(-1.50,0.00) (-1.45,0.00) (-1.40,0.00) (-1.35,0.00) (-1.30,0.00) (-1.25,0.00) (-1.20,0.00) (-1.15,0.00) (-1.10,0.00) (-1.05,0.00) (-1.00,0.01) (-0.95,0.01) (-0.90,0.01) (-0.85,0.01) (-0.80,0.01) (-0.75,0.02) (-0.70,0.02) (-0.65,0.03) (-0.60,0.03) (-0.55,0.04) (-0.50,0.05) (-0.45,0.06) (-0.40,0.08) (-0.35,0.10) (-0.30,0.12) (-0.25,0.14) (-0.20,0.17) (-0.15,0.18) (-0.10,0.19) (-0.05,0.16) (0.00,0.09) (0.05,-0.05) (0.10,-0.22) (0.15,-0.43) (0.20,-0.65) (0.25,-0.88) (0.30,-1.11) (0.35,-1.33) (0.40,-1.56) (0.45,-1.78) (0.50,-2.00) (0.55,-2.22) (0.60,-2.44) (0.65,-2.66) (0.70,-2.88) (0.75,-3.11) (0.80,-3.34) (0.85,-3.57) (0.90,-3.60) (0.95,-3.60) (1.00,-3.60) (1.05,-3.60) (1.10,-3.60) (1.15,-3.60) (1.20,-3.60) (1.25,-3.60) (1.30,-3.60) (1.35,-3.60) (1.40,-3.60) (1.45,-3.60) (1.50,-3.60)};
+    \draw[thick, densely dashed] plot coordinates {(-1.50,-3.00) (-1.45,-2.90) (-1.40,-2.80) (-1.35,-2.70) (-1.30,-2.60) (-1.25,-2.50) (-1.20,-2.40) (-1.15,-2.30) (-1.10,-2.19) (-1.05,-2.09) (-1.00,-1.99) (-0.95,-1.89) (-0.90,-1.78) (-0.85,-1.68) (-0.80,-1.58) (-0.75,-1.47) (-0.70,-1.36) (-0.65,-1.25) (-0.60,-1.14) (-0.55,-1.03) (-0.50,-0.91) (-0.45,-0.78) (-0.40,-0.66) (-0.35,-0.52) (-0.30,-0.38) (-0.25,-0.24) (-0.20,-0.09) (-0.15,0.06) (-0.10,0.20) (-0.05,0.32) (0.00,0.39) (0.05,0.41) (0.10,0.40) (0.15,0.35) (0.20,0.30) (0.25,0.25) (0.30,0.20) (0.35,0.17) (0.40,0.13) (0.45,0.11) (0.50,0.08) (0.55,0.06) (0.60,0.05) (0.65,0.04) (0.70,0.03) (0.75,0.02) (0.80,0.02) (0.85,0.01) (0.90,0.01) (0.95,0.01) (1.00,0.00) (1.05,0.00) (1.10,0.00) (1.15,0.00) (1.20,0.00) (1.25,0.00) (1.30,0.00) (1.35,0.00) (1.40,0.00) (1.45,0.00) (1.50,0.00)};
+  \end{scope}
+  \draw[densely dotted] (-0.11,-3.2) -- (-0.11,2.4) node[above] {$\omega_{gc}$};
+  \node[right] at (-1.35,2.75) {$|PC|$};
+  \node[above] at (-0.85,0.1) {$|W|$};
+  \node[right] at (-0.8,-1.6) {$|S|$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Sensitività]
+$S+W=1$. Fino a $\omega_{gc}$ $W\simeq1$ (l'uscita segue il riferimento), oltre cala come $|PC|$:
+$\omega_{gc}$ è circa la banda dell'anello chiuso. Nel grafico $PC=\frac{1}{s(s+1)(0{,}1s+1)}$,
+$\omega_{gc}=0{,}78$, margine $47^\circ$, $|S|_{max}=1{,}6$.
+\end{soluzione}
+

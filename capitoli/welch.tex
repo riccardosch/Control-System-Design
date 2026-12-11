@@ -1,0 +1,16 @@
+\inizio[8pt]
+\enlargethispage{2\baselineskip}
+\section{Metodo di Welch}
+\etichetta{welch}
+\lezione{L13}
+
+\paragraph{Problema.} con il rumore la DFT di un solo blocco è irregolare. \textbf{Idea:} record di $M>N$
+campioni -> $K$ blocchi di $N$ (sovrapposti o no) -> DFT di ciascuno -> \emph{media}.
+
+\begin{soluzione}[Metodo di Welch]
+\begin{equation}
+  \overline{|Y_m|}=\frac1K\sum_{i=1}^{K}\big|\mathrm{dft}_i(y)_m\big|
+\end{equation}
+La media non abbassa il fondo, ma ne riduce le fluttuazioni -> le righe si distinguono dal rumore.
+\end{soluzione}
+

@@ -1,0 +1,119 @@
+\inizio[8pt]
+\newpage
+\section{Analizzatore di funzioni di trasferimento}
+\etichetta{analizzatore}
+\lezione{L13}
+
+\subsection{Una frequenza alla volta}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Analizzatore (TFA).} strumento che genera sinusoidi: programmo frequenza iniziale,
+finale e numero di punti, spaziatura lineare o logaritmica (log -> punti equidistanti sul
+Bode).\\
+Comincia a raccogliere solo quando il transitorio è finito.\\
+Stessa cosa con il computer: sinusoide -> attendo -> DFT -> $Y_\ell/U_\ell$ -> cambio
+frequenza.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.8cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,-0.75) rectangle (3,1.05);
+  \draw[thick] plot[domain=0:11, samples=200] (\x,{0.45*sin(3*\x r - 1.2 r)+0.45*sin(1.2 r)*exp(-\x/0.9)+0.3*(1-exp(-\x/0.9))});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,-0.75) -- (11.4,-0.75) node[below] {$t$};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (0,-0.85) -- (3,-0.85)
+    node[midway, below=2pt] {scarto};
+  \draw[decorate, decoration={brace, amplitude=3pt, mirror}] (3,-0.85) -- (11,-0.85)
+    node[midway, below=2pt] {analizzo (regime)};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Limiti.} operazione \emph{lunga}: una frequenza alla volta, e per ognuna aspetto la
+fine del transitorio. Frequenze poche e lontane -> posso perdere risonanze e antirisonanze.
+
+\subsection{Il chirp}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+Sinusoide con frequenza che cresce nel tempo e ampiezza modulata:
+\begin{equation}
+  u_d(k)=A_0+w(k)\,\sin\big[\omega_k\,(kT)\big],
+\end{equation}
+\begin{equation}
+  \omega_k=\omega_{START}+\frac kN\,(\omega_{END}-\omega_{START}),
+\end{equation}
+\begin{equation}
+  w(k)=A\,\mathrm{sat}\Big[\frac{k}{0{,}1N}\Big]\,\mathrm{sat}\Big[\frac{N-k}{0{,}1N}\Big].
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.7cm, font=\scriptsize,
+  declare function={w(\x)=min(1,\x)*min(1,10-\x);}]
+  \draw[dashed] plot[domain=0:10, samples=40] (\x,{w(\x)});
+  \draw[dashed] plot[domain=0:10, samples=40] (\x,{-w(\x)});
+  \draw plot[domain=0:10, samples=500] (\x,{w(\x)*sin((2*\x+0.55*\x*\x) r)});
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.6,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.2) -- (0,1.4);
+  \node[left] at (0,1) {$A$};
+  \node[below] at (1,-1) {$0{,}1N$}; \node[below] at (9,-1) {$0{,}9N$};
+  \draw[densely dotted] (1,-1) -- (1,1); \draw[densely dotted] (9,-1) -- (9,1);
+\end{tikzpicture}
+\end{minipage}
+
+\bigskip
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize]
+  \draw[thick] (0,0.7) -- (10,3.2);
+  \draw[densely dotted] (0,0.7) -- (-0.0,0.7); \draw[densely dotted] (10,0) -- (10,3.2) -- (0,3.2);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8) node[left] {$\omega_k$};
+  \node[left] at (0,0.7) {$\omega_{START}$}; \node[left] at (0,3.2) {$\omega_{END}$};
+  \node[below] at (10,0) {$N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize frequenza $\omega_k$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize,
+  declare function={w(\x)=min(1,\x)*min(1,10-\x);}]
+  \draw[thick] plot[domain=0:10, samples=60] (\x,{3.2*w(\x)});
+  \draw[densely dotted] (1,0) -- (1,3.2); \draw[densely dotted] (9,0) -- (9,3.2);
+  \draw[densely dotted] (0,3.2) -- (10,3.2);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8) node[left] {$w$};
+  \node[left] at (0,3.2) {$A$};
+  \node[below] at (1,0) {$0{,}1N$}; \node[below] at (9,0) {$0{,}9N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize inviluppo $w(k)$}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=0.30cm, y=0.55cm, font=\scriptsize]
+  \draw[thick] plot[domain=0:10, samples=500] (\x,{1.6+1.6*sin((2*\x+0.55*\x*\x) r)});
+  \draw[densely dotted] (0,1.6) -- (10,1.6);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (10.9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,3.8);
+  \node[left] at (0,3.2) {$1$}; \node[left] at (0,0) {$-1$}; \node[left] at (0,1.6) {$0$};
+  \node[below] at (10,0) {$N$};
+\end{tikzpicture}\\[1mm]
+{\footnotesize $\sin[\omega_k\,(kT)]$}
+\end{minipage}
+
+\smallskip
+\noindent $A_0$ offset; $w$ trapezio ($\mathrm{sat}$ fra 0 e 1) -> ``start slowly and end slowly'':
+niente transitori bruschi all'inizio e alla fine.\\
+Spettro circa \emph{piatto} fra $\omega_{START}$ e $\omega_{END}$, nullo fuori -> tutte le
+frequenze della banda eccitate: nessuna risonanza resta scoperta.
+
+\begin{soluzione}[Strategia]
+\begin{equation}
+  \text{chirp: visione d'insieme veloce}
+  \;\freccia\;
+  \text{una frequenza alla volta attorno ai punti critici}.
+\end{equation}
+Passo largo dove non succede nulla, fitto vicino a risonanze e antirisonanze -> veloce e preciso.
+\end{soluzione}
+

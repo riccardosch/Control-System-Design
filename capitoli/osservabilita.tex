@@ -1,0 +1,76 @@
+\inizio[8pt]
+\newpage
+\section{Osservabilità e stima dello stato}
+\etichetta{osservabilita}
+\lezione{L17}
+\compatto
+
+\paragraph{Il problema.} tutto quello visto finora ha bisogno delle variabili di stato, ma potremmo
+non averle tutte: per il costo dei sensori, o perché alcune non sono accessibili. Si possono
+stimare, a condizione che il sistema sia \emph{osservabile}. Il sistema discreto è
+\begin{equation}
+  \Sigma=\{\Phi,\Gamma,H\}:\qquad x(k+1)=\Phi x(k)+\Gamma u(k),\qquad y(k)=Hx(k).
+\end{equation}
+
+\begin{definizione}[Sistema duale e osservabilità]
+Il \emph{duale} di $\Sigma$ è $\Sigma_d=\{\Phi^\top,H^\top,\Gamma^\top\}$: si traspone la matrice
+dinamica e si scambiano ingresso e uscita ($H^\top$ diventa la matrice d'ingresso, $\Gamma^\top$
+quella d'uscita). $\Sigma$ è \emph{completamente osservabile} se $\Sigma_d$ è completamente
+raggiungibile, cioè se ha rango pieno
+\begin{equation}
+  \mathcal R_d=\big[H^\top,\ \Phi^\top H^\top,\ \dots,\ (\Phi^\top)^{n-1}H^\top\big].
+\end{equation}
+\end{definizione}
+\noindent
+Trasponendo si ottiene la matrice di osservabilità, con lo stesso rango: è il criterio di Kalman
+(Unità \ref{cu:allocazione_poli}, cap.~\ref{c:allocazione_poli}),
+\begin{equation}
+  \mathcal O=\big[H;\ H\Phi;\ \dots;\ H\Phi^{n-1}\big]=\mathcal R_d^\top
+  \qquad(\text{righe una sotto l'altra}).
+\end{equation}
+
+\paragraph{Perché $\mathcal O$ dice se lo stato si ricostruisce} (non detto dal prof). senza
+ingresso $y(0)=Hx(0)$, $y(1)=H\Phi x(0)$, \dots, quindi $[y(0);\ \dots;\ y(n-1)]=\mathcal O\,x(0)$:
+con rango pieno il sistema lineare ha una sola soluzione, e dalle misure ricavo $x(0)$ e tutti gli
+stati successivi; altrimenti stati iniziali diversi danno le stesse uscite. Massa discreta (Unità \ref{cu:schema_regolazione},
+cap.~\ref{c:schema_regolazione}): se misuro la posizione, $H=[1\ \ 0]$,
+$\mathcal O=\left[\begin{smallmatrix}1&0\\1&T\end{smallmatrix}\right]$, $\det\mathcal O=T\neq0$:
+osservabile (la velocità da due posizioni successive); se misuro solo la velocità, $H=[0\ \ 1]$,
+$\mathcal O=\left[\begin{smallmatrix}0&1\\0&1\end{smallmatrix}\right]$ ha rango $1$: dalla velocità
+non so dove sia la massa.
+
+\paragraph{La catena.} il prof conclude con
+\begin{align}
+  \Sigma\ \text{completamente osservabile}
+  &\iff \Sigma_d\ \text{completamente raggiungibile}\\
+  &\iff \exists\,L^\top:\ \Phi^\top-H^\top L^\top\ \text{ha autovalori arbitrari}:
+\end{align}
+la seconda equivalenza è l'allocazione dei poli (Unità \ref{cu:allocazione_poli}, cap.~\ref{c:allocazione_poli}) sul duale, con $L^\top$ come
+guadagno. E una matrice e la sua trasposta hanno gli stessi autovalori:
+$\big(\Phi^\top-H^\top L^\top\big)^\top=\Phi-LH$, la matrice che governa l'errore di stima.
+
+\paragraph{Lo stimatore} (Unità \ref{cu:disturbi_non_persistenti}, cap.~\ref{c:disturbi_non_persistenti}, dove l'uscita era $C$). una copia del modello, corretta
+dalla differenza fra uscita misurata e uscita stimata; il prof lo chiama predittore (la stima al passo
+$k+1$ con le misure fino a $k$). Con l'errore $\varepsilon=x-\hat x$:
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u(k)+L\big[y(k)-H\hat x(k)\big]
+  \;\freccia\;
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k):
+\end{equation}
+l'ingresso sparisce e l'errore evolve da solo; con gli autovalori dentro il cerchio unitario
+$\varepsilon\to0$, e se sono vicini all'origine ci va in fretta.
+
+\begin{soluzione}[Stima dello stato]
+$\Sigma$ osservabile -> il duale è raggiungibile -> i poli dello stimatore, gli autovalori di
+$\Phi-LH$, si mettono dove si vuole, e l'errore di stima va a zero rapidamente quanto si desidera.
+La dualità è un trucco di calcolo: allocazione dei poli su $(\Phi^\top,H^\top)$, si trova $L^\top$
+e lo si traspone.
+\end{soluzione}
+\begin{lstlisting}
+L = acker(Phi', H', poli_stimatore)';   % l'apice traspone
+eig(Phi - L*H)                          % verifica: i poli dello stimatore
+\end{lstlisting}
+\noindent
+La regola pratica dei libri, che il prof spiega nella lezione successiva (cap.~\ref{c:velocita_stimatore}\stessaunita{velocita_stimatore} e \ref{c:poli_stimatore}\stessaunita{poli_stimatore}): poli dello
+stimatore più veloci di quelli della retroazione, così la stima converge prima che il controllo la usi.
+

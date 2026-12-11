@@ -1,0 +1,108 @@
+\inizio[8pt]
+\newpage
+\section{Disturbi non persistenti}
+\etichetta{disturbi_non_persistenti}
+\lezione{L15}
+\compatto
+
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Un campione sbagliato.} molto difficili da prevedere, ma a volte è facile cancellarne
+l'effetto. Un EMI (``someone gets in your room and turns on the neon light'') rende un campione
+completamente sbagliato. Prima dell'A/D conviene un passa-basso, anche una media mobile su pochi
+campioni: un impulso breve e ampio viene molto attenuato, anche se spalmato sui campioni vicini
+(``this course will provide you a Swiss knife of tools'').
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.55cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-0.3,0) -- (6.6,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-0.2) -- (0,3.3);
+  \foreach \k in {0,...,4,6} \node at (\k,{0.6+0.45*\k-0.03*\k*\k}) {$\times$};
+  \node at (5,3.0) {$\times$}; \node[right] at (5,3.0) {errato};
+  \draw[densely dashed] (3,{0.6+1.35-0.27}) -- (5,{0.6+1.35-0.27+2*(0.45-0.21)});
+  \draw (5,{0.6+1.35-0.27+2*(0.45-0.21)}) circle (3pt);
+  \node[below] at (5,{0.6+1.35-0.27+2*(0.45-0.21)-0.12}) {$\tilde y(k)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Errori nel mondo digitale.} un bit del buffer dell'A/D cambia valore (un telefono vicino che
+riceve una chiamata): se è un bit alto la misura cambia moltissimo. Con 8 bit il secondo bit vale
+$2^6/2^8=25\%$ del fondo scala ($10010011=147$ -> $11010011=211$). Col computer si rilevano e si
+compensano. Criterio per una misura sospetta:
+\begin{equation}
+  |y(k)-y(k-1)|\ \ge\ \Delta y,\qquad \Delta y=\text{massima variazione attesa fra due campioni}.
+\end{equation}
+
+\paragraph{Rimedio 1: tengo il precedente.} $y(k)\leftarrow y(k-1)$: scarto la misura e tengo quella
+affidabile. Con una sequenza di errori non funziona.
+
+\paragraph{Rimedio 2: predizione lineare.} prolungo la retta per gli ultimi due campioni:
+\begin{equation}
+  \tilde y(k)=y(k-1)+\frac{y(k-1)-y(k-2)}{T}\,T=2y(k-1)-y(k-2);
+\end{equation}
+se $|y(k)-\tilde y(k)|>\Delta y_{max}$ uso $\tilde y(k)$. Es. $y(k-2)=0{,}50$, $y(k-1)=0{,}80$ ->
+$\tilde y(k)=1{,}10$; se leggo $y(k)=0$ con $\Delta y_{max}=0{,}1$ uso $1{,}10$. È una predizione a un
+passo (anche con un polinomio di ordine più alto): non tiene conto della dinamica.
+
+\medskip
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Rimedio 3: lo stimatore.} ``better one'': uso il modello del sistema (il prof scrive $A$, $B$ al
+posto di $\Phi$, $\Gamma$), con una copia del modello corretta dalla misura:
+\begin{equation}
+  \hat x(k+1)=\Phi\,\hat x(k)+\Gamma\,u(k)+L\big(y(k)-C\hat x(k)\big).
+\end{equation}
+L'errore $\varepsilon=x-\hat x$ evolve come $\varepsilon(k+1)=(\Phi-LC)\,\varepsilon(k)$: va a zero con
+gli autovalori di $\Phi-LC$ dentro il cerchio (sistema osservabile, $L$ con \texttt{place}).
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u(k)$};
+  \node[block, right=8mm of u] (p) {$P\ (\Phi,\Gamma,C)$};
+  \node[right=6mm of p] (y) {$y(k)$};
+  \node[block, below=7mm of p] (e) {stimatore};
+  \node[below=4mm of e] (xh) {$\hat y(k+1)=C\,\hat x(k+1)$};
+  \draw[sig] (u) -- (p); \draw[sig] (p) -- (y);
+  \coordinate (ub) at ($(u.east)!0.5!(p.west)$); \fill (ub) circle (1pt);
+  \coordinate (yb) at ($(p.east)!0.5!(y.west)$); \fill (yb) circle (1pt);
+  \draw[sig] (ub) |- (e); \draw[sig] (yb) |- (e); \draw[sig] (e) -- (xh);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+Stessa regola: se $|y(k+1)-\hat y(k+1)|>\Delta_{max}$ uso $\hat y$; ora la predizione tiene conto
+della dinamica (ingresso e stato attuale). Diagnostica: troppe sostituzioni -> avviso al livello di
+controllo superiore.
+
+\begin{soluzione}[Campioni anomali]
+Criterio $|y(k)-y(k-1)|\ge\Delta y$, poi al posto della misura sospetta: il campione precedente, la
+predizione lineare $2y(k-1)-y(k-2)$ oppure, meglio, la predizione dello stimatore $C\hat x(k+1)$.
+\end{soluzione}
+
+\noindent
+In simulazione (posizione di un motore con ingresso noto, $T=10$~ms, $\Delta y=3\max|y(k)-y(k-1)|$,
+autovalori di $\Phi-LC$ in $0{,}6$ e $0{,}7$), errore massimo residuo:
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}
+\begin{tabular}{lccc}
+\hline
+ & (1) precedente & (2) predizione lineare & (3) stimatore \\
+\hline
+un campione errato & $3{,}6\cdot10^{-3}$ & $4{,}9\cdot10^{-4}$ & $5{,}4\cdot10^{-5}$ \\
+tre consecutivi & $1{,}1\cdot10^{-1}$ & $1{,}7\cdot10^{-3}$ & $1{,}2\cdot10^{-4}$ \\
+\hline
+\end{tabular}
+\end{center}
+Con tre errori di fila il rimedio 1 si blocca: dopo tre passi fermo sullo stesso valore, i campioni
+buoni si sono allontanati più di $\Delta y$ e vengono scartati anche loro.
+
+\medskip
+\noindent
+La domanda che apre la lezione successiva: ``what is the response of the feedback system to a
+disturbance?'' -> cap.~\ref{c:sensitivita}\stessaunita{sensitivita}.
+

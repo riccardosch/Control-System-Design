@@ -1,0 +1,92 @@
+\inizio[8pt]
+\newpage
+\section{Il principio di separazione}
+\etichetta{principio_separazione}
+\lezione{L18}
+\compatto
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Lo schema.} un riepilogo da Teoria dei sistemi: lo stimatore (EST) collegato alla retroazione
+dallo stato. Il riferimento diventa lo stato di riferimento $x_r=N_xr$ (Unità \ref{cu:stato_riferimento_nx}, cap.~\ref{c:stato_riferimento_nx});
+$x_r-\hat x$, con lo stato \emph{stimato}, passa per $K$ e dà l'ingresso $u$ del processo. Lo
+stimatore riceve ingresso e uscita del processo ed è costruito sulle stesse matrici $\Phi$, $\Gamma$,
+$H$, più la $L$ che decide quanto in fretta l'errore di stima va a zero.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[block, right=4mm of r] (nx) {$N_x$};
+  \node[sum, right=7mm of nx] (s) {};
+  \node[block, right=5mm of s] (k) {$K$};
+  \node[block, right=9mm of k] (sys) {$\Sigma$};
+  \node[right=7mm of sys] (y) {$y$};
+  \node[block, below=5mm of sys] (est) {EST};
+  \draw[sig] (r) -- (nx);
+  \draw[sig] (nx) -- node[above] {$x_r$} (s);
+  \draw[sig] (s) -- (k);
+  \draw[sig] (k) -- node[above] {$u$} coordinate[pos=0.5] (pu) (sys); \fill (pu) circle (1pt);
+  \draw[sig] (sys) -- coordinate[pos=0.45] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (pu) |- (est); \draw[sig] (py) |- (est);
+  \draw[sig] (est) -- ++(0,-8mm) -| node[pos=0.95, left] {$-$} node[pos=0.25, below] {$\hat x$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Le equazioni dell'insieme.} per comodità $r=0$, quindi $u(k)=-K\hat x(k)$. Dalla
+definizione dell'errore, $\hat x=x-\varepsilon$:
+\begin{equation}
+  x(k+1)=\Phi x(k)-\Gamma K\big(x(k)-\varepsilon(k)\big)=(\Phi-\Gamma K)\,x(k)+\Gamma K\,\varepsilon(k),
+  \qquad
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k).
+\end{equation}
+Sono due ``macchine'', una per l'errore e una per lo stato del sistema controllato. Il prof le mette in
+un unico vettore $z=[\varepsilon;\ x]$ (non è lo stato aumentato con l'integratore dell'Unità \ref{cu:azione_integrale},
+cap.~\ref{c:azione_integrale}):
+\begin{equation}
+  z(k+1)=\begin{bmatrix}\varepsilon(k+1)\\x(k+1)\end{bmatrix}
+  =\underbrace{\begin{bmatrix}\Phi-LH&0\\\Gamma K&\Phi-\Gamma K\end{bmatrix}}_{\Phi^*}
+  \begin{bmatrix}\varepsilon(k)\\x(k)\end{bmatrix}:
+\end{equation}
+lo zero in alto a destra dice che l'errore non dipende dallo stato, cioè evolve da solo.
+
+\paragraph{Il polinomio caratteristico.} il determinante di una matrice triangolare a blocchi è il
+prodotto dei determinanti dei blocchi sulla diagonale (caso scalare:
+$\det\left[\begin{smallmatrix}a&0\\c&d\end{smallmatrix}\right]=ad$, qualunque sia $c$):
+\begin{equation}
+  \alpha(z)=\det(zI-\Phi^*)
+  =\det\begin{bmatrix}zI-\Phi+LH&0\\-\Gamma K&zI-\Phi+\Gamma K\end{bmatrix}
+  =\alpha_E(z)\,\alpha_C(z),
+\end{equation}
+con $\alpha_E(z)=\det(zI-\Phi+LH)$ (stimatore) e $\alpha_C(z)=\det(zI-\Phi+\Gamma K)$ (retroazione).
+Negli appunti (pag.~3) la seconda componente di $z(k+1)$ è scritta $x(k-1)$: un refuso per $x(k+1)$.
+A voce il prof chiama $\Phi^*$ ``block diagonal'', ma ha $\Gamma K$ sotto la diagonale: è
+\emph{triangolare} a blocchi, e il risultato non cambia.
+
+\begin{soluzione}[Principio di separazione]
+Gli autovalori dell'insieme retroazione più stimatore sono quelli di $\Phi-\Gamma K$ (fissati da $K$)
+più quelli di $\Phi-LH$ (fissati da $L$): $\alpha(z)=\alpha_E(z)\,\alpha_C(z)$ (separation property).
+Quindi $K$ e $L$ si progettano in modo indipendente: $K$ decide la velocità con cui lo stato va a
+zero, $L$ quella con cui va a zero l'errore di stima.
+\end{soluzione}
+
+\paragraph{Però l'insieme contiene tutte e due le dinamiche.} da un ingresso qualunque a un'uscita
+qualunque (una componente dello stato, l'uscita o l'ingresso), con lo stimatore e con lo stato misurato:
+\begin{equation}
+  W_{i,o}(z)=\frac{N(z)}{\alpha_E(z)\,\alpha_C(z)}
+  \qquad\text{contro}\qquad
+  W_{i,o}(z)=\frac{N'(z)}{\alpha_C(z)}.
+\end{equation}
+A voce: stimatore e retroazione si progettano in modo indipendente, ma quello che si ottiene contiene
+sia la dinamica dello stimatore sia quella del controllo.
+
+\noindent
+Una precisione (non detta dal prof): il riferimento entra allo stesso modo nel processo e nello
+stimatore (tutti e due ricevono lo stesso $u$), quindi non eccita l'errore di stima:
+$\varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k)$ non contiene $r$. Nella $W_{ry}$ i poli dello stimatore
+si cancellano con altrettanti zeri e resta solo $\alpha_C$ (verificato sulla massa del cap.~\ref{c:massa_stimatore}\stessaunita{massa_stimatore}: con lo
+stimatore la $W_{ry}$ coincide con quella a stato misurato, per qualunque $L$). Compaiono invece nella
+risposta ai disturbi che lo stimatore non vede, al rumore di misura e all'errore iniziale di stima
+(cap.~\ref{c:poli_stimatore}\stessaunita{poli_stimatore} e \ref{c:stato_stimato_disturbi}\stessaunita{stato_stimato_disturbi}): proprio le risposte per cui lo stimatore deve essere veloce.
+

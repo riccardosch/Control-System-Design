@@ -1,0 +1,93 @@
+\inizio[8pt]
+\newpage
+\section{Lo stato di riferimento \texorpdfstring{$N_x$}{Nx}}
+\etichetta{stato_riferimento_nx}
+\lezione{L17}
+\compatto
+
+\paragraph{L'obiettivo.} riferimento costante $r$, voglio $y\to r$ per $t\to\infty$: devo portare il
+sistema in un equilibrio in cui $y=r$. Primo passo: convertire $r$ in uno stato di equilibrio
+\begin{equation}
+  x_r=N_x\,r,\qquad H_r\,x_r=y=r .
+\end{equation}
+Perché il libro scrive $H_r$ e non $H$: le uscite possono essere molte, $H_r$ seleziona quella da
+portare al livello del riferimento.
+
+\paragraph{La massa.} $r$ è la posizione voluta, e l'unico equilibrio è con velocità zero (cap.~\ref{c:equilibri_nucleo}\stessaunita{equilibri_nucleo}):
+\begin{equation}
+  x_{1r}=r,\quad x_{2r}=0
+  \;\freccia\;
+  N_x=\begin{bmatrix}1\\0\end{bmatrix},\qquad H_rN_x=[1\ \ 0]\begin{bmatrix}1\\0\end{bmatrix}=1 .
+\end{equation}
+Il prof disegna $N_x$ come un blocco con due uscite, $x_{1r}=r$ e $x_{2r}=0$. A voce: lo so perché
+conosco la struttura degli equilibri; per un sistema più complesso, intuizione o studio analitico.
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Due volani e una molla torsionale.} inerzie $J_1$ e $J_2$ unite da una molla di rigidezza
+$k$; la coppia $\tau$ agisce su $J_1$, $J_2$ è libero. Il prof ragiona a intuito (``potete
+verificarlo voi''):
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item tipo 2, per le proprietà inerziali, come la massa;
+  \item equilibrio con coppia zero e molla scarica, $\Delta\vartheta=\vartheta_1-\vartheta_2=0$:
+        altrimenti la molla riallinea i volani.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[scale=0.82, font=\scriptsize]
+  \draw[thick, fill=white] (0,0.5) -- (1.4,0.5) arc (90:-90:0.25 and 0.5) -- (0,-0.5);
+  \draw[thick, fill=white] (0,0) ellipse (0.25 and 0.5);
+  \node at (0.7,-0.8) {$J_1$};
+  \draw[thick] (1.65,0) -- (1.95,0);
+  \draw[thick, decorate, decoration={coil, aspect=0.5, segment length=2.2mm, amplitude=1.8mm}]
+    (1.95,0) -- (3.2,0);
+  \node at (2.58,0.5) {$k$};
+  \draw[thick] (3.2,0) -- (3.55,0);
+  \draw[thick, fill=white] (3.8,0.5) -- (5.2,0.5) arc (90:-90:0.25 and 0.5) -- (3.8,-0.5);
+  \draw[thick, fill=white] (3.8,0) ellipse (0.25 and 0.5);
+  \node at (4.5,-0.8) {$J_2$};
+  \node at (0.7,0.8) {$\vartheta_1$}; \node at (4.5,0.8) {$\vartheta_2$};
+  \draw (-1.1,0) -- (-0.25,0);
+  \draw[-{Stealth[length=1.6mm]}] (-0.75,-0.33) arc (-120:120:0.38);
+  \node at (-1.25,0.5) {$\tau$};
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  x=\begin{bmatrix}\vartheta_1\\\dot\vartheta_1\\\vartheta_2\\\dot\vartheta_2\end{bmatrix}
+  \;\freccia\;
+  \bar x=\begin{bmatrix}\alpha\\0\\\alpha\\0\end{bmatrix},\ \
+  N_x=\begin{bmatrix}1\\0\\1\\0\end{bmatrix};
+  \qquad
+  x'=\begin{bmatrix}\vartheta_1\\\dot\vartheta_1\\\Delta\vartheta\\\Delta\dot\vartheta\end{bmatrix}
+  \;\freccia\;
+  N_x'=\begin{bmatrix}1\\0\\0\\0\end{bmatrix}.
+\end{equation}
+Volani ruotati dello stesso angolo, fermi, senza torsione. Con $x'$ (la torsione al posto di
+$\vartheta_2$, solo algebra) l'equilibrio è $[\alpha\ 0\ 0\ 0]^\top$. In tutti i casi il riferimento
+per l'uscita diventa lo stato di equilibrio che corrisponde a quella uscita. Negli appunti lo stato è
+$[\vartheta_1\ \dot\vartheta_1\ \vartheta_2\ \vartheta_1]^\top$: l'ultimo è un refuso per
+$\dot\vartheta_2$.
+
+\paragraph{Verifica con il modello fisico} (non svolta dal prof). Newton per le rotazioni; la molla
+dà la coppia $k\,\Delta\vartheta$, che frena $J_1$ e trascina $J_2$:
+\begin{equation}
+  \begin{gathered}
+    J_1\ddot\vartheta_1=\tau-k(\vartheta_1-\vartheta_2)\\
+    J_2\ddot\vartheta_2=k(\vartheta_1-\vartheta_2)
+  \end{gathered}
+  \;\freccia\;
+  F=\begin{bmatrix}0&1&0&0\\-k/J_1&0&k/J_1&0\\0&0&0&1\\k/J_2&0&-k/J_2&0\end{bmatrix}.
+\end{equation}
+$F\bar x=0$: le righe 1 e 3 danno $\bar x_2=\bar x_4=0$ (fermi), la 2 dà $\bar x_1=\bar x_3$ (molla
+scarica): confermato. Autovalori: $0$ doppio (il tipo 2) e $\pm j\sqrt{k(1/J_1+1/J_2)}$ (i volani
+oscillano uno contro l'altro). Uscita $\vartheta_2$: $H_r=[0\ 0\ 1\ 0]$ e $H_rN_x=1$.
+
+\peresame{} il prof chiede al massimo modelli $2\times2$ (o $3\times3$ aumentati): i volani servono
+per il ragionamento, non per i conti.
+
+\begin{soluzione}[Lo stato di riferimento]
+$x_r=N_x\,r$, con $x_r$ di equilibrio e $H_rN_x=I$, così $y=H_rx_r=r$. Massa:
+$N_x=[1\ \ 0]^\top$; due volani: $N_x=[1\ 0\ 1\ 0]^\top$.
+\end{soluzione}
+

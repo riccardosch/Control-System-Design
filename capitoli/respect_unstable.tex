@@ -1,0 +1,76 @@
+\inizio[8pt]
+\newpage
+\section{Lettura: Respect the Unstable}
+\etichetta{respect_unstable}
+\lezione{L17}
+\compatto
+
+G.~Stein, \emph{Respect the Unstable}, IEEE Control Systems Magazine, agosto 2003: il testo della
+prima Bode Lecture (1989). È arrivato con i materiali della lezione 17, ma a lezione il prof non lo
+cita: è l'approfondimento del cap.~\ref{c:teorema_bode}\stessaunita{teorema_bode}.
+
+\paragraph{Il messaggio.} il controllo non è solo matematica astratta: contano le conseguenze
+fisiche, e i sistemi pericolosi sono spesso instabili ad anello aperto. Su di essi valgono tre fatti:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item sono fondamentalmente, e in modo quantificabile, più difficili da controllare di quelli
+        stabili;
+  \item il controllore è critico per il funzionamento: se si guasta, il sistema diverge;
+  \item l'anello chiuso è stabile solo \emph{localmente}: con un attuatore limitato in ampiezza o in
+        velocità, un disturbo o un comando troppo grande lo fanno divergere.
+\end{enumerate}
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{La conservazione della terra.} Stein legge il teorema di Bode come una legge di
+conservazione: l'integrale di $\ln|S|$ è lo stesso qualunque controllore si usi. Chiama questa
+quantità ``dirt'' (terra): il progettista è come chi scava un fosso, sposta la terra da un punto
+all'altro ma non la elimina mai. Con il processo stabile il totale è zero; con poli instabili è
+$\pi\sum_i\mathrm{Re}[p_i]>0$: più amplificazione che attenuazione.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.78cm, y=0.62cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) -- plot coordinates {(0.00,-2.400) (0.09,-2.068) (0.18,-1.777) (0.28,-1.520) (0.37,-1.292) (0.46,-1.088) (0.55,-0.905) (0.65,-0.740) (0.74,-0.590) (0.83,-0.453) (0.92,-0.327) (1.01,-0.210) (1.11,-0.102) (1.20,-0.002)} -- cycle;
+  \fill[pattern=dots] plot coordinates {(1.20,-0.002) (1.31,0.107) (1.41,0.207) (1.52,0.299) (1.63,0.384) (1.74,0.461) (1.85,0.531) (1.95,0.594) (2.06,0.649) (2.17,0.696) (2.28,0.736) (2.38,0.769) (2.49,0.793) (2.60,0.810) (2.71,0.818) (2.81,0.820) (2.92,0.813) (3.03,0.800) (3.14,0.780) (3.25,0.754) (3.35,0.722) (3.46,0.685) (3.57,0.643) (3.68,0.597) (3.78,0.549) (3.89,0.498) (4.00,0.446) (4.11,0.393) (4.22,0.341) (4.32,0.290) (4.43,0.241) (4.54,0.195) (4.65,0.152) (4.75,0.113) (4.86,0.080) (4.97,0.051) (5.08,0.029) (5.18,0.013) (5.29,0.003) (5.40,-0.000)} -- cycle;
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (7.4,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-2.5) -- (0,1.4) node[above] {$\ln|S|$};
+  \draw[thick] plot coordinates {(0.00,-2.400) (0.10,-2.042) (0.20,-1.731) (0.30,-1.459) (0.40,-1.220) (0.50,-1.008) (0.60,-0.820) (0.70,-0.650) (0.80,-0.496) (0.90,-0.356) (1.00,-0.228) (1.10,-0.110) (1.20,-0.001) (1.30,0.100) (1.40,0.194) (1.50,0.281) (1.60,0.361) (1.70,0.435) (1.80,0.503) (1.90,0.564) (2.00,0.619) (2.10,0.667) (2.20,0.709) (2.30,0.744) (2.40,0.773) (2.50,0.795) (2.60,0.810) (2.70,0.818) (2.80,0.820) (2.90,0.815) (3.00,0.805) (3.10,0.788) (3.20,0.766) (3.30,0.738) (3.40,0.706) (3.50,0.670) (3.60,0.630) (3.70,0.587) (3.80,0.541) (3.90,0.494) (4.00,0.446) (4.10,0.397) (4.20,0.348) (4.30,0.301) (4.40,0.255) (4.50,0.211) (4.60,0.170) (4.70,0.132) (4.80,0.098) (4.90,0.069) (5.00,0.044) (5.10,0.025) (5.20,0.011) (5.30,0.002) (5.40,-0.000) (6.00,-0.000) (7.00,-0.000)};
+  \draw[densely dashed] (5.75,-1.6) -- (5.75,1.1) node[above] {$\Omega_a$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Schizzo qualitativo con poli instabili: l'area a puntini (amplificazione) supera
+quella tratteggiata (attenuazione) e deve stare prima di $\Omega_a$.\par}
+\end{minipage}
+
+\begin{definizione}[Banda disponibile]
+La frequenza $\Omega_a$ oltre la quale il sistema reale non è più noto con precisione: modi
+strutturali, campionamento, attuatori, non linearità. Oltre $\Omega_a$ l'anello deve avere guadagno
+basso, quindi $|S|\simeq1$ e $\ln|S|\simeq0$: gli integrali di Bode vanno di fatto da $0$ a
+$\Omega_a$, come in discreto fino a $\Omega_N$. Il cucchiaio d'acqua nell'oceano (cap.~\ref{c:teorema_bode}\stessaunita{teorema_bode}) non
+funziona davvero: l'effetto materasso ad acqua è inevitabile.
+\end{definizione}
+
+\paragraph{Gli esempi.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{manico di scopa in equilibrio}: polo instabile circa $\sqrt{g/L}$; più il bastone è
+        corto, più è veloce rispetto alla banda di una persona (circa 2~Hz): sotto il mezzo metro è
+        impossibile;
+  \item \emph{aereo sperimentale X-29}: polo instabile a $6$~rad/s contro una banda disponibile di
+        circa $40$~rad/s (modo strutturale della fusoliera, campionamento a 80~Hz). Bode dava una
+        sensitività minima di circa $1{,}75$, incompatibile con i margini richiesti: nessun gruppo di
+        progetto riuscì a fare meglio;
+  \item \emph{Gripen JAS-39} (incidente del 1989) e \emph{Chernobyl} (1986): stabilità solo locale,
+        con attuatori limitati in velocità (superfici di comando dell'aereo, barre di controllo del
+        reattore) e, a Chernobyl, sicurezze disattivate dagli operatori.
+\end{itemize}
+
+\begin{soluzione}[Respect the unstable]
+Con poli instabili $p_i$ la terra da spostare è $\pi\sum_i\mathrm{Re}[p_i]$, e va sistemata tutta
+sotto la banda disponibile $\Omega_a$. Regola pratica dell'articolo: $\Omega_a$ almeno dieci volte il
+polo instabile.
+\end{soluzione}
+\noindent
+Due immagini utili per raccontare il teorema di Bode: la terra che si sposta e non sparisce, la
+banda disponibile che limita dove metterla.
+

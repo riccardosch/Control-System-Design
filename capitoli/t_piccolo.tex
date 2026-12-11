@@ -1,0 +1,129 @@
+\inizio
+\newpage
+\section{\texorpdfstring{$T$ troppo piccolo}{T troppo piccolo}}
+\etichetta{t_piccolo}
+\lezione{L9}
+
+\paragraph{Il problema.} il prof si limita a \emph{elencare} i problemi: esistono strumenti che li
+risolvono, ma bisogna sapere che ci sono, ``otherwise you go straight''.
+
+\paragraph{Poli ammassati vicino a 1.} polo in $-10$, $p_d=\e^{-10T}$: con $T=10^{-3}$~s
+$0{,}99005$; $10^{-5}$~s $0{,}99990$; $10^{-6}$~s $0{,}999990$. Per $pT$ piccolo (Taylor):
+\begin{equation}
+  \e^{pT}=1+pT+\frac{(pT)^2}{2}+\dots
+  \;\freccia\;
+  p_d\approx1+pT\ \xrightarrow{\;T\to0\;}\ 1 .
+\end{equation}
+
+\paragraph{Due poli.} $-10$ e $-20$ (differenza del $100\%$); a $T=10^{-6}$~s:
+\begin{equation}
+  p_{d1}-p_{d2}=0{,}999990-0{,}999980=10^{-5}
+  \;\freccia\;
+  p_{d1}-p_{d2}\approx(p_1-p_2)\,T,
+\end{equation}
+cioè lo $0{,}001\%$: la differenza si schiaccia di un fattore $T$.
+
+\begin{soluzione}[Bit e frequenza di campionamento]
+Per distinguere i poli discreti serve una rappresentazione interna con molti bit, e il numero di bit
+\emph{cresce con la frequenza di campionamento}: $T\downarrow$ -> $\#\text{bit}\uparrow$.
+\end{soluzione}
+Es.: con 16 bit frazionari (passo $2^{-16}\approx1{,}5\cdot10^{-5}$) $p_{d1}$ e $p_{d2}$ vengono
+arrotondati allo stesso valore -> un polo doppio (in $-15{,}26$): il filtro passa-basso progettato
+(angoli a $10$ e $20$) diventa un solo angolo e subito $-40$~dB/decade. ``It's not precisely what I
+wanted to replicate.''
+
+\paragraph{La forma espansa è peggio.} nell'equazione alle differenze (Unità \ref{cu:dal_cd_al_codice}, cap. \ref{c:dal_cd_al_codice}) il
+denominatore moltiplicato:
+\begin{equation}
+  (z-p_{d1})(z-p_{d2})
+  \;\freccia\;
+  z^2-\underbrace{(p_{d1}+p_{d2})}_{\#\text{bit}}\,z+\underbrace{p_{d1}\,p_{d2}}_{2\,\#\text{bit}} .
+\end{equation}
+Il prodotto richiede il doppio dei bit; la separazione dei poli è nascosta nel discriminante
+$(p_{d1}-p_{d2})^2=10^{-10}$ (``this makes it even worse''): con pochi bit i poli si fondono,
+diventano complessi o uno va in $z=1$ (integratore!).
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Realizzazione in cascata.} spezzo in blocchi del primo ordine: ogni polo rappresentato da
+solo. ``Never do the long way'', anche se la cascata è meno efficiente nel calcolo.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=7mm, minimum width=8mm}]
+  \node (u) {$u(k)$};
+  \node[block, right=4mm of u] (b1) {$\dfrac{b_0z+b_1}{z-p_{d1}}$};
+  \node[block, right=8mm of b1] (b2) {$\dfrac{1}{z-p_{d2}}$};
+  \node[right=4mm of b2] (y) {$y(k)$};
+  \draw[sig] (u) -- (b1); \draw[sig] (b1) -- node[above] {$w(k)$} (b2); \draw[sig] (b2) -- (y);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  w(k)=p_{d1}\,w(k-1)+b_0\,u(k)+b_1\,u(k-1)
+  \;\freccia\;
+  y(k)=p_{d2}\,y(k-1)+w(k-1).
+\end{equation}
+In memoria ci sono $p_{d1}$ e $p_{d2}$, non somma e prodotto.
+
+\paragraph{Variabili di stato.} stesso problema: $\e^{AT}\to I$ per $T\to0$, tutti gli
+autovalori di $\Phi$ vanno a $1$.
+
+\paragraph{Operatore delta.} (Graham Goodwin) quando si è costretti a campionare molto veloce
+(modi lenti e veloci nello stesso sistema): non calcolo lo stato futuro ma il suo
+\emph{incremento}.
+\begin{equation}
+  x_d(k+1)-x_d(k)=(\Phi-I)\,x_d(k)+\Gamma\,u_d(k)
+  \;\freccia\;
+  x_d(k+1)-x_d(k)=T\,\tilde A\,x_d(k)+T\,\tilde B\,u_d(k),
+\end{equation}
+\begin{equation}
+  \tilde A=\frac{\e^{AT}-I}{T},\quad \tilde B=\frac{\Gamma}{T}
+  \;\freccia\;
+  \tilde\lambda=\frac{\e^{\lambda T}-1}{T}=\lambda+\frac{\lambda^2T}{2}+\dots\ \xrightarrow{\;T\to0\;}\ \lambda .
+\end{equation}
+Ciò che è separato in continuo resta separato in discreto ($\tilde\lambda_1\approx-10$,
+$\tilde\lambda_2\approx-20$). Approccio complesso, usato raramente.
+
+\medskip
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{Pseudo-derivata.} è la derivata all'indietro del segnale quantizzato $y_q$, a gradini
+di passo $q$:
+{\small
+\begin{equation}
+  y_{der}(k)=\frac{y_q(k)-y_q(k-1)}{T}
+  \;\freccia[\Zt]\;
+  \frac{Y_{der}(z)}{Y_q(z)}=\frac{1-z^{-1}}{T}.
+\end{equation}}%
+$y_q$ cambia solo a multipli di $q$ -> impulsi isolati alti multipli di $q/T$, separati da zeri:
+``it's nothing like the time derivative''. Es.: $y_q=0,0,q,q,q,3q,4q,4q,3q$ -> grafico.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.62cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.5) -- (0,2.8) node[above] {$y_{der}$};
+  \foreach \k/\v in {0/0,1/0,2/1,3/0,4/0,5/2,6/1,7/0,8/-1}
+    {\draw[thick] (\k,0) -- (\k,\v); \fill (\k,\v) circle (1.6pt);}
+  \draw (0.12,1) -- (-0.12,1) node[left] {$\frac qT$};
+  \draw (0.12,2) -- (-0.12,2) node[left] {$\frac{2q}{T}$};
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent L'altezza degli impulsi \emph{cresce quando $T$ diminuisce}: encoder con $q=10^{-3}$~rad,
+$T=1$~ms -> un salto dà $1$~rad/s per un campione; con $T=0{,}1$~ms dà $10$~rad/s, ma la velocità
+vera è la stessa. Rimedio: passa-basso dopo la derivata, es.\ $\frac{1-a}{1-a\,z^{-1}}$ ($0<a<1$) o
+media mobile $\frac1N\sum_{i=0}^{N-1}z^{-i}$ (prezzo: un ritardo). In laboratorio: velocità del
+motore dalla posizione dell'encoder, da filtrare (altrimenti vibrazioni).
+
+\begin{soluzione}[Evitare una frequenza di campionamento eccessiva]
+Non serve, e richiede più bit sia nei calcoli sia nei coefficienti; in più rende più alti gli impulsi
+della pseudo-derivata.
+\end{soluzione}
+\noindent Ogni bit in più costa (es.\ il micro-specchio LiDAR su FPGA del gruppo del prof: parole dimensionate
+al minimo). Scegliere i bit dato $T$ è difficile: MATLAB ha il Fixed Point Blockset (oggi
+Fixed-Point Designer), che simula l'effetto della quantizzazione di parametri e calcoli.
+

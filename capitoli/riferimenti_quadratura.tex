@@ -1,0 +1,95 @@
+\inizio[8pt]
+\newpage
+\section{Riferimenti in quadratura}
+\etichetta{riferimenti_quadratura}
+\lezione{L15}
+\compatto
+
+\paragraph{La derivata filtrata.} se il generatore dà solo $\theta^*$, due derivatori $s$ non sono
+realizzabili: uso la versione filtrata della derivata,
+\begin{equation}
+  \tilde{\dot\theta}^*=\frac{s}{s\tau+1}\,\theta^*\simeq\dot\theta^*
+  \qquad\text{se }\theta^*\text{ ha banda }[0,\omega_{max}],\ \ \omega_{max}\ll\frac1\tau .
+\end{equation}
+Nell'identificazione i filtri su ingresso e uscita si compensavano (Unità \ref{cu:parte_nota}, cap. \ref{c:parte_nota}); qui no: resta
+uno sfasamento.
+
+\paragraph{Non in quadratura.} due filtri in cascata e $\theta^*=\sin\omega t$:
+\begin{equation}
+  \tilde{\dot\theta}^*=\omega\cos(\omega t+\varphi_1),\qquad
+  \tilde{\ddot\theta}^*=-\omega^2\sin(\omega t+\varphi_1+\varphi_2),\qquad
+  \varphi_1=\varphi_2=-\arctan(\omega\tau):
+\end{equation}
+posizione, velocità e accelerazione dovrebbero essere sfasate di $90^\circ$ esatti l'una dall'altra, qui
+non lo sono (``not in quadrature'').
+
+\medskip
+\noindent
+\begin{minipage}{0.48\textwidth}
+\textbf{Il generatore in quadratura.} ``a bit tricky but very effective'': due integratori in cascata
+con una retroazione dall'uscita di ciascuno (``more or less a state feedback''). Con $x$ l'uscita del
+secondo integratore, al nodo:
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$\theta^*$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=7mm of s] (i1) {$\frac1s$};
+  \node[block, right=7mm of i1] (i2) {$\frac1s$};
+  \node[block, right=6mm of i2] (k) {$k_1$};
+  \node[right=4mm of k] (y) {$\theta_{out}$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$\ddot x$} (i1);
+  \draw[sig] (i1) -- node[above] {$\dot x$} (i2); \draw[sig] (i2) -- node[above] {$x$} (k);
+  \draw[sig] (k) -- (y);
+  \coordinate (a) at ($(i1.east)!0.5!(i2.west)$);
+  \coordinate (b) at ($(i2.east)!0.5!(k.west)$);
+  \fill (a) circle (1pt); \fill (b) circle (1pt);
+  \node[block] (f2) at ($(i1)+(0,-9mm)$) {$k_2$};
+  \node[block] (f1) at ($(i1)+(0,-17mm)$) {$k_1$};
+  \draw[sig] (a) |- (f2); \draw[sig] (b) |- (f1);
+  \draw[sig] (f2) -| (s); \draw (f1) -| node[pos=0.97, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  s^2X=\Theta^*-k_2\,sX-k_1X
+  \;\freccia\;
+  \frac{\Theta_{out}}{\Theta^*}=\frac{k_1X}{\Theta^*}=\frac{k_1}{s^2+k_2s+k_1}
+  =\frac{\omega_n^2}{s^2+2\zeta\omega_ns+\omega_n^2}.
+\end{equation}
+
+\paragraph{Taratura.} confrontando i denominatori:
+\begin{equation}
+  \omega_n=\sqrt{k_1}\ \ \text{(dove il modulo inizia a scendere)},\qquad
+  \zeta=\frac{k_2}{2\sqrt{k_1}}\ \ \text{(come ci arriva)}:
+\end{equation}
+ottengo il secondo ordine che voglio, per esempio un Butterworth, $\zeta=1/\sqrt2$ (Unità \ref{cu:regole_scelta_t}, cap. \ref{c:regole_scelta_t}).
+Con $\zeta<1/\sqrt2$ c'è risonanza ($|G(j\omega_n)|=\frac{1}{2\zeta}$).
+
+\paragraph{Le tre uscite.} il punto chiave non è il filtro ma i segnali interni: $x=\theta_{out}/k_1$
+all'uscita del secondo integratore, $\dot x$ all'uscita del primo, $\ddot x$ al suo ingresso. Per $k_1$
+danno $\theta_{out}$, $\dot\theta_{out}$, $\ddot\theta_{out}$: una l'esatta derivata dell'altra, perché
+collegate da integratori, ``in relative quadrature, no phase shift''.
+
+\begin{soluzione}[Generatore in quadratura]
+\begin{equation}
+  \frac{\Theta_{out}}{\Theta^*}=\frac{k_1}{s^2+k_2s+k_1},\qquad \omega_n=\sqrt{k_1},\quad
+  \zeta=\frac{k_2}{2\sqrt{k_1}},
+\end{equation}
+$k_1x$, $k_1\dot x$, $k_1\ddot x$ = posizione, velocità e accelerazione, in quadratura esatta: vanno bene
+come riferimento e per il feedforward, con $\theta_{out}\simeq\theta^*$ se $\omega_n\gg\omega_{max}$.
+\end{soluzione}
+
+\noindent
+Es. segnale a 1~Hz: derivatori filtrati con taglio a 20~Hz ritardano di $2{,}86^\circ$ ciascuno -> fra
+velocità e posizione $87{,}1^\circ$ invece di $90^\circ$; con il generatore ($\omega_n=2\pi\cdot20$,
+$\zeta=0{,}707$) $\theta_{out}$ è in ritardo di $4^\circ$ su $\theta^*$, ma i tre segnali sono a $90{,}0^\circ$
+esatti fra loro: stesso ritardo per tutti, quindi coerenti. La derivata filtrata è ``very simple'', il
+generatore ``more rooted'' e corretto.
+
+\paragraph{Riassumendo.} se il feedforward è corretto $\theta\simeq\theta^*$, quindi $e\to0$ e
+$u_{fb}\to0$: il feedforward limita l'intervento della retroazione, che interviene solo se qualcosa
+cambia o se entra un disturbo. Il feedforward chiede di conoscere $P$ e $\theta^*$ con le sue derivate
+(per il motore fino alla seconda). E se $P$ cambia? E con i disturbi? -> cap. \ref{c:disturbi_schema}\stessaunita{disturbi_schema}.
+

@@ -1,0 +1,116 @@
+\inizio
+\newpage
+\section{Esempi con ritardo}
+\etichetta{esempi_ritardo}
+\lezione{L7, L8}
+
+\paragraph{Integratore senza ritardo.} $P(s)=1/s$, $\dot x=u_H$, $y=x$ -> $A=0$, $B=1$, $C=1$,
+$D=0$:
+\begin{equation}
+  \Phi=\e^{0}=1,\quad \Gamma=\int_0^T d\sigma=T
+  \;\freccia\;
+  P_d(z)=C(zI-\Phi)^{-1}\Gamma=\frac{T}{z-1}.
+\end{equation}
+Polo in $\e^{0\cdot T}=1$, nessuno zero (ingresso $1$ per un periodo -> rampa che in $T$ vale $T$).
+
+\paragraph{Con il ritardo.} $T=1$~s, $\Delta=0{,}6$~s (grande apposta, per vedere l'effetto):
+\begin{align}
+  \Gamma_0=\int_0^{T-\Delta}d\sigma=T-\Delta
+    &\;\freccia\; \Gamma_0=0{,}4 \\
+  \Gamma_1=\e^{0}\int_0^{\Delta}d\sigma=\Delta
+    &\;\freccia\; \Gamma_1=0{,}6 .
+\end{align}
+\begin{equation}
+  x_d(k+1)=x_d(k)+0{,}4\,u_d(k)+0{,}6\,u_d(k-1).
+\end{equation}
+Pesi = durate: il comando attuale agisce per $0{,}4$~s, quello precedente per $0{,}6$~s.
+
+\paragraph{Stato aumentato.} con $D=0$:
+\begin{equation}
+  \Phi^*=\begin{bmatrix}1&0{,}6\\0&0\end{bmatrix},\quad
+  \Gamma^*=\begin{bmatrix}0{,}4\\1\end{bmatrix},\quad
+  C^*=\begin{bmatrix}1&0\end{bmatrix}.
+\end{equation}
+Inversa $2\times2$: scambio la diagonale, cambio segno agli altri, divido per il determinante.
+\begin{align}
+  zI-\Phi^*=\begin{bmatrix}z-1&-0{,}6\\0&z\end{bmatrix}
+    &\;\freccia\; (zI-\Phi^*)^{-1}=\frac{1}{z(z-1)}\begin{bmatrix}z&0{,}6\\0&z-1\end{bmatrix} \\
+  C^*\,\mathrm{adj}(zI-\Phi^*)=\begin{bmatrix}z&0{,}6\end{bmatrix}
+    &\;\freccia\; C^*\,\mathrm{adj}(zI-\Phi^*)\,\Gamma^*=0{,}4z+0{,}6.
+\end{align}
+
+\begin{soluzione}[Integratore con ritardo $\Delta=0{,}6\,T$]
+\begin{equation}
+  P_{dd}(z)=\frac{0{,}4z+0{,}6}{z\,(z-1)}=\frac{0{,}4\,(z+1{,}5)}{z\,(z-1)}.
+\end{equation}
+Poli in $1$ (integratore) e in $0$ (ritardo): ``as promised'' il denominatore cresce di uno. Uno
+\emph{zero in $-1{,}5$} che $1/s$ non ha, fuori dal cerchio unitario.
+\end{soluzione}
+
+\begin{definizione}[Inversa instabile]
+Un sistema discreto ha inversa instabile se ha zeri fuori dal cerchio unitario -> problemi nel
+progetto diretto (cap. \ref{c:progetto_diretto}\stessaunita{progetto_diretto} e \ref{c:cancellazione_zeri}\stessaunita{cancellazione_zeri}). Non insormontabili, ma bisogna saperlo \emph{prima} di progettare.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Caso generale.} stesso conto con $\Gamma_0=T-\Delta$ e $\Gamma_1=\Delta$; lo zero dipende
+solo dal rapporto $\Delta/T$:
+\begin{equation}
+  P_{dd}(z)=\frac{(T-\Delta)\,z+\Delta}{z\,(z-1)}
+  \;\freccia\;
+  z_0=-\frac{\Delta}{T-\Delta}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=4.2cm, y=0.36cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,-1) rectangle (1,-6.2);
+  \draw[-{Stealth[length=1.6mm]}] (0,0) -- (1.12,0) node[below] {$\Delta/T$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-6.4) -- (0,0.9) node[left] {$z_0$};
+  \draw[thick, domain=0:0.861, samples=80] plot (\x,{-\x/(1-\x)});
+  \foreach \x/\l in {0.5/0{,}5, 1/1} \draw (\x,0.15) -- (\x,-0.15) node[above=3pt] {$\l$};
+  \draw (0.02,-1) -- (-0.02,-1) node[left] {$-1$};
+  \draw[dashed] (0.5,0) -- (0.5,-1);
+  \fill (0.6,-1.5) circle (1.6pt);
+  \node[right, fill=white, inner sep=1pt] at (0.63,-1.5) {$-1{,}5$};
+  \node[fill=white, inner sep=1pt] at (0.3,-4.2) {zero instabile};
+\end{tikzpicture}
+\end{minipage}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $|z_0|>1$ per $\Delta>T-\Delta$: \emph{instabile per $\Delta>T/2$}.
+  \item $\Delta=0$: zero in $0$, cancella il polo in $0$ -> $T/(z-1)$.
+  \item $\Delta\to T$: zero all'infinito -> $T/[z(z-1)]$, un passo intero di ritardo.
+\end{itemize}
+
+\paragraph{$\boldsymbol{10/(s+10)}$ con ritardo.} compito del prof: $T=0{,}1$~s, $\Delta=0{,}065$~s
+(appunti; nella registrazione $0{,}067$~s). $A=-10$, $B=1$, $C=10$, $D=0$:
+\begin{align}
+  \Phi=\e^{-10T}=\e^{-1}
+    &\;\freccia\; \Phi\simeq0{,}3679 \\
+  \Gamma_0=\int_0^{T-\Delta}\e^{-10\sigma}d\sigma=\frac{1-\e^{-10(T-\Delta)}}{10}
+    &\;\freccia\; \Gamma_0\simeq0{,}02953 \\
+  \Gamma_1=\e^{-10(T-\Delta)}\int_0^{\Delta}\e^{-10\sigma}d\sigma
+    &\;\freccia\; \Gamma_1=\e^{-10(T-\Delta)}\,\frac{1-\e^{-10\Delta}}{10}\simeq0{,}03368 .
+\end{align}
+Stessa struttura dell'integratore:
+\begin{equation}
+  \Phi^*=\begin{bmatrix}\Phi&\Gamma_1\\0&0\end{bmatrix},\ \
+  \Gamma^*=\begin{bmatrix}\Gamma_0\\1\end{bmatrix},\ \
+  C^*=\begin{bmatrix}10&0\end{bmatrix}
+  \;\freccia\;
+  (zI-\Phi^*)^{-1}=\frac{1}{z(z-\Phi)}\begin{bmatrix}z&\Gamma_1\\0&z-\Phi\end{bmatrix}.
+\end{equation}
+
+\begin{soluzione}[$10/(s+10)$ con ritardo: $T=0{,}1$~s, $\Delta=0{,}065$~s]
+\begin{equation}
+  P_{dd}(z)=\frac{10\,(\Gamma_0z+\Gamma_1)}{z\,(z-\Phi)}
+  \;\freccia\;
+  P_{dd}(z)\simeq\frac{0{,}2953\,z+0{,}3368}{z\,(z-0{,}3679)} .
+\end{equation}
+Zero in $-1{,}14$: instabile, perché $\Delta>T/2$ (con $\Delta=0{,}067$~s in $-1{,}25$).
+$P_{dd}(1)=1=P(0)$: il ritardo non cambia il guadagno statico.
+\end{soluzione}
+\noindent Senza ritardo era $P_d(z)=\frac{1-\e^{-1}}{z-\e^{-1}}$ (Unità \ref{cu:esempio_guadagno_statico}, cap. \ref{c:esempio_guadagno_statico}): il ritardo aggiunge il
+polo in $0$ e lo zero. ``An exercise that you will do once in your life''.
+

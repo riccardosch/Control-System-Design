@@ -1,0 +1,85 @@
+\inizio[8pt]
+\section{Il feedforward e i suoi limiti}
+\etichetta{feedforward_limiti}
+\lezione{L15}
+\compatto
+
+\paragraph{Il risultato del laboratorio.} il motore in forma parametrica, ingresso la tensione e
+uscita la velocità; con la posizione basta aggiungere un integratore:
+\begin{equation}
+  P(s)=\frac{\Omega(s)}{V_a(s)}=\frac{k}{s+p}
+  \;\freccia\;
+  P^*(s)=\frac{\Theta(s)}{V_a(s)}=\frac{k}{s+p}\cdot\frac1s .
+\end{equation}
+In discreto (\texttt{invfreqz}) $P_d(z)=\frac{k_dz^{-1}}{1-p_dz^{-1}}$; per la posizione il prof moltiplica
+per $\frac{Tz^{-1}}{1-z^{-1}}$ (Eulero in avanti sui campioni di velocità). Non è l'equivalente ZOH
+esatto di $P^*(s)$: l'equivalente di un prodotto non è il prodotto degli equivalenti, perché fra i due
+blocchi non c'è una tenuta. Per $T$ piccolo la differenza è trascurabile (``it will be the same'');
+quello esatto si calcola con \texttt{c2d} su tutta $P^*(s)$.
+
+\paragraph{Che cosa ce ne facciamo?} ``How do we exploit this knowledge?'' In retroazione, per il
+progetto analitico (luogo delle radici, progetto diretto dell'Unità \ref{cu:progetto_diretto}, cap. \ref{c:progetto_diretto}, retroazione dallo
+stato); e in feedforward, l'uso approfondito qui.
+
+\paragraph{L'idea.} conosco $P$ e so realizzarne l'inversa: la metto prima del processo (Unità \ref{cu:inversione_processo},
+cap. \ref{c:inversione_processo}), in continuo come in discreto:
+\begin{equation}
+  U=P^{-1}\,Y^*
+  \;\freccia\;
+  Y=P\,P^{-1}\,Y^*=Y^* .
+\end{equation}
+Tre avvertenze:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $Y^*$ non può essere arbitrario: per esempio non può avere discontinuità (cap. \ref{c:feedforward_motore}\stessaunita{feedforward_motore});
+  \item $\hat P$ è solo una stima di $P$: uso $\hat P^{-1}$, quindi $Y$ non è esattamente $Y^*$;
+  \item $P$ può non essere invertibile: più poli che zeri -> inversa non propria (Unità \ref{cu:inversione_processo}, cap. \ref{c:inversione_processo});
+        zeri instabili -> inversa instabile (Unità \ref{u:zeri_instabili}).
+\end{enumerate}
+
+\medskip
+\noindent
+\begin{minipage}{0.54\textwidth}
+\textbf{Il filtro $\boldsymbol{F(s)}$.} al posto di $\hat P^{-1}$ uso
+$\tilde P^{-1}=\hat P^{-1}F$, con $F$ di grado relativo maggiore o uguale a quello di $P$: il prodotto è
+proprio, quindi realizzabile. All'inversa arriva il riferimento filtrato $\tilde Y=F\,Y^*$: anche con il
+modello perfetto $Y=\tilde Y\neq Y^*$. ``How much?'' Se $F$ è un passa-basso piatto fino a $\omega_B$ e
+$Y^*$ ha contenuto in frequenza solo sotto $\omega_B$:
+\begin{equation}
+  \tilde Y\simeq Y^*
+  \;\freccia\;
+  Y\simeq Y^* .
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$Y^*$};
+  \node[block, right=4mm of r] (F) {$F$};
+  \node[block, right=6mm of F] (Pi) {$\hat P^{-1}$};
+  \node[block, right=5mm of Pi] (P) {$P$};
+  \node[right=4mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (F); \draw[sig] (F) -- node[above] {$\tilde Y$} (Pi);
+  \draw[sig] (Pi) -- (P); \draw[sig] (P) -- (y);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[x=0.85cm, y=0.9cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) rectangle (2.2,0.7);
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.2,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.4) node[left] {$|F|$};
+  \draw[thick] (0,1) -- (3,1) to[out=0, in=150] (4.8,0.15);
+  \draw[densely dotted] (3,1) -- (3,0) node[below] {$\omega_B$};
+  \node[left] at (0,1) {$1$};
+  \node[fill=white, inner sep=1pt] at (1.1,0.35) {banda di $Y^*$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Feedforward con il filtro]
+\begin{equation}
+  U=\hat P^{-1}(s)\,F(s)\,Y^*(s),\qquad \text{grado relativo di }F\ \ge\ \text{grado relativo di }P,
+\end{equation}
+con $F$ piatto fino a $\omega_B$ e $Y^*$ limitato in banda sotto $\omega_B$. È un approccio ``brute
+force'': limito il contenuto in frequenza del riferimento e rendo realizzabile l'inversa.
+\end{soluzione}
+

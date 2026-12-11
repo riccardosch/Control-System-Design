@@ -1,0 +1,99 @@
+\inizio
+\newpage
+\section{Architettura in tempo reale}
+\etichetta{tempo_reale}
+\lezione{L5}
+
+\noindent
+\begin{minipage}{0.50\textwidth}
+\textbf{L'attore nascosto.} oltre ad A/D, computer e D/A c'è il \emph{clock in tempo reale}
+(RTC): genera un interrupt a cadenza costante, agli istanti $kT$ -> il ciclo leggi-calcola-scrivi
+parte esattamente ogni $T$ (un \texttt{sleep} in un ciclo non lo garantisce).
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node[block] (ad) {A/D};
+  \node[block, right=11mm of ad] (comp) {COMP};
+  \node[block, right=11mm of comp] (da) {D/A};
+  \node[block, below=9mm of comp] (rtc) {RTC};
+  \draw[sig] ($(ad.west)+(-6mm,0)$) node[left] {$y(t)$} -- (ad);
+  \draw[sig] (ad) -- (comp); \draw[sig] (comp) -- (da);
+  \draw[sig] (da) -- ++(6mm,0) node[right] {$u(t)$};
+  \draw[sig] (rtc) -- node[right] {INT@$kT$} (comp);
+  \draw[sig] ($(comp.north)+(-2mm,0)$) -- ++(0,3.5mm) -| node[pos=0.25, above] {SC} (ad.north);
+  \draw[sig] (ad.south) -- ++(0,-3.5mm) -| node[pos=0.25, below] {EOC} ($(comp.south)+(-3mm,0)$);
+  \draw[sig] ($(comp.north)+(2mm,0)$) -- ++(0,3.5mm) -| node[pos=0.25, above] {SC} (da.north);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Un periodo.}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item L'RTC genera l'interrupt all'istante $kT$.
+  \item Il computer manda all'A/D l'inizio conversione (SC); dopo $T_{ADC}$ l'A/D segnala la fine
+        conversione (EOC).
+  \item Calcolo del comando: $T_{CPU}$.
+  \item SC al D/A, conversione in $T_{DAC}$ -> $u(t)$.
+  \item Tempo libero fino a $(k+1)T$: interfaccia uomo-macchina, allarmi, comunicazione con
+        l'host.
+\end{enumerate}
+
+\begin{center}
+\begin{tikzpicture}[x=1.05cm, font=\scriptsize]
+  \draw[pattern=north east lines] (0,0.1) rectangle (2,0.55);
+  \node[fill=white, inner sep=1pt] at (1,0.33) {$T_{ADC}$};
+  \draw[pattern=crosshatch dots] (2,0.1) rectangle (4.5,0.55);
+  \node[fill=white, inner sep=1pt] at (3.25,0.33) {$T_{CPU}$};
+  \draw[pattern=north west lines] (4.5,0.1) rectangle (6,0.55);
+  \node[fill=white, inner sep=1pt] at (5.25,0.33) {$T_{DAC}$};
+  \draw[dashed] (6,0.1) rectangle (10,0.55); \node at (8,0.33) {libero};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (10.6,0) node[below] {$t$};
+  \draw[thick] (0,-0.15) -- (0,0.9) node[above] {INT};
+  \draw[thick] (10,-0.15) -- (10,0.9) node[above] {INT};
+  \node[below] at (0,-0.15) {$kT$}; \node[below] at (10,-0.15) {$(k+1)T$};
+  \node[below] at (2,-0.05) {EOC}; \node[below] at (4.5,-0.05) {SC al D/A};
+\end{tikzpicture}
+\end{center}
+Tutto prima dell'interrupt successivo. Da qui in poi: tempi di conversione e di calcolo nulli
+(il ritardo di calcolo si riprende nell'Unità \ref{u:zeri_instabili}).
+
+\paragraph{Il campionamento distrugge la tempo-invarianza.} gradino $\delta_{-1}(t)$ e lo stesso
+gradino ritardato di $\Delta_1$ e di $\Delta_2$, entrambi minori di $T$:
+
+\noindent
+\begin{minipage}{0.62\textwidth}
+\begin{gather}
+  \delta_{-1}(t)\;\freccia[T]\;1,\,1,\,1,\dots \\
+  \delta_{-1}(t-\Delta_1),\ \delta_{-1}(t-\Delta_2)\;\freccia[T]\;0,\,1,\,1,\dots
+\end{gather}
+Spostamenti diversi dell'ingresso danno lo \emph{stesso} spostamento dei campioni.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=1.0cm, y=1.1cm, font=\scriptsize]
+  \draw[thick] (-0.3,0) -- (0,0) -- (0,1) -- (3.5,1);
+  \draw[dashed] (0,0) -- (0.35,0) -- (0.35,0.92) -- (3.5,0.92);
+  \draw[densely dotted, thick] (0,0) -- (0.75,0) -- (0.75,0.84) -- (3.5,0.84);
+  \foreach \k in {1,2,3}{ \fill (\k,1) circle (1.4pt); \draw[densely dotted] (\k,0) -- (\k,1); }
+  \fill (0,1) circle (1.4pt); \filldraw[fill=white] (0,0) circle (1.4pt);
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (3.8,0) node[below] {$t$};
+  \node[below] at (0,0) {$0$}; \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$}; \node[below] at (3,0) {$3T$};
+  \node[above] at (0.33,1) {$\Delta_1$}; \node[above] at (0.8,1) {$\Delta_2$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Campionamento e tempo-invarianza]
+Per ogni $\Delta\in\,]0,T[$:
+\begin{equation}
+  y(t)=\delta_{-1}(t-\Delta)
+  \;\freccia[T]\;
+  y_d(k)=\delta_{-1}(k-1).
+\end{equation}
+Un ritardo $\Delta<T$ dell'ingresso dà sempre un ritardo $T$ dei campioni -> il campionamento non
+preserva la tempo-invarianza.
+\end{soluzione}
+Il computer legge e agisce solo in istanti precisi: un evento subito dopo la lettura dei sensori
+lo vede alla lettura successiva (come la giostra, o la posta controllata ogni 10 minuti).
+

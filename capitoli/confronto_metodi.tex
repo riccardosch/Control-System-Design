@@ -1,0 +1,29 @@
+\inizio\compatto
+\vspace{-6pt}
+\section{Confronto}
+\etichetta{confronto_metodi}
+\lezione{L3}
+Eulero e Tustin imitano la risposta nel tempo, ma approssimano
+grossolanamente la risposta in frequenza. La corrispondenza poli-zeri preserva picchi di
+risonanza e notch: è il metodo giusto per i \emph{filtri}.
+\paragraph{Perché.} Eulero e Tustin approssimano la derivata -> buoni solo per
+$\omega T\ll1$. Tustin sposta notch e picchi a frequenza più bassa (warping), Eulero li
+smorza. Poli-zeri mette poli e zeri esattamente in $\e^{pT}$ -> picchi e notch restano
+alla frequenza giusta, con la profondità giusta.
+\\
+\vspace{-4pt}
+Polo discreto per $C(s)=\frac{1}{s+a}$:
+\begin{center}
+\small
+\begin{tabular}{lccc}
+\hline
+Metodo & Eulero all'indietro & Tustin & Poli-zeri \\
+\hline
+polo in $z$ & $\dfrac{1}{1+aT}$ & $\dfrac{1-aT/2}{1+aT/2}$ & $\e^{-aT}$ \\[1mm]
+% Eulero in avanti: polo 1-aT, valore 0,9000
+$a=1,\ T=0{,}1$ & $0{,}9091$ & $0{,}9048$ & $0{,}9048$ \\
+\hline
+\end{tabular}
+\end{center}
+Per $aT$ piccolo i metodi coincidono; le differenze crescono all'aumentare di $T$.
+

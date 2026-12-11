@@ -1,0 +1,121 @@
+\inizio[8pt]
+\newpage
+\section{Il feedforward del motore}
+\etichetta{feedforward_motore}
+\lezione{L15}
+\compatto
+
+\paragraph{L'inversa.} ``plant inversion is not always needed'': in meccatronica spesso l'inversa si
+realizza senza filtri. Con la posizione come uscita:
+\begin{equation}
+  P(s)=\frac{\Theta(s)}{V_a(s)}=\frac{k}{s(s+p)}
+  \;\freccia\;
+  P^{-1}(s)=\frac{s^2+sp}{k}=\frac{s^2}{k}+\frac pk\,s .
+\end{equation}
+Un polinomio non è realizzabile come blocco, ma si spezza in un parallelo: $\frac1k\,\ddot\theta^*$,
+con l'\emph{accelerazione} di riferimento $\ddot\theta^*=s^2\theta^*$, e $\frac pk\,\dot\theta^*$, con la
+\emph{velocità} di riferimento $\dot\theta^*=s\theta^*$.
+
+\medskip
+\noindent
+\begin{minipage}{0.52\textwidth}
+\textbf{Feedforward + retroazione.} il generatore di traiettoria (TG) di una CNC conosce in ogni
+istante $\theta^*$, $\dot\theta^*$ e $\ddot\theta^*$: i profili si progettano insieme alla traiettoria e
+non serve derivare nulla. $\frac1k\ddot\theta^*+\frac pk\dot\theta^*=V_{a,ff}$; $\theta^*$ va alla
+retroazione, $e=\theta^*-\theta$ entra in $C(s)$ che dà $V_{a,fb}$; $V_a=V_{a,ff}+V_{a,fb}$. La
+retroazione serve per i disturbi e perché il processo cambia (lubrificazione, usura): tutto
+``senza conoscere la fisica'', bastano $k$ e $p$.
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5.5mm, minimum width=7mm}]
+  \draw (0,-0.35) rectangle (0.8,2.05); \node at (0.4,0.85) {TG};
+  \node[block] (a) at (2.1,1.7) {$\frac1k$};
+  \node[block] (v) at (2.1,1.0) {$\frac pk$};
+  \node[sum] (se) at (1.6,0) {};
+  \node[block] (C) at (2.45,0) {$C$};
+  \node[sum] (sf) at (3.1,1.35) {};
+  \node[sum] (sv) at (3.6,0) {};
+  \node[block] (P) at (4.8,0) {$P$};
+  \node (th) at (5.9,0) {$\theta$};
+  \draw[sig] (0.8,1.7) -- node[above] {$\ddot\theta^*$} (a);
+  \draw[sig] (0.8,1.0) -- node[above] {$\dot\theta^*$} (v);
+  \draw[sig] (0.8,0) -- node[above] {$\theta^*$} (se);
+  \draw[sig] (a) -| (sf); \draw[sig] (v) -| (sf);
+  \draw[sig] (sf) -| node[pos=0.75, right] {$V_{a,ff}$} (sv);
+  \draw[sig] (se) -- (C); \draw[sig] (C) -- (sv);
+  \draw[sig] (sv) -- node[above] {$V_a$} (P); \draw[sig] (P) -- (th);
+  \draw[sig] (5.45,0) -- (5.45,-0.6) -| node[pos=0.95, left] {$-$} (se);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Significato fisico.} dal modello del motore con $L\simeq0$ (Unità \ref{cu:parte_nota}, cap. \ref{c:parte_nota}):
+\begin{equation}
+  k=\frac{k_t}{RJ},\quad p=\frac BJ+\frac{k_t^2}{RJ}
+  \;\freccia\;
+  \frac1k=\frac{RJ}{k_t},\quad \frac pk=\frac{BR}{k_t}+k_t .
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item accelerazione, $\frac{RJ}{k_t}\ddot\theta^*$, letto da destra a sinistra: $J\ddot\theta^*$ è la
+        coppia per accelerare il carico, diviso $k_t$ la corrente che la produce, per $R$ la tensione che
+        la fa scorrere;
+  \item velocità, $\big(\frac{BR}{k_t}+k_t\big)\dot\theta^*$: $k_t\dot\theta^*$ compensa la bemf (cresce con la
+        velocità: per tenere la stessa corrente la tensione deve crescere quanto la bemf);
+        $\frac{BR}{k_t}\dot\theta^*$ compensa l'attrito viscoso.
+\end{itemize}
+``This is the power of the model'': due parametri bastano anche per il feedforward, perché
+corrispondono uno a uno ai parametri fisici. Es. $k_t=0{,}04$, $R=8$, $J=2\cdot10^{-5}$, $B=10^{-6}$:
+$1/k=0{,}004$ e $p/k=0{,}0402$, di cui $0{,}04$ di bemf.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Il riferimento deve essere liscio.} velocità e accelerazione limitate:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\theta^*=\sin\omega t$ da $t=0$: la velocità $\omega\cos\omega t$ salta da $0$ a $\omega$ ->
+        nell'accelerazione un impulso, $\omega\,\delta(t)-\omega^2\sin\omega t$: infattibile;
+  \item $\theta^*=1-\cos\omega t$: velocità $\omega\sin\omega t$ da zero, accelerazione
+        $\omega^2\cos\omega t$ con un gradino ma limitata: fattibile, buona per avviare un asse CNC
+        (``provided that you can accelerate in stepwise form'').
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, y=0.85cm, font=\scriptsize]
+  \foreach \r/\l in {0/\theta^*, 1/\dot\theta^*, 2/\ddot\theta^*} {
+    \node[left] at (-0.25,-\r*0.95) {$\l$};
+    \draw[-{Stealth[length=1.2mm]}] (-0.2,-\r*0.95) -- (2.25,-\r*0.95);
+    \draw[-{Stealth[length=1.2mm]}] (2.75,-\r*0.95) -- (5.2,-\r*0.95);}
+  \node at (1,0.55) {$\sin\omega t$};
+  \node at (4,0.55) {$1-\cos\omega t$};
+  % sin
+  \draw[thick, domain=0:2, samples=40] plot (\x,{0.3*sin(180*\x)});
+  \draw[thick] (-0.2,-0.95) -- (0,-0.95) -- (0,-0.65);
+  \draw[thick, domain=0:2, samples=40] plot (\x,{-0.95+0.3*cos(180*\x)});
+  \draw[thick, -{Stealth[length=1.4mm]}] (0,-1.9) -- (0,-1.45);
+  \draw[thick, domain=0:2, samples=40] plot (\x,{-1.9-0.3*sin(180*\x)});
+  % 1-cos
+  \begin{scope}[xshift=2.85cm]
+    \draw[thick, domain=0:2, samples=40] plot (\x,{0.15*(1-cos(180*\x))});
+    \draw[thick, domain=0:2, samples=40] plot (\x,{-0.95+0.3*sin(180*\x)});
+    \draw[thick] (-0.1,-1.9) -- (0,-1.9) -- (0,-1.6);
+    \draw[thick, domain=0:2, samples=40] plot (\x,{-1.9+0.3*cos(180*\x)});
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Feedforward del motore]
+\begin{equation}
+  V_{a,ff}=\frac{RJ}{k_t}\,\ddot\theta^*+\Big(\frac{BR}{k_t}+k_t\Big)\dot\theta^*
+  =\frac1k\,\ddot\theta^*+\frac pk\,\dot\theta^*,
+  \qquad V_a=V_{a,ff}+V_{a,fb},
+\end{equation}
+con $\theta^*$, $\dot\theta^*$ e $\ddot\theta^*$ limitati.
+\end{soluzione}
+
+\noindent
+Es. ($k=250$, $p=10{,}05$, $k_p=2$, $\theta^*=1-\cos\pi t$): errore massimo $0{,}069$~rad con la sola
+retroazione, $1{,}1\cdot10^{-6}$~rad con feedforward esatto ($V_{a,fb}\approx0$), $0{,}017$~rad con
+$\hat k=0{,}8\,k$: la retroazione corregge l'errore di modello.
+

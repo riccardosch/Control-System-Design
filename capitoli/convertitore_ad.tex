@@ -1,0 +1,119 @@
+\inizio
+\newpage
+\section{Convertitore A/D e quantizzazione}
+\etichetta{convertitore_ad}
+\lezione{L4, L5}
+
+\paragraph{Catena.} il segnale si ``affetta'' prima nel tempo (campionatore), poi nell'ampiezza
+(quantizzatore); la divisione per $q$ dà l'intero, cioè un segnale numerico:
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node (y) {$y(t)$};
+  \coordinate[right=6mm of y] (c);
+  \draw (y) -- (c); \draw[thick] (c) -- ++(0.45,0.28);
+  \node[below, font=\scriptsize] at ($(c)+(0.25,-0.05)$) {$T$};
+  \node[block, right=24mm of c, minimum width=16mm] (Q) {quantizzatore\\[-1mm] passo $q$};
+  \node[block, right=14mm of Q] (iq) {$\dfrac1q$};
+  \node[right=11mm of iq] (M) {$M\in[0,\,2^N-1]$};
+  \draw[sig] ($(c)+(0.55,0)$) -- node[above] {$y_d(kT)\in\mathbb{R}$} (Q);
+  \draw[sig] (Q) -- node[above] {$y_q(kT)$} (iq);
+  \draw[sig] (iq) -- node[above] {intero} (M);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Caratteristiche.} escursione d'ingresso: bipolare $[-V_{FS},V_{FS}]$ o unipolare
+$[0,V_{FS}]$ (nel corso; es.\ $[0,\,3{,}3~\text{V}]$ nei microcontrollori). $N$ bit, conversione
+lineare: $0$~V $\to00\dots0$, $V_{FS}\to11\dots1$ (a meno di un passo).
+
+\begin{definizione}[Passo di quantizzazione]
+A/D unipolare a $N$ bit: $2^N$ livelli sull'escursione $V_{FS}$,
+\begin{equation}
+  q=\frac{V_{FS}}{2^N}.
+\end{equation}
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.48\textwidth}
+\textbf{Arrotondamento.} $y_d\in\,]Mq-\frac q2,\,Mq+\frac q2]$ -> $y_q=Mq$, codifica
+$M=y_q/q\in\mathbb{N}$. Errore $e_q=v_i-v_q$ a dente di sega: $e_q\in[-\frac q2,\frac q2]$, in
+media nullo.
+
+\smallskip
+\textbf{Troncamento.} $y_d\in[Mq,\,(M+1)q[$ -> $y_q=Mq$ (\texttt{floor}): $e_q\in[0,q]$,
+\emph{distorto}, sempre dalla stessa parte (in media $q/2$) -> integrato si accumula.
+
+\smallskip
+\textbf{Equivalenza.} quantizzare con passo $q$ e dividere per $q$ $\equiv$ dividere per $q$ e
+arrotondare all'intero: \texttt{round(v/q)}.
+\end{minipage}\hfill
+\begin{minipage}{0.50\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.5cm, font=\scriptsize]
+  % arrotondamento
+  \draw[dashed] (0,0) -- (4,4);
+  \draw[thick] (0,0) -- (0.5,0);
+  \foreach \m in {1,2,3}{ \draw[thick] ({\m-0.5},\m) -- ({\m+0.5},\m); }
+  \draw[thick] (3.5,4) -- (4,4);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.5,0) node[below] {$v_i$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.2) -- (0,4.6) node[left] {$v_q$};
+  \node[below] at (0.5,0) {$\frac q2$}; \node[below] at (1.5,0) {$\frac{3q}2$};
+  \node[left] at (0,1) {$q$}; \node[left] at (0,2) {$2q$};
+  \node at (2.2,5.4) {arrotondamento};
+  % troncamento
+  \begin{scope}[xshift=3.3cm]
+  \draw[dashed] (0,0) -- (4,4);
+  \foreach \m in {0,1,2,3}{ \draw[thick] (\m,\m) -- ({\m+1},\m); }
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.5,0) node[below] {$v_i$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.2) -- (0,4.6) node[left] {$v_q$};
+  \node[below] at (1,0) {$q$}; \node[below] at (2,0) {$2q$};
+  \node at (2.2,5.4) {troncamento};
+  \end{scope}
+  % errori
+  \begin{scope}[yshift=-2.6cm]
+  \draw[thick] (0,0) -- (0.5,0.5);
+  \foreach \m in {1,2,3}{ \draw[thick] ({\m-0.5},-0.5) -- ({\m+0.5},0.5); }
+  \draw[thick] (3.5,-0.5) -- (4,0);
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.5,0) node[below] {$v_i$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.9) -- (0,1.8) node[left] {$e_q$};
+  \node[left] at (0,0.5) {$\frac q2$}; \node[left] at (0,-0.5) {$-\frac q2$};
+  \end{scope}
+  \begin{scope}[xshift=3.3cm, yshift=-2.6cm]
+  \foreach \m in {0,1,2,3}{ \draw[thick] (\m,0) -- ({\m+1},1); }
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (4.5,0) node[below] {$v_i$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.9) -- (0,1.8) node[left] {$e_q$};
+  \node[left] at (0,1) {$q$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Esempio a 8 bit.} $V_{FS}=5$~V, in un istante $v_i=1{,}72$~V:
+\begin{align}
+  q=\frac{5}{2^8}=\frac{5}{256}
+    &\;\freccia\; q=0{,}01953~\text{V} \\
+  \frac{v_i}{q}=\frac{1{,}72}{0{,}01953}=88{,}064
+    &\;\freccia\; M=88,\qquad v_q=Mq=1{,}71875~\text{V}\neq1{,}72~\text{V}.
+\end{align}
+Il computer ``capisce'' $1{,}71875$~V: errore di lettura dovuto alla quantizzazione.
+
+\noindent
+\begin{minipage}{0.66\textwidth}
+\begin{soluzione}[Quantizzazione come rumore additivo]
+\begin{equation}
+  v_q(kT)=v_i(kT)+\eta_q,\qquad \eta_q\in\Big]-\frac q2,\,\frac q2\Big].
+\end{equation}
+Modello esatto: $\eta_q$ dipende da $v_i$ (dente di sega), complicato. Caso peggiore (robusto):
+taglio il legame con l'ingresso -> disturbo sulla misura, limitato in ampiezza.
+\end{soluzione}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node (vi) {$v_i(kT)$};
+  \node[sum, right=6mm of vi] (s) {};
+  \node[right=6mm of s] (vq) {$v_q(kT)$};
+  \node[above=6mm of s] (eta) {$\eta_q$};
+  \draw[sig] (vi) -- (s); \draw[sig] (eta) -- node[right] {$+$} (s); \draw[sig] (s) -- (vq);
+\end{tikzpicture}
+\end{minipage}
+

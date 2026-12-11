@@ -1,0 +1,78 @@
+\inizio
+\newpage
+\section{Corrispondenza poli-zeri (pole-zero matching)}
+\etichetta{matching_poli_zeri}
+\lezione{L3}
+\compatto
+Partendo da un sistema la risposta all'impulso si ottiene antitrasformando e applicando l'impulso
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  G(s)=\frac{1}{s-p}
+  \;\freccia[\Lap^{-1}]\;
+  y(t)=\e^{pt}\,\delta_{-1}(t),\qquad p<0.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \draw[thick, dashed] plot[domain=0:8.5, samples=80] (\x,{2.1*exp(-0.35*\x)});
+  \foreach \j in {0,...,8}{
+    \draw (\j,0) -- (\j,{2.1*exp(-0.35*\j)});
+    \filldraw[fill=white] (\j,{2.1*exp(-0.35*\j)}) circle (1.3pt);
+  }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6) node[left] {$y(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\enlargethispage{\baselineskip}
+\paragraph{Campionamento.} risposta all'impulso campionata con periodo $T$
+\begin{equation}
+  y_d(k)=\e^{pkT}=\left(\e^{pT}\right)^k
+  \;\freccia\;
+  y_d(k)=p_d^{\,k},\qquad p_d=\e^{pT}.
+\end{equation}
+
+\paragraph{Trasformata Z.} Per definizione:
+\begin{equation}
+  Y_d(z)=\sum_{i=0}^{\infty} y_d(i)\,z^{-i}
+  \;\freccia\;
+  Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i.
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Serie geometrica: $\sum_{i\ge0}q^i=\frac{1}{1-q}$ per $|q|<1$.
+  \item Qui $q=p_d\,z^{-1}$, quindi converge per $|z|>|p_d|$.
+\end{itemize}
+\begin{align}
+  Y_d(z)=\sum_{i=0}^{\infty}\left(p_d\,z^{-1}\right)^i
+    &\;\freccia\; Y_d(z)=\frac{1}{1-p_d\,z^{-1}} \\
+  Y_d(z)=\frac{1}{1-p_d\,z^{-1}}
+    &\;\freccia\; Y_d(z)=\frac{z}{z-p_d}.
+\end{align}
+
+Confronto con $\frac{1}{s-p}$: un polo continuo in $p$ diventa un polo discreto in $\e^{pT}$.
+Il metodo estende la regola anche agli zeri.
+\begin{soluzione}[Discretizzazione con corrispondenza poli-zeri]
+Data $G(s)$ in forma fattorizzata, si mappano poli e zeri con $z=\e^{sT}$
+\begin{equation}
+  G(s)=k\,\frac{\prod_i(s-z_i)}{\prod_i(s-p_i)}
+  \;\freccia\;
+  G_{d}(z)=k^*\,\frac{\prod_i(z-\e^{z_iT})}{\prod_i(z-\e^{p_iT})},
+\end{equation}
+con $k^*$ tarato per avere lo stesso guadagno, di solito in continua: $G_d(1)=G(0)$.
+\end{soluzione}
+\paragraph{Stabilità.} Con $p_i=\sigma+j\omega$ e $p_{id}=\e^{p_iT}$:
+\begin{equation}
+  |p_{id}|=\e^{\sigma T}\,|\e^{j\omega T}|=\e^{\sigma T}
+  \;\freccia\;
+  |p_{id}|<1 \iff \sigma<0.
+\end{equation}
+La mappa preserva la stabilità.
+
+
+

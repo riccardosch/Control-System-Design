@@ -1,0 +1,123 @@
+\inizio[8pt]
+\newpage
+\section{Modello parametrico}
+\etichetta{modello_parametrico}
+\lezione{L13, L14}
+\compatto
+
+\paragraph{Dai punti al modello.} l'esperimento dà un vettore \texttt{ft} di numeri complessi, uno per
+frequenza: il Bode per punti, un modello non parametrico. ``Is it possible to get the $G(s)$ that
+generated the F.R.?'' Sì, se $G(s)$ è razionale, con i gradi $n$ e $d$ scelti da noi:
+\begin{equation}
+  G(s)=\frac{B(s)}{A(s)},\qquad B(s)=b_0+b_1s+\dots+b_ns^n,\quad A(s)=a_0+a_1s+\dots+a_ds^d.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.62\textwidth}
+\textbf{\texttt{invfreqs}.} riceve i punti complessi, le frequenze in rad/s, i due gradi e i pesi:
+\begin{center}
+\texttt{[B,A] = invfreqs(ft, w, n, d, weight)}
+\end{center}
+e restituisce i coefficienti che minimizzano la distanza, nel piano complesso, fra esperimento e
+modello:
+\begin{equation}
+  \min_{\{a\},\{b\}}\sum_{k=1}^{N}\mathrm{weight}(k)\,\Big|\underbrace{\mathrm{ft}(k)}_{\text{esperimento}}
+  -\underbrace{\frac{B(j\omega_k)}{A(j\omega_k)}}_{\text{modello}}\Big|^2.
+\end{equation}
+``Approximately like this'': in realtà minimizza la versione linearizzata
+$\sum\mathrm{weight}\,|\mathrm{ft}\,A-B|^2$, lineare nei coefficienti -> basta un sistema lineare,
+senza iterazioni (ma pesa di più le alte frequenze).
+\end{minipage}\hfill
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tikzpicture}[scale=1.1, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (3.2,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.2) -- (0,2.2) node[left] {Im};
+  \draw[thick,-{Stealth[length=1.6mm]}] (0,0) -- (2.1,1.4);
+  \fill (2.1,1.4) circle (1.3pt) node[above left] {$\mathrm{ft}(k)$};
+  \draw[thick,dashed,-{Stealth[length=1.6mm]}] (0,0) -- (2.5,1.0);
+  \fill (2.5,1.0) circle (1.3pt) node[right] {$\frac{B(j\omega_k)}{A(j\omega_k)}$};
+  \draw[densely dotted, thick] (2.1,1.4) -- (2.5,1.0);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{I pesi.} dicono quali frequenze sono affidabili. Con il chirp nel primo e nell'ultimo
+$10\%$ l'ingresso è debole e il rumore rovina la misura -> peso zero (nella demo: 1000 frequenze,
+peso zero alle prime 100 e alle ultime 100).
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{\texttt{invfreqz}.} ``the same can be done in discrete time'': si cerca direttamente
+l'equivalente discreto della catena da $u_d(k)$ a $y_d(k)$. Tenuta e campionatore sono dentro
+$G_d(z)$: i punti misurati sono già la sua risposta in frequenza -> \emph{nessuna correzione}.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=4mm of u] (H) {$H_0$};
+  \node[block, right=6mm of H] (G) {$G(s)$};
+  \coordinate[right=4mm of G] (c);
+  \node[right=6mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- (G);
+  \draw (G) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(H.south west)+(-0.1,-0.15)$) -- ($(c)+(0.5,-0.45)$)
+    node[midway, below=4pt] {$G_d(z)=B_d(z)/A_d(z)$};
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  \texttt{[Bd,Ad] = invfreqz(ft, w*T, n, d, weight)},\quad
+  \min_{\{a_d\},\{b_d\}}\sum_{k=1}^{N}\mathrm{weight}(k)\,
+  \Big|\mathrm{ft}(k)-\frac{B_d(\e^{j\omega_kT})}{A_d(\e^{j\omega_kT})}\Big|^2 .
+\end{equation}
+Le frequenze sono in $\theta=\omega T\in[0,\pi[$ (Unità \ref{cu:risposta_frequenza_discreta}, cap. \ref{c:risposta_frequenza_discreta}): basta moltiplicare per $T$ il
+vettore in rad/s, ``very easy''.
+
+\paragraph{Demo.} $G(s)=\frac{2\pi}{s+2\pi}$, chirp da $0{,}1$ a $10$~Hz, $100\,000$ campioni a
+$1$~kHz ($\Delta f=0{,}01$~Hz, righe utili da 1 a 1000), un polo e nessuno zero ($n=0$, $d=1$):
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.15}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{llcc}
+\hline
+stima & modello & polo & guadagno statico \\
+\hline
+vero & $6{,}2832/(s+6{,}2832)$ & $6{,}2832$ & $1$ \\
+\texttt{invfreqs}, punti non corretti & $6{,}2635/(s+6{,}0484)$ & $6{,}0484$ & $1{,}0356$ \\
+\texttt{invfreqs}, punti corretti (cap. \ref{c:correzione_tenuta}\stessaunita{correzione_tenuta}) & $6{,}2838/(s+6{,}2834)$ & $6{,}2834$ & $1{,}0001$ \\
+\texttt{invfreqz}, punti grezzi & $0{,}006263\,z^{-1}/(1-0{,}993737\,z^{-1})$ & $z=0{,}993737$
+  & $1{,}0000$ \\
+\hline
+\end{tabular}
+\end{center}
+Il discreto coincide con l'equivalente ZOH esatto: il suo polo riportato in $s$ è
+$\ln(0{,}993737)/T=-6{,}2832$.
+
+\paragraph{Perché senza correzione il polo si sposta.} il modello ha un polo e nessun ritardo: per
+``spiegare'' la fase più bassa dovuta alla tenuta abbassa il polo; così scende anche il modulo in alta
+frequenza e il fit compensa alzando il guadagno. Bastano $1{,}8^\circ$ a $10$~Hz per spostare il polo
+del $4\%$; con un chirp fino a $100$~Hz la stima non corretta dà addirittura un polo instabile. Con un
+modello sbagliato nella struttura l'errore si distribuisce sui parametri.
+
+\paragraph{In MATLAB.} la correzione si applica elemento per elemento, \texttt{.*}; \texttt{a'} è la
+trasposta \emph{coniugata} e cambia il segno della fase (la correzione $+\omega T/2$ diventa
+$-\omega T/2$) -> per i vettori complessi \texttt{a.'}, ``otherwise you get wrong results''.
+
+\begin{soluzione}[Modello parametrico]
+Dai punti della risposta in frequenza, due strade:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $G(s)$: \texttt{invfreqs} sui punti \emph{corretti} (cap. \ref{c:correzione_tenuta}\stessaunita{correzione_tenuta}), frequenze in rad/s;
+  \item $G_d(z)$: \texttt{invfreqz} sui punti \emph{grezzi}, frequenze $\theta=\omega T$;
+  \item pesi nulli dove l'ingresso è debole.
+\end{itemize}
+Se il controllore si progetta a tempo discreto la tenuta non interessa: basta \texttt{invfreqz}.
+\end{soluzione}
+
+\noindent
+Laboratorio 1: risposta in frequenza del motore (\texttt{tfa} e chirp, con la correzione della
+tenuta), poi \texttt{invfreqs} (zero zeri e un polo, poi modelli più ricchi) e \texttt{invfreqz}.
+Errori tipici: frequenze in rad/s a \texttt{invfreqz}, punti non corretti a \texttt{invfreqs}.
+

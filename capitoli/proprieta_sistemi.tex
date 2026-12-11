@@ -1,0 +1,90 @@
+\inizio
+\newpage
+\section{Proprietà dei sistemi}
+\etichetta{proprieta_sistemi}
+\lezione{L4}
+
+Segnali = ingressi (sorgenti di energia applicate) e uscite (effetti) di un sistema $\Sigma$.
+
+\medskip
+\noindent
+\begin{minipage}{0.64\textwidth}
+\textbf{Orientato.} si separano le cause (ingressi: comandi degli attuatori, disturbi) dagli
+effetti (uscite).
+
+\smallskip
+\textbf{Statico / dinamico.} statico: uscita legata all'ingresso nello stesso istante, in modo
+algebrico (resistore $v_R=R\,i$). Dinamico: legame con derivate o integrali -> conta la storia
+(induttore $v_L=L\,\frac{di}{dt}$, condensatore $i=C\,\frac{dv_C}{dt}$).
+\end{minipage}\hfill
+\begin{minipage}{0.34\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[block] (S) {$\Sigma$};
+  \draw[sig] ($(S.west)+(-22mm,0)$) -- node[above] {cause} node[below] {comandi, disturbi} (S);
+  \draw[sig] (S) -- node[above] {effetti} ++(12mm,0);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Lineare.} vale la sovrapposizione degli effetti:
+\begin{equation}
+  u_1\to y_1,\quad u_2\to y_2
+  \;\freccia\;
+  \alpha u_1+\beta u_2\to\alpha y_1+\beta y_2\qquad\forall\,\alpha,\beta\in\mathbb{R}.
+\end{equation}
+Solo se $\Sigma$ parte da fermo (c.i.\ nulle). Es.\ $\dot y=-y+u$ con $y(0)=1$: $u=0$ -> $y=\e^{-t}$;
+raddoppio l'ingresso ($2u=0$) -> ancora $\e^{-t}$, non $2\e^{-t}$.
+
+\paragraph{Tempo-invariante.} traslo l'ingresso, l'uscita trasla della stessa quantità senza
+cambiare forma:
+\begin{equation}
+  u(t)\to y(t)
+  \;\freccia\;
+  u(t-\tau)\to y(t-\tau).
+\end{equation}
+Gli impianti invecchiano, ma lentamente -> per lunghi periodi sono tempo-invarianti. Altrimenti:
+identificazione ricorsiva dei parametri + controllo adattativo (es.\ aereo: serbatoi pieni al
+decollo, quasi vuoti all'atterraggio -> la dinamica cambia).
+
+\paragraph{Causale.} l'uscita dipende solo dagli ingressi attuali e passati, non da quelli futuri.
+
+\paragraph{Perché $\deg N\le\deg D$.} esempio con $\deg N=3>\deg D=2$; spezzo il numeratore, la
+prima parte multipla del denominatore:
+\begin{equation}
+  G(s)=\frac{s^3+2s^2+3s+1}{s^2+s+1}
+  \;\freccia\;
+  G(s)=\frac{s\,(s^2+s+1)+(s^2+2s+1)}{s^2+s+1}=s+\frac{s^2+2s+1}{s^2+s+1}.
+\end{equation}
+Il secondo termine è \emph{biproprio} (stesso grado). Il termine $s$ è la derivata
+dell'ingresso:
+\begin{equation}
+  y(t)=\frac{du(t)}{dt}+\dots,
+  \quad
+  \frac{du(t)}{dt}=\lim_{dt\to0}\frac{u(t+dt)-u(t)}{dt}
+  \;\freccia\;
+  \text{serve }u(t+dt)\text{: il futuro}.
+\end{equation}
+Una funzione scritta sulla carta la conosco tutta; un segnale reale no. Come guidare: la pendenza
+della strada la scopro solo quando ci arrivo.
+
+\begin{soluzione}[Causalità]
+\begin{equation}
+  G(s)=\frac{N(s)}{D(s)}\ \text{causale (fisicamente realizzabile)}
+  \;\iff\;
+  \deg N\le\deg D .
+\end{equation}
+Con $\deg N>\deg D$ il quoziente della divisione contiene almeno $s$: una derivata pura
+dell'ingresso. In discreto $m\le n$: l'equazione alle differenze usa solo ingressi attuali e
+passati.
+\end{soluzione}
+
+\paragraph{Sistemi LTI (SISO).} equazione differenziale a coefficienti costanti -> funzione di
+trasferimento (solo risposta forzata, c.i.\ nulle):
+\begin{equation}
+  \sum_{i=0}^{n}a_i\,\frac{d^iy(t)}{dt^i}=\sum_{j=0}^{m}b_j\,\frac{d^ju(t)}{dt^j}
+  \;\freccia[\Lap]\;
+  G(s)=\frac{Y(s)}{U(s)}=\frac{N(s)}{D(s)}.
+\end{equation}
+Oppure variabili di stato, che danno anche l'evoluzione libera:
+$\dot x=Ax+Bu$ (parte dinamica), $y=Cx+Du$ (parte statica).
+

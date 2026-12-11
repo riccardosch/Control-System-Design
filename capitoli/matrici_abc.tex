@@ -1,0 +1,105 @@
+\inizio
+\newpage
+\section{\texorpdfstring{Da $P(s)$ alle matrici $A,B,C$}{Da P(s) alle matrici A, B, C}}
+\etichetta{matrici_abc}
+\lezione{L6}
+
+\paragraph{A cosa serve.} non è un terzo metodo per $P_d$: se ho solo $P(s)$ e voglio usare il
+capitolo precedente ($\Phi=\e^{AT}$, $P_d=C(zI-\Phi)^{-1}\Gamma$), prima mi servono $A,B,C$.
+MATLAB fa così: converte in variabili di stato, \texttt{expm}, riconverte. Bonus: con lo stato si
+guarda dentro il sistema (``into the guts of the system'').
+
+\paragraph{Passo 0: denominatore monico.} \emph{monico} = il coefficiente della potenza più alta
+di $s$ vale $1$ ($s^2+2s+3$ sì, $3s^2+6s+9$ no). Se non lo è, divido numeratore \emph{e}
+denominatore per quel coefficiente -> la frazione non cambia (come $\frac69=\frac23$):
+\begin{equation}
+  P(s)=\frac{2s+4}{3s^2+6s+9}
+  \;\freccia[:3]\;
+  P(s)=\frac{\frac23 s+\frac43}{s^2+2s+3}.
+\end{equation}
+A cosa serve: antitrasformando, $3\ddot v+6\dot v+9v=u$ non dà subito $\ddot v$; con il
+denominatore monico invece $\ddot v=-3v-2\dot v+u$ (passo 2). Forma generale, $P(s)$ strettamente
+propria:
+\begin{equation}
+  P(s)=\frac{N(s)}{D(s)}=\frac{b_ms^m+\dots+b_0}{s^n+a_{n-1}s^{n-1}+\dots+a_0},
+  \qquad n>m.
+\end{equation}
+
+\paragraph{Passo 1: spezzo $P(s)$ in due blocchi.} caso $n=2$; prima il denominatore, poi il
+numeratore, con un segnale intermedio $V$:
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node (u) {$U$};
+  \node[block, right=8mm of u] (D) {$\dfrac{1}{s^2+a_1s+a_0}$};
+  \node[block, right=12mm of D] (N) {$b_1s+b_0$};
+  \node[right=8mm of N] (y) {$Y$};
+  \draw[sig] (u) -- (D); \draw[sig] (D) -- node[above] {$V$} (N); \draw[sig] (N) -- (y);
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Passo 2: il denominatore dà la dinamica.} antitrasformo $(s^2+a_1s+a_0)\,V=U$; grazie
+al denominatore monico $\ddot v$ ha coefficiente $1$:
+\begin{equation}
+  \ddot v+a_1\dot v+a_0v=u
+  \;\freccia\;
+  \ddot v=-a_0v-a_1\dot v+u.
+\end{equation}
+
+\paragraph{Passo 3: scelgo gli stati.} $x_1=v$, $x_2=\dot v$ -> la prima equazione dice solo che
+$x_2$ è la derivata di $x_1$, la seconda è il passo 2:
+\begin{equation}
+  \dot x_1=x_2,\quad \dot x_2=-a_0x_1-a_1x_2+u
+  \;\freccia\;
+  \dot x=\underbrace{\begin{bmatrix}0&1\\-a_0&-a_1\end{bmatrix}}_{A}x
+  +\underbrace{\begin{bmatrix}0\\1\end{bmatrix}}_{B}u.
+\end{equation}
+
+\paragraph{Passo 4: il numeratore dà l'uscita.} $Y=(b_1s+b_0)\,V$ -> combinazione di $v$ e
+$\dot v$, che sono già stati: nessuna derivata di $u$.
+\begin{equation}
+  y=b_0v+b_1\dot v
+  \;\freccia\;
+  y=\underbrace{\begin{bmatrix}b_0&b_1\end{bmatrix}}_{C}x,\quad D=0.
+\end{equation}
+Per questo serve $n>m$: con $n=m$ comparirebbe $\ddot v$, che contiene $u$ -> nasce $D\neq0$.
+
+\paragraph{Verifica.} $\det(sI-A)=s^2+a_1s+a_0$:
+\begin{equation}
+  (sI-A)^{-1}B=\frac{1}{s^2+a_1s+a_0}\begin{bmatrix}1\\ s\end{bmatrix}
+  \;\freccia\;
+  C(sI-A)^{-1}B=\frac{b_0+b_1s}{s^2+a_1s+a_0}=P(s).
+\end{equation}
+
+\begin{soluzione}[Forma canonica di controllo]
+\begin{equation}
+  \dot x=\begin{bmatrix}
+  0&1&0&\cdots&0\\
+  \vdots&&\ddots&&\vdots\\
+  0&0&\cdots&0&1\\
+  -a_0&-a_1&\cdots&\cdots&-a_{n-1}
+  \end{bmatrix}x+\begin{bmatrix}0\\\vdots\\0\\1\end{bmatrix}u,
+  \qquad
+  y=\begin{bmatrix}b_0&b_1&\cdots&b_{n-1}\end{bmatrix}x,\quad D=0.
+\end{equation}
+$1$ sulla sopradiagonale, coefficienti del denominatore cambiati di segno nell'ultima riga; $B$
+tutto zero tranne l'ultimo; $C$ = coefficienti del numeratore.
+\end{soluzione}
+
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Grado relativo $n-m>1$ -> i coefficienti da $b_{m+1}$ a $b_{n-1}$ sono nulli.
+  \item Solo strettamente proprie; caso proprio ($n=m$): divido prima, il quoziente costante è $D$.
+  \item Es.: $\frac{1}{s^2}$ -> doppio integratore (la $A$ nilpotente); $\frac{b_0}{s+a_0}$ ->
+        $A=-a_0$, $B=1$, $C=b_0$.
+\end{itemize}
+
+\paragraph{Riepilogo: da $P(s)$ a $P_d(z)$.}
+\begin{equation}
+  P(s)
+  \;\freccia[\substack{\text{forma}\\\text{canonica}}]\;
+  A,\,B,\,C
+  \;\freccia\;
+  \Phi=\e^{AT},\ \ \Gamma=\int_0^T\e^{A\sigma}d\sigma\,B
+  \;\freccia\;
+  P_d(z)=C(zI-\Phi)^{-1}\Gamma.
+\end{equation}
+

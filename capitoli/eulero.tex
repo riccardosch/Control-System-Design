@@ -1,0 +1,130 @@
+\inizio
+\newpage
+\section{Eulero all'indietro}
+\etichetta{eulero}
+\lezione{L3}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  i(t^*)=\int_0^{t^*} f(\tau)\,d\tau = A
+  \;\freccia\;
+  A \approx A^*=\sum_{j=1}^{8} f(jT)\,T.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[grafico]
+  \foreach \j in {1,...,8}{
+    \draw[pattern=north east lines] ({\j-1},0) rectangle (\j,{f(\j)});
+  }
+  \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (2,0) {$2T$};
+  \node[below] at (8,0) {$8T$};
+  \assi
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Forma ricorsiva.} salvo valore precedente + l'ultimo rettangolo -> 1 variabile
+\begin{equation}
+  i(k)=\sum_{j=1}^{k} f(j)\,T
+      =\underbrace{\sum_{j=1}^{k-1} f(j)\,T}_{i(k-1)}+f(k)\,T
+      = i(k-1)+T\,f(k).
+\end{equation}
+
+\paragraph{Trasformata Z.} 
+$i(k)=i(k-1)+T\,f(k)$:
+\vspace{10pt}
+\par\smallskip
+\begin{equation}
+  \Zt[i(k)]=\Zt[i(k-1)+T\,f(k)]
+  \;\freccia\;
+  \Zt[i(k)]=\Zt[i(k-1)]+T\,\Zt[f(k)].
+\end{equation}
+
+\medskip
+\noindent
+\begin{itemize}
+  \item Linearità ($T$ è costante): $\Zt[i(k)]=I(z)$, $\Zt[f(k)]=F(z)$.
+  \item Ritardo: $\Zt[i(k-1)]=z^{-1}I(z)$.
+\end{itemize}
+\begin{align}
+  I(z)=z^{-1}I(z)+T\,F(z)
+    &\;\freccia\; I(z)-z^{-1}I(z)=T\,F(z) \\
+  I(z)\left[1-z^{-1}\right]=T\,F(z)
+    &\;\freccia\; I(z)=\frac{T}{1-z^{-1}}\,F(z).
+\end{align}
+
+Confronto con $I(s)=\frac1s F(s)$
+\begin{soluzione}[Discretizzazione con Eulero all'indietro]
+Dato un controllore continuo $C(s)$, un'approssimazione discreta si ottiene con la sostituzione
+\begin{equation}
+  s\;\longleftrightarrow\;\frac{1-z^{-1}}{T}
+  \qquad\freccia\qquad
+  C_d(z)=C(s)\Big|_{s=\frac{1-z^{-1}}{T}}.
+\end{equation}
+\end{soluzione}
+\paragraph{Lettura come derivata.} In continuo moltiplicare per $s$ = derivare:
+\[ \Lap[\dot y(t)]=s\,Y(s)
+   \;\freccia\;
+   \frac{1-z^{-1}}{T}\,Y(z)=\frac{Y(z)-z^{-1}Y(z)}{T}
+   \;\freccia[\Zt^{-1}]\;
+   \frac{y(k)-y(k-1)}{T}. \]
+Derivata -> limite del rapporto incrementale; \\Eulero calcola limite r.i. con passo \emph{finito} $\Delta=T$:
+\[ \dot y(t)=\lim_{\Delta\to0}\frac{y(t)-y(t-\Delta)}{\Delta}
+   \;\freccia\;
+   \dot y(kT)\approx\frac{y(k)-y(k-1)}{T}. \]
+Quindi $\frac{1-z^{-1}}{T}$ è la derivata discreta: si usa il campione attuale e quello
+\emph{precedente} (da cui ``all'indietro''), e l'approssimazione migliora al diminuire di $T$.
+
+% \subsubsection{Eulero in avanti}
+%
+% Stessa idea, ma l'altezza del rettangolo è il campione \emph{sinistro}: l'intervallo
+% $[(j-1)T,\,jT]$ contribuisce con $f((j-1)T)\,T$.
+%
+% \noindent
+% \begin{minipage}{0.52\textwidth}
+% \begin{equation}
+%   A \approx A^*=\sum_{j=1}^{8} f((j-1)T)\,T.
+% \end{equation}
+% \end{minipage}\hfill
+% \begin{minipage}{0.44\textwidth}
+% \centering
+% \begin{tikzpicture}[grafico]
+%   \foreach \j in {1,...,8}{
+%     \draw[pattern=north east lines] ({\j-1},0) rectangle (\j,{f(\j-1)});
+%   }
+%   \draw[thick] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+%   \foreach \j in {0,...,8}{ \fill (\j,{f(\j)}) circle (1.3pt); }
+%   \node[below] at (0,-0.1) {$0$};
+%   \node[below] at (1,0) {$T$};
+%   \node[below] at (2,0) {$2T$};
+%   \node[below] at (8,0) {$8T$};
+%   \assi
+% \end{tikzpicture}
+% \end{minipage}
+%
+% \paragraph{Forma ricorsiva.}
+% \begin{equation}
+%   i(k)=\sum_{j=1}^{k} f(j-1)\,T = i(k-1)+T\,f(k-1).
+% \end{equation}
+%
+% \paragraph{Trasformata Z.} Il ritardo si applica sia a $i$ sia a $f$:
+% \begin{equation}
+%   I(z)=z^{-1}I(z)+T\,z^{-1}F(z)\;\Longrightarrow\;
+%   I(z)=\frac{T\,z^{-1}}{1-z^{-1}}\,F(z)=\frac{T}{z-1}\,F(z).
+% \end{equation}
+%
+% Confronto con $I(s)=\frac1s F(s)$
+% \begin{equation}
+%   \boxed{\,s\;\longleftrightarrow\;\frac{z-1}{T}\,}
+%   \qquad\Longrightarrow\qquad
+%   C_d(z)=C(s)\Big|_{s=\frac{z-1}{T}}.
+% \end{equation}
+% Antitrasformando, $\frac{z-1}{T}Y(z)\to\frac{y(k+1)-y(k)}{T}$: è il rapporto incrementale in
+% avanti. A differenza degli altri metodi \emph{non garantisce la stabilità}: un polo in $s=-a$
+% va in $z=1-aT$, che esce dal cerchio unitario se $aT>2$.
+

@@ -1,0 +1,179 @@
+\inizio[8pt]
+\newpage
+\section{Parte nota del processo}
+\etichetta{parte_nota}
+\lezione{L14}
+\compatto
+\small
+\compatto
+
+\subsection{L'idea}
+
+Una parte del sistema da identificare è nota: $N(s)$, $D(s)$ noti, $G'(s)$ incognita:
+\begin{equation}
+  G(s)=\frac{N(s)}{D(s)}\,G'(s)
+\end{equation}
+Basta identificare $G'(s)$. Per toglierla dall'identificazione, filtro l'ingresso con $N(s)$ e l'uscita con $D(s)$:
+\begin{gather}
+  U'(s)=N(s)\,U(s),\qquad Y'(s)=D(s)\,Y(s) \\
+  \frac{Y'(s)}{U'(s)}=\frac{D(s)\,Y(s)}{N(s)\,U(s)}=\frac{D(s)}{N(s)}\cdot\frac{N(s)}{D(s)}\,G'(s)
+  \;\freccia\;
+  \frac{Y'(s)}{U'(s)}=G'(s)
+\end{gather}
+Il rapporto fra i segnali filtrati contiene solo la parte incognita.
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm, font=\small]
+  \node (u) {$U(s)$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y(s)$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=7mm of ub] (n) {$N(s)$};
+  \node[block, below=7mm of yb] (d) {$D(s)$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=5mm of n] (u1) {$U'(s)$}; \node[below=5mm of d] (y1) {$Y'(s)$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Il problema: i filtri devono essere realizzabili}
+
+$D(s)$ o $N(s)$, o entrambi, possono non essere fisicamente realizzabili. Un filtro $F(s)=\frac{\text{num}}{\text{den}}$ si realizza (circuito o algoritmo con campioni presenti e passati) se è \emph{propria}: grado del numeratore $\le$ grado del denominatore.
+\begin{gather}
+  D(s)=s
+  \;\freccia\;
+  \deg\text{num}=1>\deg\text{den}=0 \\
+  \freccia\;
+  \text{derivatore ideale: non causale, amplifica il rumore (}|j\omega|\text{ cresce con }\omega\text{)}
+\end{gather}
+
+\subsection{Esempio: il motore con uscita in posizione}
+
+Comandato in tensione ($V_a$ ingresso), si misura la posizione $\theta$.
+
+\paragraph{Parte elettrica.} resistenza $R$, induttanza $L$, forza controelettromotrice $e=k_t\,\Omega$:
+\begin{equation}
+  V_a=R\,i+L\frac{\mathrm di}{\mathrm dt}+k_t\,\Omega
+  \;\freccia[\Lap]\;
+  I(s)=\frac{V_a(s)-k_t\,\Omega(s)}{sL+R}
+\end{equation}
+\paragraph{Parte meccanica.} coppia $\tau=k_t\,i$, inerzia $J$, attrito viscoso $B$:
+\begin{equation}
+  J\frac{\mathrm d\Omega}{\mathrm dt}=\tau-B\,\Omega
+  \;\freccia[\Lap]\;
+  \Omega(s)=\frac{1}{Js+B}\,\tau(s),\qquad \theta(s)=\frac1s\,\Omega(s)
+\end{equation}
+\paragraph{Induttanza trascurata} ($L\simeq0$, dinamica elettrica molto più veloce): $I=(V_a-k_t\Omega)/R$
+\begin{equation}
+  (Js+B)\,\Omega=\frac{k_t}{R}\big(V_a-k_t\Omega\big)
+  \;\freccia\;
+  \Big(Js+B+\frac{k_t^2}{R}\Big)\Omega=\frac{k_t}{R}\,V_a
+\end{equation}
+La bemf pesa come un attrito viscoso in più, $k_t^2/R$.
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=9mm, font=\small]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=8mm of va] (s) {};
+  \node[block,right=of s] (el) {$\dfrac{1}{sL+R}$};
+  \node[block,right=of el] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=8mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (el);
+  \draw[sig] (el) -- node[above]{$I$} (kt); \draw[sig] (kt) -- node[above]{$\tau$} (m);
+  \draw[sig] (m) -- node[above]{$\Omega$} (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=8mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \node[above=0mm of fb, xshift=-9mm] {\footnotesize bemf};
+\end{tikzpicture}}
+\end{center}
+
+\begin{equation}
+  G(s)=\frac{\theta(s)}{V_a(s)}=\frac{k_t/R}{Js+B+k_t^2/R}\cdot\frac1s=\frac{k}{s+p}\cdot\frac1s,
+  \qquad k=\frac{k_t}{RJ},\quad p=\frac{B+k_t^2/R}{J}
+\end{equation}
+Il legame velocità--posizione è sicuramente un integratore (``$1/s$ is known''):
+\begin{equation}
+  G'(s)=\frac{k}{s+p},\qquad N(s)=1,\qquad D(s)=s
+  \;\freccia\;
+  D(s)=s\ \text{non è realizzabile}
+\end{equation}
+
+\subsection{La soluzione: un polinomio di Hurwitz}
+
+Polinomio di Hurwitz: tutte le radici con $\mathrm{Re}<0$ (denominatore -> filtro asintoticamente stabile), per esempio $P(s)=s+\alpha$, $\alpha>0$. Scelgo $P(s)$ arbitrario di Hurwitz con
+\begin{gather}
+  \deg P\ge\max(\deg D,\ \deg N)
+  \;\freccia\;
+  N/P\ \text{e}\ D/P\ \text{proprie, quindi realizzabili} \\
+  U''=\frac{N}{P}\,U,\qquad Y''=\frac{D}{P}\,Y
+  \;\freccia\;
+  \frac{Y''}{U''}=\frac{Y\,D/P}{U\,N/P}=\frac{Y'}{U'}=G'
+\end{gather}
+$P$ si semplifica (``magic''): ottengo la parte incognita.
+
+\begin{center}
+\begin{tikzpicture}[node distance=12mm, font=\small]
+  \node (u) {$U$};
+  \node[block, right=18mm of u] (g) {$G'(s)\,\dfrac{N(s)}{D(s)}$};
+  \node[right=18mm of g] (y) {$Y$};
+  \draw[sig] (u) -- (g); \draw[sig] (g) -- (y);
+  \coordinate (ub) at ($(u)!0.45!(g.west)$);
+  \coordinate (yb) at ($(g.east)!0.55!(y)$);
+  \fill (ub) circle (1.2pt); \fill (yb) circle (1.2pt);
+  \node[block, below=7mm of ub] (n) {$\dfrac{N(s)}{P(s)}$};
+  \node[block, below=7mm of yb] (d) {$\dfrac{D(s)}{P(s)}$};
+  \draw[sig] (ub) -- (n); \draw[sig] (yb) -- (d);
+  \node[below=5mm of n] (u1) {$U''$}; \node[below=5mm of d] (y1) {$Y''$};
+  \draw[sig] (n) -- (u1); \draw[sig] (d) -- (y1);
+\end{tikzpicture}
+\end{center}
+
+\subsection{Nel nostro motore}
+
+$N=1$, $D=s$, $P(s)=s+\alpha$ (grado $1=\max(1,0)$):
+\begin{gather}
+  V_a'=\frac{\alpha}{s+\alpha}\,V_a,\qquad \theta'=\frac{s\,\alpha}{s+\alpha}\,\theta \\
+  \frac{\theta'}{V_a'}=\frac{s\alpha/(s+\alpha)}{\alpha/(s+\alpha)}\cdot\frac{\theta}{V_a}=s\cdot\frac{k}{s(s+p)}
+  =\frac{k_t/R}{Js+B+k_t^2/R}=\frac{k}{s+p}
+\end{gather}
+Il fattore $\alpha$ al numeratore serve solo a tenere il guadagno unitario: $\frac{\alpha}{s+\alpha}$ ha guadagno statico 1 e $\frac{s\alpha}{s+\alpha}$ si comporta come $s$ (derivatore) per $\omega\ll\alpha$.
+
+\begin{soluzione}[Parte nota del processo]
+La procedura deve restituire due parametri, $k$ e $p$: una funzione di trasferimento con ``zero zeri e un polo''.
+\begin{equation}
+  \frac{\theta'}{V_a'}=\frac{k}{s+p}=G'(s)
+\end{equation}
+In pratica $\alpha$ si sceglie sopra la banda da identificare: $\theta'$ è quasi la velocità e i segnali filtrati restano leggibili.
+\end{soluzione}
+
+\begin{center}
+\resizebox{0.95\textwidth}{!}{%
+\begin{tikzpicture}[node distance=8mm, font=\small]
+  \node (va) {$V_a$};
+  \node[draw,circle,inner sep=1.5pt,right=12mm of va] (s) {};
+  \node[block,right=of s] (r) {$\dfrac1R$};
+  \node[block,right=of r] (kt) {$k_t$};
+  \node[block,right=of kt] (m) {$\dfrac{1}{Js+B}$};
+  \node[block,right=of m] (int) {$\dfrac1s$};
+  \node[right=6mm of int] (th) {$\theta$};
+  \draw[sig] (va) -- (s); \draw[sig] (s) -- (r); \draw[sig] (r) -- (kt); \draw[sig] (kt) -- (m);
+  \draw[sig] (m) -- (int); \draw[sig] (int) -- (th);
+  \coordinate (b) at ($(m.east)!0.5!(int.west)$);
+  \node[block,below=8mm of kt] (fb) {$k_t$};
+  \draw[sig] (b) |- (fb); \draw[sig] (fb) -| node[pos=0.9,left]{$-$} (s);
+  \coordinate (vb) at ($(va)!0.5!(s)$); \fill (vb) circle (1.2pt);
+  \node[block,below=14mm of vb] (fa) {$\dfrac{\alpha}{s+\alpha}$};
+  \draw[sig] (vb) -- (fa); \node[below=4mm of fa] (va1) {$V_a'$}; \draw[sig] (fa) -- (va1);
+  \coordinate (tb) at ($(int.east)!0.5!(th)$); \fill (tb) circle (1.2pt);
+  \node[block,below=14mm of tb] (ft) {$\dfrac{s\,\alpha}{s+\alpha}$};
+  \draw[sig] (tb) -- (ft); \node[below=4mm of ft] (th1) {$\theta'$}; \draw[sig] (ft) -- (th1);
+\end{tikzpicture}}
+\end{center}
+

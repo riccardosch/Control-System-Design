@@ -1,0 +1,99 @@
+\inizio[8pt]
+\newpage
+\section{Il teorema integrale di Bode}
+\etichetta{teorema_bode}
+\lezione{L16}
+\compatto
+
+\paragraph{Spingere l'attraversamento.} per attenuare di più un disturbo in uscita serve $|S|$ più
+piccola: con $S\simeq1/PC$ alzo il guadagno e $\omega_{gc}$ sale. ``It seems ok but it brings some
+problems'': lo dice il teorema di Bode, ``something that is obscure but very useful in terms of
+application''.
+
+\begin{soluzione}[Teorema integrale di Bode, continuo]
+Anello chiuso stabile, $PC$ di grado relativo almeno $2$, $p_i$ i poli di $PC$ con $\mathrm{Re}[p_i]>0$:
+\begin{equation}
+  \int_0^{\infty}\ln|S(j\omega)|\,d\omega=
+  \begin{cases}
+    0 & \text{se $PC$ non ha poli con $\mathrm{Re}[s]>0$},\\
+    \pi\sum_i\mathrm{Re}[p_i] & \text{altrimenti.}
+  \end{cases}
+\end{equation}
+\end{soluzione}
+\noindent
+Negli appunti ``roots'' e ``$\pi(p_i)$'': contano i \emph{poli} di $PC$ e la \emph{somma} delle parti
+reali. Il grado relativo $\geq2$ non è scritto ma serve; con controllore e tenuta è quasi sempre vero.
+
+\paragraph{Il bilancio delle aree.} $\ln|S|<0$ dove il disturbo è attenuato ($|S|<1$), $\ln|S|>0$
+dove è amplificato: è il Bode di $|S|$ a meno della scala ($20\log_{10}|S|\simeq8{,}69\ln|S|$). Con
+$PC$ stabile l'integrale è nullo: l'area negativa delle basse frequenze si paga con un'area positiva
+uguale dopo l'attraversamento, dove i disturbi sono \emph{amplificati}. Spingo $\omega_{gc}$ in alto ->
+cresce l'area negativa e con lei quella positiva: il picco sale (grafico a sinistra). Il prof disegna
+su un asse ``$\log\omega$'', ma l'integrale è in $d\omega$: le aree si vedono uguali solo su asse
+lineare.
+
+\paragraph{Le conseguenze.} ``trying to improve the performance by widening the bandwidth may have
+side effects'': se i disturbi stanno dove $|S|>1$, li amplifico. In continuo il danno è di solito
+piccolo: l'area positiva si spalma fino all'infinito, come un cucchiaio d'acqua nell'oceano (``a
+(small) increase in disturbance amplification after $\omega_c$'').
+
+\begin{soluzione}[Teorema integrale di Bode, discreto]
+Anello chiuso stabile, $L(z)$ strettamente propria (sempre, con la ZOH e il ritardo di calcolo):
+\begin{equation}
+  \int_0^{\Omega_N}\ln\big|S(\e^{j\omega T})\big|\,d\omega=
+  \begin{cases}
+    0 & \text{se tutti i poli di $L(z)$ hanno $|p_{d,i}|\le1$},\\
+    \frac{\pi}{T}\sum_i\ln|p_{d,i}| & \text{sui poli con $|p_{d,i}|>1$.}
+  \end{cases}
+\end{equation}
+\end{soluzione}
+\noindent
+Negli appunti manca $\frac\pi T$: la forma senza fattore vale in $\theta=\omega T$, divisa per $\pi$.
+``Things are even worse in D.T.'': si integra solo fino a $\Omega_N=\pi/T$.
+
+\begin{definizione}[Effetto materasso ad acqua (waterbed)]
+Se abbasso $|S|$ in una banda, $|S|$ sale da un'altra parte: spingi da un lato e l'altro si solleva.
+In discreto l'area positiva deve stare tutta prima di $\Omega_N$: spingendo $\omega_{gc}$ verso
+$\Omega_N$ il picco diventa altissimo, ``you may have huge disturbance amplification''.
+\end{definizione}
+
+\noindent
+\begin{minipage}[t]{0.48\textwidth}
+\vspace{0pt}
+\centering
+\begin{tikzpicture}[x=0.75cm, y=0.42cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) -- (0,-3.6) -- plot coordinates {(0.01,-3.60) (0.05,-3.60) (0.09,-3.60) (0.13,-3.60) (0.18,-3.33) (0.22,-3.10) (0.26,-2.92) (0.30,-2.75) (0.35,-2.58) (0.43,-2.34) (0.50,-2.13) (0.58,-1.93) (0.66,-1.75) (0.74,-1.58) (0.81,-1.42) (0.89,-1.26) (0.97,-1.10) (1.04,-0.95) (1.12,-0.79) (1.20,-0.64) (1.28,-0.48) (1.35,-0.33) (1.43,-0.17) (1.51,-0.00)} -- (1.51,0) -- cycle;
+  \fill[pattern=dots] (1.51,0) -- plot coordinates {(1.51,-0.00) (1.64,0.30) (1.77,0.62) (1.91,0.97) (2.04,1.31) (2.17,1.52) (2.30,1.47) (2.44,1.29) (2.57,1.11) (2.70,0.95) (2.83,0.83) (2.96,0.73) (3.10,0.64) (3.23,0.57) (3.36,0.51) (3.50,0.46) (3.63,0.42) (3.76,0.38) (3.89,0.35) (4.03,0.32) (4.16,0.29) (4.29,0.27) (4.42,0.25) (4.56,0.23) (4.69,0.22) (4.82,0.20) (4.95,0.19) (5.08,0.18) (5.22,0.16) (5.35,0.15) (5.48,0.14) (5.62,0.14) (5.75,0.13) (5.88,0.12) (6.01,0.11) (6.15,0.11) (6.28,0.10) (6.41,0.10) (6.54,0.09) (6.68,0.09) (6.81,0.08) (6.94,0.08) (7.07,0.07) (7.21,0.07) (7.34,0.07) (7.47,0.06) (7.60,0.06) (7.74,0.06) (7.87,0.05) (8.00,0.05)} -- (8,0) -- cycle;
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (8.4,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-3.7) -- (0,2.1) node[left] {$\ln|S|$};
+  \draw[densely dashed] plot coordinates {(0.01,-3.60) (0.05,-2.96) (0.09,-2.37) (0.13,-1.99) (0.18,-1.71) (0.22,-1.48) (0.26,-1.28) (0.30,-1.11) (0.35,-0.92) (0.48,-0.50) (0.61,-0.15) (0.74,0.14) (0.87,0.34) (1.00,0.45) (1.13,0.48) (1.26,0.46) (1.39,0.41) (1.52,0.37) (1.65,0.33) (1.78,0.29) (1.91,0.26) (2.04,0.23) (2.17,0.20) (2.29,0.18) (2.42,0.16) (2.55,0.15) (2.68,0.13) (2.81,0.12) (2.94,0.11) (3.07,0.10) (3.20,0.09) (3.33,0.09) (3.46,0.08) (3.59,0.07) (3.72,0.07) (3.85,0.06) (3.98,0.06) (4.11,0.05) (4.24,0.05) (4.37,0.05) (4.50,0.04) (4.63,0.04) (4.76,0.04) (4.89,0.04) (5.02,0.03) (5.15,0.03) (5.28,0.03) (5.41,0.03) (5.54,0.03) (5.67,0.03) (5.80,0.02) (5.93,0.02) (6.06,0.02) (6.18,0.02) (6.31,0.02) (6.44,0.02) (6.57,0.02) (6.70,0.02) (6.83,0.02) (6.96,0.02) (7.09,0.01) (7.22,0.01) (7.35,0.01) (7.48,0.01) (7.61,0.01) (7.74,0.01) (7.87,0.01) (8.00,0.01)};
+  \draw[thick] plot coordinates {(0.01,-3.60) (0.05,-3.60) (0.09,-3.60) (0.13,-3.60) (0.18,-3.33) (0.22,-3.10) (0.26,-2.92) (0.30,-2.75) (0.35,-2.58) (0.48,-2.19) (0.61,-1.87) (0.74,-1.58) (0.87,-1.30) (1.00,-1.04) (1.13,-0.78) (1.26,-0.52) (1.39,-0.26) (1.52,0.02) (1.65,0.31) (1.78,0.63) (1.91,0.98) (2.04,1.31) (2.17,1.52) (2.29,1.48) (2.42,1.30) (2.55,1.12) (2.68,0.97) (2.81,0.84) (2.94,0.74) (3.07,0.66) (3.20,0.59) (3.33,0.53) (3.46,0.47) (3.59,0.43) (3.72,0.39) (3.85,0.36) (3.98,0.33) (4.11,0.30) (4.24,0.28) (4.37,0.26) (4.50,0.24) (4.63,0.22) (4.76,0.21) (4.89,0.19) (5.02,0.18) (5.15,0.17) (5.28,0.16) (5.41,0.15) (5.54,0.14) (5.67,0.13) (5.80,0.13) (5.93,0.12) (6.06,0.11) (6.18,0.11) (6.31,0.10) (6.44,0.09) (6.57,0.09) (6.70,0.09) (6.83,0.08) (6.96,0.08) (7.09,0.07) (7.22,0.07) (7.35,0.07) (7.48,0.06) (7.61,0.06) (7.74,0.06) (7.87,0.05) (8.00,0.05)};
+  \node[right] at (2.3,1.5) {$K=5$};
+  \node[below] at (3.2,-0.05) {$K=1$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Continuo, $PC=\frac{K}{s(s+1)(0{,}1s+1)}$: con $K=1$ $\omega_{gc}=0{,}78$,
+$|S|_{max}=1{,}6$, aree $\pm0{,}84$; con $K=5$ $\omega_{gc}=2{,}1$, $|S|_{max}=4{,}6$, aree
+$\pm2{,}67$ (tratteggio e puntini).\par}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\textwidth}
+\vspace{0pt}
+\centering
+\begin{tikzpicture}[x=0.19cm, y=0.42cm, font=\scriptsize]
+  \fill[pattern=north east lines] (0,0) -- (0,-3.6) -- plot coordinates {(0.05,-3.60) (0.27,-3.60) (0.48,-3.56) (0.70,-3.19) (0.92,-2.92) (1.13,-2.71) (1.35,-2.53) (1.57,-2.38) (1.78,-2.25) (2.00,-2.14) (2.50,-1.91) (3.12,-1.69) (3.73,-1.51) (4.35,-1.35) (4.96,-1.21) (5.58,-1.09) (6.20,-0.98) (6.81,-0.88) (7.43,-0.78) (8.04,-0.70) (8.66,-0.61) (9.28,-0.53) (9.89,-0.46) (10.51,-0.39) (11.12,-0.32) (11.74,-0.25) (12.35,-0.19) (12.97,-0.12) (13.59,-0.06) (14.20,0.00)} -- (14.2,0) -- cycle;
+  \fill[pattern=dots] (14.2,0) -- plot coordinates {(14.20,0.00) (14.92,0.07) (15.64,0.14) (16.35,0.21) (17.07,0.28) (17.79,0.35) (18.51,0.42) (19.22,0.49) (19.94,0.56) (20.66,0.64) (21.37,0.71) (22.09,0.79) (22.81,0.87) (23.53,0.96) (24.24,1.04) (24.96,1.13) (25.68,1.23) (26.40,1.33) (27.11,1.43) (27.83,1.54) (28.55,1.64) (29.26,1.74) (29.98,1.82) (30.70,1.88) (31.42,1.90)} -- (31.42,0) -- cycle;
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (33.5,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-3.7) -- (0,2.4) node[left] {$\ln|S|$};
+  \draw[densely dotted] plot coordinates {(0.05,-3.60) (0.27,-2.42) (0.48,-1.83) (0.70,-1.47) (0.92,-1.22) (1.13,-1.02) (1.35,-0.87) (1.57,-0.74) (1.78,-0.63) (2.00,-0.54) (2.50,-0.38) (3.09,-0.25) (3.68,-0.16) (4.27,-0.09) (4.86,-0.04) (5.45,-0.01) (6.04,0.02) (6.63,0.05) (7.22,0.06) (7.81,0.08) (8.40,0.09) (8.99,0.10) (9.58,0.11) (10.17,0.11) (10.76,0.12) (11.35,0.13) (11.94,0.13) (12.53,0.13) (13.12,0.14) (13.71,0.14) (14.30,0.14) (14.89,0.14) (15.48,0.15) (16.07,0.15) (16.66,0.15) (17.25,0.15) (17.84,0.15) (18.43,0.15) (19.02,0.15) (19.61,0.16) (20.20,0.16) (20.79,0.16) (21.38,0.16) (21.97,0.16) (22.56,0.16) (23.15,0.16) (23.74,0.16) (24.33,0.16) (24.92,0.16) (25.51,0.16) (26.10,0.16) (26.69,0.16) (27.29,0.16) (27.88,0.16) (28.47,0.16) (29.06,0.16) (29.65,0.16) (30.24,0.16) (30.83,0.16) (31.42,0.16)};
+  \draw[densely dashed] plot coordinates {(0.05,-3.60) (0.27,-3.60) (0.48,-3.03) (0.70,-2.66) (0.92,-2.39) (1.13,-2.18) (1.35,-2.00) (1.57,-1.85) (1.78,-1.73) (2.00,-1.61) (2.50,-1.39) (3.09,-1.18) (3.68,-1.01) (4.27,-0.86) (4.86,-0.73) (5.45,-0.62) (6.04,-0.52) (6.63,-0.43) (7.22,-0.35) (7.81,-0.27) (8.40,-0.20) (8.99,-0.14) (9.58,-0.08) (10.17,-0.03) (10.76,0.02) (11.35,0.07) (11.94,0.12) (12.53,0.16) (13.12,0.20) (13.71,0.24) (14.30,0.27) (14.89,0.30) (15.48,0.34) (16.07,0.36) (16.66,0.39) (17.25,0.42) (17.84,0.44) (18.43,0.47) (19.02,0.49) (19.61,0.51) (20.20,0.53) (20.79,0.54) (21.38,0.56) (21.97,0.58) (22.56,0.59) (23.15,0.61) (23.74,0.62) (24.33,0.63) (24.92,0.64) (25.51,0.65) (26.10,0.66) (26.69,0.67) (27.29,0.67) (27.88,0.68) (28.47,0.68) (29.06,0.69) (29.65,0.69) (30.24,0.69) (30.83,0.69) (31.42,0.69)};
+  \draw[thick] plot coordinates {(0.05,-3.60) (0.27,-3.60) (0.48,-3.56) (0.70,-3.19) (0.92,-2.92) (1.13,-2.71) (1.35,-2.53) (1.57,-2.38) (1.78,-2.25) (2.00,-2.14) (2.50,-1.91) (3.09,-1.70) (3.68,-1.52) (4.27,-1.37) (4.86,-1.23) (5.45,-1.11) (6.04,-1.01) (6.63,-0.91) (7.22,-0.81) (7.81,-0.73) (8.40,-0.65) (8.99,-0.57) (9.58,-0.50) (10.17,-0.43) (10.76,-0.36) (11.35,-0.29) (11.94,-0.23) (12.53,-0.17) (13.12,-0.11) (13.71,-0.05) (14.30,0.01) (14.89,0.07) (15.48,0.13) (16.07,0.18) (16.66,0.24) (17.25,0.30) (17.84,0.35) (18.43,0.41) (19.02,0.47) (19.61,0.53) (20.20,0.59) (20.79,0.65) (21.38,0.71) (21.97,0.78) (22.56,0.84) (23.15,0.91) (23.74,0.98) (24.33,1.06) (24.92,1.13) (25.51,1.21) (26.10,1.29) (26.69,1.37) (27.29,1.46) (27.88,1.54) (28.47,1.63) (29.06,1.71) (29.65,1.78) (30.24,1.84) (30.83,1.88) (31.42,1.90)};
+  \draw (31.42,-3.6) -- (31.42,2.1) node[above] {$\Omega_N$};
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Discreto, $L(z)=\frac{KT}{z-1}$ (ZOH di $K/s$), $T=0{,}1$~s: con $KT=0{,}3$; $1$;
+$1{,}7$ (punti, tratteggio, spessa) $\omega_{gc}=3$; $10{,}5$; $20{,}3$ e $|S|_{max}=1{,}2$; $2$;
+$6{,}7$ ($+16{,}5$~dB).\par}
+\end{minipage}
+

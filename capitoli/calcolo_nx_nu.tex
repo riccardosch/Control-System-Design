@@ -1,0 +1,101 @@
+\inizio[8pt]
+\newpage
+\section{Il calcolo di \texorpdfstring{$N_x$ e $N_u$}{Nx e Nu}}
+\etichetta{calcolo_nx_nu}
+\lezione{L17}
+\compatto
+
+\paragraph{Condizione 1: l'uscita vale $r$.} voglio $x_{ss}=x_r$, così a regime $K(x_r-x_{ss})=0$ e
+$u_{ss}$ da solo porta $y\to r$:
+\begin{equation}
+  x_{ss}=x_r=N_x\,r,\quad H_r\,x_{ss}=r
+  \;\freccia\;
+  H_rN_x\,r=r\ \ \forall r
+  \iff
+  H_rN_x=I .
+\end{equation}
+A voce: come un guadagno statico fra riferimento e uscita, uguale all'identità.
+
+\paragraph{Condizione 2: $x_r$ di equilibrio con l'ingresso $u_{ss}$.} a regime c'è solo $u_{ss}$
+(la retroazione è nulla); con $x_{ss}=x_r=N_xr$ e $u_{ss}=N_ur$:
+\begin{equation}
+  x_{ss}=\Phi x_{ss}+\Gamma u_{ss}
+  \;\freccia\;
+  (\Phi-I)\,N_x\,r+\Gamma N_u\,r=0\ \ \forall r
+  \iff
+  (\Phi-I)N_x+\Gamma N_u=0 .
+\end{equation}
+
+\begin{soluzione}[Calcolo di $N_x$ e $N_u$]
+Le due condizioni, una sopra l'altra:
+\begin{equation}
+  \begin{bmatrix}\Phi-I&\Gamma\\H_r&0\end{bmatrix}\begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}0\\I\end{bmatrix}
+  \;\freccia\;
+  \begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}\Phi-I&\Gamma\\H_r&0\end{bmatrix}^{-1}\begin{bmatrix}0\\I\end{bmatrix}.
+\end{equation}
+\end{soluzione}
+\noindent
+Serve che la matrice sia invertibile (il prof non lo dice): quadrata (tante uscite regolate quanti
+ingressi: nel corso uno e uno) e senza zeri del sistema in $z=1$ ($s=0$ in continuo); con uno zero in
+$1$ il guadagno statico è nullo e nessun ingresso costante porta $y$ a $r\neq0$.
+
+\paragraph{Verifica sulla massa} (non svolta dal prof).
+\begin{equation}
+  \begin{bmatrix}0&T&T^2/2\\0&0&T\\1&0&0\end{bmatrix}
+  \begin{bmatrix}N_{x1}\\N_{x2}\\N_u\end{bmatrix}=\begin{bmatrix}0\\0\\1\end{bmatrix}
+  \;\freccia\;
+  N_x=\begin{bmatrix}1\\0\end{bmatrix},\quad N_u=0:
+\end{equation}
+la terza riga dà $N_{x1}=1$, la seconda $N_u=0$, la prima $N_{x2}=0$. Come a intuito; e la matrice a
+blocchi è invertibile anche se $\Phi-I$ non lo è.
+
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{Un esempio di tipo 0.} $\frac1s$ con retroazione $p$, la ZOH in ingresso e il campionatore
+in uscita:
+\begin{equation}
+  P(s)=\frac{1/s}{1+p/s}=\frac{1}{s+p},\qquad P(0)=\frac1p ,
+\end{equation}
+cioè $F=-p$, $G=H=1$; con la ZOH (Unità \ref{cu:pd_stato}, cap.~\ref{c:pd_stato})
+\begin{equation}
+  \Phi=\e^{-pT},\qquad \Gamma=\int_0^T\e^{-p\sigma}d\sigma=\frac{1-\e^{-pT}}{p}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.37\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (u) {$u_d$};
+  \node[block, right=3mm of u] (h0) {$H_0$};
+  \node[sum, right=5mm of h0] (s) {};
+  \node[block, right=4mm of s] (i) {$\frac1s$};
+  \node[right=7mm of i] (y) {$y_d$};
+  \node[block] (p) at ($(i)+(0,-9mm)$) {$p$};
+  \draw[sig] (u) -- (h0); \draw[sig] (h0) -- node[above] {$u$} (s); \draw[sig] (s) -- (i);
+  \draw[sig] (i) -- node[above] {$x$} coordinate[pos=0.35] (px) (y); \fill (px) circle (1pt);
+  \draw[sig] (px) |- (p); \draw[sig] (p) -| node[pos=0.9, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\noindent
+Il prof usa l'inversa della $2\times2$ ($\mathrm{adj}/\det$, con $\det=\frac1p[\e^{-pT}-1]$):
+\begin{equation}
+  \begin{bmatrix}N_x\\N_u\end{bmatrix}
+  =\begin{bmatrix}\e^{-pT}-1&\frac{1-\e^{-pT}}{p}\\1&0\end{bmatrix}^{-1}\begin{bmatrix}0\\1\end{bmatrix}
+  =\begin{bmatrix}1\\p\end{bmatrix}
+\end{equation}
+(più in fretta: la seconda riga dà $N_x=1$, la prima $N_u=(1-\Phi)/\Gamma=p$).
+
+\paragraph{Il significato.} $N_u=p$ compensa il guadagno statico $P(0)=\frac1p$: dal riferimento
+all'uscita il guadagno vale $1$ (per tenere l'uscita a $1$ serve l'ingresso $p$). In un sistema
+semplice si vede subito; in uno complicato ``non salta fuori gratis'', ma la formula dà sempre la
+strada. È il feedforward per inversione (Unità \ref{cu:feedforward_limiti}, cap.~\ref{c:feedforward_limiti}) fatto solo per la parte statica,
+$u_{ss}=P(0)^{-1}r$.
+
+\paragraph{Il problema: il modello non è mai esatto.} $p$ lo conosco solo come stima $\hat p$: con
+$p\neq\hat p$ il guadagno dal riferimento all'uscita non è più $1$, $y\neq r$, e la retroazione non si
+spegne ($u_{fb}\neq0$); con $\hat p=1{,}6$ invece di $p=2$ l'uscita si ferma a $0{,}915$ (cap.~\ref{c:nu_o_integrale}\stessaunita{nu_o_integrale}).
+Soluzione: ``add an integral action'', come in Controlli automatici (cap.~\ref{c:azione_integrale}\stessaunita{azione_integrale}).
+

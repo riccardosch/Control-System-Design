@@ -1,0 +1,78 @@
+\inizio[8pt]
+\newpage
+\section{Tipo 0: il feedforward \texorpdfstring{$N_u$}{Nu}}
+\etichetta{feedforward_nu}
+\lezione{L17}
+\compatto
+
+\paragraph{Tipo $\geq1$: basta la retroazione.} con lo schema del cap.~\ref{c:schema_regolazione}\stessaunita{schema_regolazione}: $r$ passa per $N_x$,
+l'errore $e=x_r-x$ (un vettore) passa per $K$, $y=H_rx$. In tre passi: il tipo è $\geq1$ ->
+all'equilibrio $\bar u=0$; ma $\bar u=K(x_r-x_{ss})$ -> errore nullo, $x_{ss}=x_r$; quindi
+$y=H_rx_{ss}=H_rx_r=r$ per $t\to\infty$ ($k\to\infty$ in discreto). A voce: funziona \emph{solo
+perché} il tipo è $\geq1$: l'unico equilibrio possibile è quello con lo stato uguale allo stato di
+riferimento, scelto di equilibrio. Ma solo a regime: se $r$ passa da $r_1$ a $r_2$ c'è un transitorio
+fra i due equilibri, con la dinamica decisa da $K$.
+
+\paragraph{Tipo 0: la retroazione non basta.} per avere $\bar x\neq0$ serve $\bar u\neq0$ (con
+ingresso nullo tutto si ferma in zero). Con il solo schema del cap.~\ref{c:schema_regolazione}\stessaunita{schema_regolazione}:
+\begin{equation}
+  \bar u=K\,(x_r-x_{ss})\neq0
+  \;\freccia\;
+  x_{ss}\neq x_r
+  \;\freccia\;
+  y=H_rx_{ss}\neq r .
+\end{equation}
+È l'errore a regime del proporzionale su un processo senza integratori (Controlli automatici): il
+controllore dà un comando solo se c'è un errore, e il processo ha bisogno di un comando costante per
+stare fermo lontano da zero. È anche l'integratore del cap.~\ref{c:regolazione}\stessaunita{regolazione}, con $\bar x=\bar u'/k$.
+
+\noindent
+\begin{minipage}{0.44\textwidth}
+\textbf{La soluzione: un'azione in avanti.} un feedforward che dà direttamente l'ingresso di regime,
+calcolato dal riferimento:
+\begin{equation}
+  u_{ss}=N_u\,r,\qquad u=u_{ss}+u_{fb}.
+\end{equation}
+A regime $x\to x_r$, quindi $u_{fb}=K(x_r-x)\to0$ e tutto l'ingresso lo dà $u_{ss}$.
+\end{minipage}\hfill
+\begin{minipage}{0.53\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$r$};
+  \node[block, right=4mm of r] (nx) {$N_x$};
+  \node[sum, right=5mm of nx] (s) {};
+  \node[block, right=4mm of s] (k) {$K$};
+  \node[sum, right=7mm of k] (s2) {};
+  \node[block, right=5mm of s2] (sys) {$\Sigma$};
+  \node[block, right=7mm of sys] (hr) {$H_r$};
+  \node[right=3mm of hr] (y) {$y$};
+  \node[block] (nu) at ($(k)+(0,9mm)$) {$N_u$};
+  \coordinate (br) at ($(r.east)!0.5!(nx.west)$); \fill (br) circle (1pt);
+  \draw[sig] (r) -- (nx); \draw[sig] (nx) -- node[above] {$x_r$} (s);
+  \draw[sig] (br) |- (nu); \draw[sig] (nu) -| node[pos=0.25, above] {$u_{ss}$} (s2);
+  \draw[sig] (s) -- (k); \draw[sig] (k) -- node[below] {$u_{fb}$} (s2);
+  \draw[sig] (s2) -- node[above] {$u$} (sys);
+  \draw[sig] (sys) -- node[above] {$x$} coordinate[pos=0.35] (px) (hr); \fill (px) circle (1pt);
+  \draw[sig] (hr) -- (y);
+  \draw[sig] (px) -- ++(0,-8mm) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Con lo stato stimato.} funziona anche se lo stato non è misurato: $K$ moltiplica
+$x_r-\hat x$, con $\hat x$ dallo stimatore, che riceve l'ingresso e l'uscita del sistema (Unità \ref{cu:osservabilita},
+cap.~\ref{c:osservabilita}). Il prof dice ``optical estimator'': stimatore ottimo o osservatore. Il progetto degli
+stimatori verrà più avanti.
+
+\begin{soluzione}[Lo schema generale di regolazione]
+\begin{equation}
+  u=N_u\,r+K\,(N_x\,r-x)\qquad(\text{oppure }\hat x\text{ al posto di }x):
+\end{equation}
+$N_x$ dà lo stato di riferimento, $N_u$ il feedforward di regime, $K$ la dinamica. È la struttura
+più generale per la regolazione con la retroazione dallo stato (riquadrata dal prof). Per il tipo
+$\geq1$, $N_u=0$ e non serve metterlo.
+\end{soluzione}
+\noindent
+A voce: calcolare $N_u$ è facile nei casi semplici, non in quelli complicati: serve una formula
+(cap.~\ref{c:calcolo_nx_nu}\stessaunita{calcolo_nx_nu}).
+

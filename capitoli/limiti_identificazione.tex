@@ -1,0 +1,93 @@
+\inizio[8pt]
+\newpage
+\section{Limiti dell'identificazione}
+\etichetta{limiti_identificazione}
+\lezione{L12}
+
+\paragraph{1.\enspace Ipotesi strutturali e stabilità BIBO.}\leavevmode\par
+\begin{itemize}
+  \item \textbf{Stabilità BIBO} (\emph{Bounded Input, Bounded Output}): tutti i poli con $\mathrm{Re}[s]<0$.
+  \item Numero di integratori in $G(s)$.
+\end{itemize}
+
+Non mi servono i valori dei parametri basta sapere la struttura in modo da fare un ipotesi di stabilità mediante bode LDR.
+
+\paragraph{2.\enspace Identificazione ad anello chiuso.}\leavevmode\par
+\noindent P(s) instabile puo essere stabilizzato con un controllore
+
+\noindent
+\begin{minipage}{0.60\textwidth}
+\small
+\begin{equation}
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}
+\end{equation}
+\normalsize
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$r$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=6mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- node[above] {$e$} (C);
+  \draw[sig] (C) -- node[above] {$u$} (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+  \node[below=1mm of C] {stabile};
+  \node[below=1mm of P] {instabile};
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent Con $r=\sin(\omega t)$ e $W=\frac{CP}{1+CP}$ stabile, a regime è tutto sinusoidale:
+$y=|W|\sin(\omega t+\angle W)$, $e=r-y$, $u=B\sin(\omega t+\Phi)$.
+
+\begin{soluzione}[Identificazione ad anello chiuso]
+Misuro $u$ e $y$, ingresso e uscita del processo, e confronto ampiezze e fasi:
+\begin{equation}
+  |P(j\omega)|=\frac{|W(j\omega)|}{B},
+  \qquad
+  \angle P(j\omega)=\angle W(j\omega)-\Phi .
+\end{equation}
+\end{soluzione}
+\noindent \textbf{Circolo vizioso:}  Identifico per progettare il controllore, ma serve controllore per
+identificare \\ Bastano ipotesi blande sulla \emph{struttura} (es.\ poli in una regione nota:
+dal luogo delle radici, guadagno abbastanza piccolo -> stabile).
+
+\paragraph{3.\enspace Misure con il computer.}\leavevmode\par
+\noindent Sinusoide generata dal computer -> campioni -> la ZOH
+ricostruisce una \emph{scala} in continuo.
+
+\noindent
+\begin{minipage}{0.72\textwidth}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item ampiezza più piccola: $\mathrm{sinc}(\omega T/2)$;
+  \item fase in ritardo di mezzo periodo
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.27\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.28cm, y=0.36cm]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \node[below] at (0,-0.1) {$0$};
+  \node[below] at (1,0) {$T$};
+  \node[below] at (8,0) {$8T$};
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  \draw[dashed] (1,2.75) -- (2,2.75) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.75) -- (5.6,2.75) node[right] {ZOH};
+\end{tikzpicture}
+\end{minipage}
+
+\noindent Punti misurati: modulo un po' più basso, fase molto più bassa vicino a $\Omega_N$.\\
+Voglio $G(s)$ continuo -> correggo i due effetti\\Mi basta il modello discreto -> nessuna correzione.
+

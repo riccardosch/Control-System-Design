@@ -1,0 +1,56 @@
+\inizio
+\newpage
+\section{\texorpdfstring{$T$ troppo grande}{T troppo grande}}
+\etichetta{t_grande}
+\lezione{L9}
+
+\paragraph{Compromesso.} i due problemi visti (bit e pseudo-derivata) vengono da un $T$ troppo
+piccolo, ma aumentarlo non è una buona idea nemmeno: la scelta è un compromesso.
+
+\paragraph{Esempio: proporzionale $K_p=1$.} in ingresso una sinusoide (risposta all'impulso di
+$\Omega/(s^2+\Omega^2)$):
+\begin{equation}
+  e(t)=\sin(\Omega t),\quad \Omega=\frac{\Omega_N}{2}=\frac{\Omega_s}{4}
+  \;\freccia\;
+  \Omega T=\frac\pi2,\quad p_d=\e^{\pm j\pi/2}=\pm j .
+\end{equation}
+Il vettore ruota di un quarto di giro a campione: campioni $0,1,0,-1,0,\dots$ (4 per periodo); la
+tenuta li trasforma in una \emph{scala} periodica, con lo stesso periodo della sinusoide.
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Serie di Fourier.} un segnale periodico è valore medio + \emph{fondamentale} (alla stessa
+frequenza) + \emph{armoniche} (multipli interi). Per la scala:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item fondamentale $0{,}90\,\sin\big(\Omega(t-T/2)\big)$: ampiezza $0{,}90\neq1$ (è
+        $\sin\frac\pi4/\frac\pi4$) e ritardo $T/2$;
+  \item armoniche dispari: $3\Omega$ ($0{,}30$), $5\Omega$ ($0{,}18$), $7\Omega$ ($0{,}13$);
+        $3\Omega=\Omega_s-\Omega$, $5\Omega=\Omega_s+\Omega$: stanno intorno a $\Omega_s$.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.75cm, y=0.95cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.2,0) -- (8.6,0) node[below] {$t/T$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.3) -- (0,1.45);
+  \draw[densely dotted, domain=0:8, samples=120] plot (\x,{sin(90*\x)});
+  \draw[dashed, domain=0:8, samples=120] plot (\x,{0.9*sin(90*(\x-0.5))});
+  \draw[thick] (0,0) -- (1,0) -- (1,1) -- (2,1) -- (2,0) -- (3,0) -- (3,-1) -- (4,-1) -- (4,0)
+    -- (5,0) -- (5,1) -- (6,1) -- (6,0) -- (7,0) -- (7,-1) -- (8,-1);
+  \foreach \k/\v in {0/0,1/1,2/0,3/-1,4/0,5/1,6/0,7/-1,8/0} \fill (\k,\v) circle (1.5pt);
+  \draw[densely dotted] (0.2,-1.8) -- ++(0.5,0) node[right] {$\sin\Omega t$};
+  \draw[thick] (2.9,-1.8) -- ++(0.5,0) node[right] {$u_H$};
+  \draw[dashed] (4.9,-1.8) -- ++(0.5,0) node[right] {fondam.};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Campionatore e tenuta non ricostruiscono il segnale]
+L'uscita della tenuta è sempre una scala: fondamentale con ampiezza diversa da $1$ e in ritardo di
+$T/2$, più armoniche intorno ai multipli di $\Omega_s$. Il processo le filtra oppure no, a seconda
+della sua risposta in frequenza.
+\end{soluzione}
+\noindent Con $T$ grande rispetto al periodo del segnale le armoniche si avvicinano alla banda del processo e
+la fondamentale si allontana dal segnale voluto. Quali armoniche, quanto grandi e quanta energia
+resta nella fondamentale: risposta in frequenza della tenuta (cap. \ref{c:risposta_zoh}\stessaunita{risposta_zoh}).
+

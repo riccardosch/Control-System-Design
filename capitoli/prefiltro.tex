@@ -1,0 +1,95 @@
+\inizio[8pt]
+\newpage
+\section{Poli sì, zeri no: il prefiltro}
+\etichetta{prefiltro}
+\lezione{L16}
+\compatto
+
+\paragraph{Il capo alla scrivania.} ``devi controllare questo sistema e cambiarne poli e zeri'':
+\begin{equation}
+  G(s)=\frac{Y(s)}{U(s)}=\frac{k_3s+1}{s^2+k_2s+k_1}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.42\textwidth}
+\textbf{Una realizzazione.} due integratori con le loro retroazioni (forma canonica di controllo,
+Unità \ref{cu:matrici_abc}, cap.~\ref{c:matrici_abc}), stati $x_1$ e $x_2=\dot x_1$. Il prof non scrive le equazioni (``I don't care
+about writing down the equations''); lette dallo schema:
+\begin{equation}
+  \begin{gathered}
+    \dot x_1=x_2,\quad \dot x_2=-k_1x_1-k_2x_2+u,\\
+    y=x_1+k_3x_2 .
+  \end{gathered}
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.55\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5.5mm, minimum width=7mm}]
+  \node (us) at (0,0) {$U^*$};
+  \node[block] (pf) at (1.35,0) {$\frac{k_4s+1}{k_3s+1}$};
+  \node[sum] (s1) at (2.75,0) {};
+  \node[block] (i1) at (3.55,0) {$\frac1s$};
+  \node[block] (i2) at (5.2,0) {$\frac1s$};
+  \node[sum] (so) at (6.5,0) {};
+  \node (y) at (7.15,0) {$Y$};
+  \draw[sig] (us) -- (pf); \draw[sig] (pf) -- node[above] {$U$} (s1);
+  \draw[sig] (s1) -- (i1); \draw[sig] (i1) -- node[above, pos=0.3] {$x_2$} (i2);
+  \draw[sig] (i2) -- node[above] {$x_1$} (so); \draw[sig] (so) -- (y);
+  \coordinate (a) at (4.45,0); \coordinate (b) at (5.9,0);
+  \fill (a) circle (1pt); \fill (b) circle (1pt);
+  \node[block] (k3) at (5.2,0.8) {$k_3$};
+  \draw[sig] (a) |- (k3); \draw[sig] (k3) -| (so);
+  \node[block] (k2) at (3.55,-0.7) {$k_2$};
+  \node[block, dashed] (k2c) at (3.55,-1.35) {$k_{2c}$};
+  \node[block] (k1) at (3.55,-2.0) {$k_1$};
+  \node[block, dashed] (k1c) at (3.55,-2.65) {$k_{1c}$};
+  \draw (a) -- (4.45,-1.35);
+  \draw[sig] (4.45,-0.7) -- (k2); \draw[sig, dashed] (4.45,-1.35) -- (k2c);
+  \draw (b) -- (5.9,-2.65);
+  \draw[sig] (5.9,-2.0) -- (k1); \draw[sig, dashed] (5.9,-2.65) -- (k1c);
+  \draw (k2) -- (2.75,-0.7); \draw[dashed] (k2c) -- (2.75,-1.35);
+  \draw (k1) -- (2.75,-2.0); \draw[dashed] (k1c) -- (2.75,-2.65);
+  \draw[sig] (2.75,-2.65) -- node[pos=0.95, left] {$-$} (s1);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Aggiungo la retroazione dallo stato.} se ho accesso agli stati, aggiungo $k_{1c}$ da $x_1$ e
+$k_{2c}$ da $x_2$ (tratteggiate): il mio progetto, $u=U-k_{1c}x_1-k_{2c}x_2$. Si sommano alle
+retroazioni ``naturali'' del sistema:
+\begin{equation}
+  \dot x_2=-(k_1+k_{1c})\,x_1-(k_2+k_{2c})\,x_2+U
+  \;\freccia\;
+  G'(s)=\frac{k_3s+1}{s^2+(k_2+k_{2c})\,s+(k_1+k_{1c})}.
+\end{equation}
+Verifica: con $X_2=sX_1$ la seconda equazione dà $X_1=U/(s^2+\dots)$, e $Y=(1+k_3s)X_1$. Con
+$k_{1c}$ e $k_{2c}$ porto i coefficienti del denominatore dove voglio: due poli in qualunque posizione.
+Il numeratore $k_3s+1$ invece non cambia: lo zero in $s=-1/k_3$ resta lì, qualunque guadagno io scelga
+(negli appunti il prof cerchia il numeratore e lo barra accanto a $k_{1c}$, $k_{2c}$).
+
+\begin{definizione}[Perché lo zero non si sposta]
+La retroazione dallo stato agisce sull'ingresso della catena di integratori, il ``motore'' della
+dinamica: cambia come si muovono gli stati (i poli). Lo zero nasce da come l'uscita \emph{legge} gli
+stati ($y=x_1+k_3x_2$), e quella lettura la retroazione non la tocca.
+\end{definizione}
+
+\paragraph{Il trucco per lo zero: ``WD40 shot (Svitol)''.} come una spruzzata di sbloccante, un
+trucco veloce: un prefiltro prima del sistema,
+\begin{equation}
+  \frac{U(s)}{U^*(s)}=\frac{k_4s+1}{k_3s+1}
+  \;\freccia\;
+  \frac{Y(s)}{U^*(s)}=\frac{k_4s+1}{k_3s+1}\,G'(s)=\frac{k_4s+1}{s^2+(k_2+k_{2c})s+(k_1+k_{1c})}.
+\end{equation}
+Il polo $-1/k_3$ del prefiltro cancella lo zero del sistema; il suo zero $-1/k_4$ è quello che voglio.
+
+\begin{soluzione}[Poli con la retroazione, zeri con il prefiltro]
+Poli dove voglio con $k_{1c}$, $k_{2c}$; zero dove voglio con il prefiltro $\frac{k_4s+1}{k_3s+1}$. Due
+condizioni:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item lo zero da cancellare deve essere \emph{stabile} ($k_3>0$): il prefiltro ha come polo lo zero
+        del processo, e con uno zero instabile sarebbe instabile (Unità \ref{u:zeri_instabili});
+  \item non è più una retroazione statica dallo stato: ``it goes out of the standard state feedback, I
+        have to add some dynamic part''.
+\end{enumerate}
+\end{soluzione}
+

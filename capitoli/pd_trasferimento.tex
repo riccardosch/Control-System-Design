@@ -1,0 +1,155 @@
+\inizio
+\newpage
+\section{\texorpdfstring{$P_d$ con le funzioni di trasferimento}{Pd con le funzioni di trasferimento}}
+\etichetta{pd_trasferimento}
+\lezione{L5, L6}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Segnale a scatola.} $\delta(k)$ dopo la tenuta è un rettangolo di durata $T$: gradino
+che sale in $0$ meno gradino che sale in $T$,
+\begin{equation}
+  h(t)=\delta_{-1}(t)-\delta_{-1}(t-T).
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.8cm, font=\scriptsize]
+  \draw[thick] (0,0) -- (0,1); \fill (0,1) circle (1.4pt);
+  \draw[-{Stealth[length=1.4mm]}] (-0.4,0) -- (2.2,0) node[below] {$k$};
+  \node[below] at (0,0) {$0$}; \node[above] at (0,1) {$\delta(k)$};
+  \begin{scope}[xshift=1.7cm]
+  \draw[pattern=north east lines] (0,0) rectangle (1,1);
+  \draw[thick] (-0.3,0) -- (0,0) -- (0,1) -- (1,1) -- (1,0) -- (2,0);
+  \draw[-{Stealth[length=1.4mm]}] (-0.4,0) -- (2.3,0) node[below] {$t$};
+  \node[below] at (0,0) {$0$}; \node[below] at (1,0) {$T$}; \node[above] at (0.5,1) {$h(t)$};
+  \end{scope}
+  \begin{scope}[xshift=3.5cm]
+  \draw[thick] (-0.3,0) -- (0,0) -- (0,1) -- (2,1);
+  \draw[thick, dashed] (1,0) -- (1,-0.8) -- (2,-0.8);
+  \draw[-{Stealth[length=1.4mm]}] (-0.4,0) -- (2.3,0) node[below] {$t$};
+  \node[below left] at (0,0) {$0$}; \node[above] at (1,0) {$T$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Mosaico.} una sequenza qualunque, dopo la tenuta, è una somma di rettangoli traslati e
+scalati:
+\begin{equation}
+  h^*(t)=u_d(0)\,h(t)+u_d(1)\,h(t-T)+u_d(2)\,h(t-2T)+\cdots
+\end{equation}
+LTI -> sovrapposizione -> il mattone di qualunque risposta è la risposta al rettangolo.
+
+\paragraph{Laplace del rettangolo.} ritardo $\Lap[f(t-\tau)]=\e^{-s\tau}F(s)$:
+\begin{equation}
+  H(s)=\frac1s-\frac1s\,\e^{-sT}
+  \;\freccia\;
+  Y(s)=P(s)H(s)=\underbrace{P(s)\frac1s}_{Y_1(s)}-\underbrace{P(s)\frac1s\,\e^{-sT}}_{Y_2(s)}.
+\end{equation}
+$Y_1$ = risposta al gradino; $Y_2$ = risposta al gradino ritardato -> $P$ tempo-invariante ->
+$y_2(t)=y_1(t-T)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (d) {$\delta(k)$};
+  \node[block, right=4mm of d] (H) {$H_0$};
+  \node[block, right=5mm of H] (P) {$P(s)$};
+  \node[right=4mm of P] (y) {$y(t)$};
+  \draw[sig] (d) -- (H); \draw[sig] (H) -- (P); \draw[sig] (P) -- (y);
+  \node[right=5mm of y] (eq) {$\equiv$};
+  \node[block, right=24mm of eq, yshift=5mm] (P1) {$P(s)$};
+  \node[block, right=24mm of eq, yshift=-5mm] (P2) {$P(s)$};
+  \draw[sig] ($(P1.west)+(-18mm,0)$) node[above right] {$\delta_{-1}(t)$} -- (P1);
+  \draw[sig] ($(P2.west)+(-18mm,0)$) node[below right] {$\delta_{-1}(t-T)$} -- (P2);
+  \node[sum, right=8mm of P1, yshift=-5mm] (s) {};
+  \draw[sig] (P1) -| node[pos=0.3, above] {$Y_1$} node[pos=0.9, left] {$+$} (s);
+  \draw[sig] (P2) -| node[pos=0.3, below] {$Y_2$} node[pos=0.9, left] {$-$} (s);
+  \draw[sig] (s) -- ++(6mm,0) node[right] {$Y$};
+\end{tikzpicture}
+\end{center}
+
+\paragraph{Campionamento e trasformata Z.} il ramo del gradino ritardato dà gli stessi campioni,
+ritardati di un passo -> $z^{-1}$:
+\begin{align}
+  y_d(k)=y_1(kT)-y_1\big((k-1)T\big)
+    &\;\freccia\; Y_d(z)=Y_{1d}(z)-z^{-1}Y_{1d}(z) \\
+  U_d(z)=\Zt[\delta(k)]=1
+    &\;\freccia\; P_d(z)=Y_d(z)=\big(1-z^{-1}\big)\,Y_{1d}(z).
+\end{align}
+
+\begin{soluzione}[Equivalente con tenuta di ordine zero]
+\begin{equation}
+  P_d(z)=\big(1-z^{-1}\big)\,\Zt\Big[\frac{P(s)}{s}\Big].
+\end{equation}
+$\Zt[P(s)/s]$ è un abuso di notazione: trasformata Z dei \emph{campioni della risposta al gradino}
+di $P(s)$. Per questo si chiama equivalente invariante al gradino: nei campioni, la risposta al
+gradino di $P_d$ coincide con quella di $P$.
+\end{soluzione}
+Non è una sostituzione $s\leftrightarrow f(z)$ come Eulero o Tustin: serve il passaggio per il
+rettangolo.
+
+\newpage
+\subsection{Caso generale: poli reali e semplici}
+
+$P(s)$ strettamente propria, poli reali semplici $p_1,\dots,p_n$; il gradino aggiunge $p_0=0$:
+\begin{align}
+  \frac{P(s)}{s}=\sum_{i=0}^{n}\frac{R_i}{s-p_i}
+    &\;\freccia[\Lap^{-1}]\; y_1(t)=R_0\,\delta_{-1}(t)+\sum_{i=1}^{n}R_i\,\e^{p_it} \\
+  y_{1d}(k)=R_0\,\delta_{-1}(k)+\sum_{i=1}^{n}R_i\,p_{id}^{\,k},\ \ p_{id}=\e^{p_iT}
+    &\;\freccia[\Zt]\; Y_{1d}(z)=\frac{R_0}{1-z^{-1}}+\sum_{i=1}^{n}\frac{R_i}{1-p_{id}z^{-1}}.
+\end{align}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Residui: $R_i=\lim_{s\to p_i}(s-p_i)\,\frac{P(s)}{s}$ (o principio d'identità dei
+        polinomi).
+  \item Gradino discreto: $\Zt[\delta_{-1}(k)]=\sum_k z^{-k}=\frac{1}{1-z^{-1}}$ (serie
+        geometrica, $|z|>1$).
+\end{itemize}
+A denominatore comune, poi moltiplico per $(1-z^{-1})$, che si semplifica (il gradino serviva
+solo a costruire il rettangolo):
+\begin{equation}
+  Y_{1d}(z)=\frac{N_d(z)}{\big(1-z^{-1}\big)D_d^*(z)},\quad D_d^*(z)=\prod_{i=1}^{n}\big(1-p_{id}z^{-1}\big)
+  \;\freccia\;
+  P_d(z)=\frac{N_d(z)}{D_d^*(z)}.
+\end{equation}
+
+\begin{soluzione}[Poli e zeri dell'equivalente con tenuta]
+Poli: $p_{id}=\e^{p_iT}$, stesso numero di $P(s)$. Zeri: ``hidden story'' -> dipendono da come i
+modi si combinano (residui) e possono comparire zeri in più, anche in posizioni cattive (zeri di
+campionamento, Unità \ref{u:zeri_instabili}).
+\end{soluzione}
+
+\subsection{Tavole e \texttt{c2d}}
+
+\noindent
+\begin{minipage}{0.50\textwidth}
+\textbf{Tavole.} corrispondenze $Y(s)$, $y(t)$, $Y(z)$, $y_d(k)$: danno la trasformata dei
+\emph{campioni} di $y(t)$, non l'equivalente con tenuta.
+
+\smallskip
+\textbf{Errore tipico.} per $P(s)=\frac{p}{s+p}$ non prendo la riga $\frac{p}{s+p}$ (risposta
+impulsiva campionata): prendo la riga di $\frac{P(s)}{s}=\frac1s\cdot\frac{p}{s+p}$ e moltiplico
+per $(1-z^{-1})$. Se lo dimentico resta un polo in $z=1$ che col processo non c'entra.
+``You have to use your brain''.
+\end{minipage}\hfill
+\begin{minipage}{0.48\textwidth}
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.6}\setlength{\tabcolsep}{4pt}
+\begin{tabular}{cc|cc}
+\hline
+$Y(s)$ & $y(t)$ & $Y(z)$ & $y_d(k)$ \\
+\hline
+$\frac1s$ & $\delta_{-1}(t)$ & $\frac{1}{1-z^{-1}}$ & $\delta_{-1}(k)$ \\
+$\frac{1}{s+p}$ & $\e^{-pt}$ & $\frac{1}{1-\e^{-pT}z^{-1}}$ & $\e^{-pkT}$ \\
+$\frac1s\frac{p}{s+p}$ & $1-\e^{-pt}$ & $\frac{(1-\e^{-pT})z^{-1}}{(1-z^{-1})(1-\e^{-pT}z^{-1})}$ & $1-\e^{-pkT}$ \\
+\hline
+\end{tabular}
+\end{minipage}
+
+\paragraph{MATLAB.} \texttt{c2d(P, T, 'zoh')}: accetta funzioni di trasferimento e variabili di
+stato; con \texttt{'tustin'} e \texttt{'matched'} dà le approssimazioni dell'Unità \ref{u:approssimazione}. Il conto a
+mano serve a capire se il computer risponde al problema giusto (un segno sbagliato -> sistema
+instabile). \peresame{} a mano solo funzioni molto semplici, come l'esempio del cap. \ref{c:esempio_guadagno_statico}\stessaunita{esempio_guadagno_statico} (``just to
+show me that you understood the process''); per il resto MATLAB e le tavole.
+

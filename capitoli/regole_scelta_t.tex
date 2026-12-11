@@ -1,0 +1,121 @@
+\inizio
+\newpage
+\section{\texorpdfstring{Regole per scegliere $T$}{Regole per scegliere T}}
+\etichetta{regole_scelta_t}
+\lezione{L10}
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Filtro anti-aliasing.} il riferimento digitale è già limitato in banda, ma la misura è
+$y_m=y+\eta$ e il rumore ``finds its golden spot at high frequency'': sopra $\Omega_N$ diventa alias.
+Prima di campionare: passa-basso $F(s)$.
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (y) {$y(t)$};
+  \node[sum, right=4mm of y] (s) {};
+  \node[above=3mm of s] (eta) {$\eta(t)$};
+  \node[block, right=7mm of s] (F) {$F(s)$};
+  \coordinate[right=4mm of F] (c);
+  \node[right=6mm of c] (yd) {$y_d(k)$};
+  \draw[sig] (y) -- (s); \draw[sig] (eta) -- (s);
+  \draw[sig] (s) -- node[above] {$y_m$} (F);
+  \draw (F) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (yd);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent Il filtro ideale (tutto fino a $\Omega_N$, niente sopra) non esiste: quello reale taglia a
+$\omega_f\ll\Omega_N$ per attenuare abbastanza a $\Omega_N$. Prezzo: la \emph{fase}. Per
+$\frac{1}{s\tau+1}$ comincia a scendere una decade prima dell'angolo:
+\begin{equation}
+  \angle\frac{1}{j\omega\tau+1}=-\arctan(\omega\tau)
+  \;\freccia\;
+  -5{,}7^\circ\ \Big(\omega=\frac{1}{10\tau}\Big),\quad -45^\circ\ \Big(\frac1\tau\Big),\quad
+  -84{,}3^\circ\ \Big(\frac{10}{\tau}\Big).
+\end{equation}
+Riduce il margine di fase -> o il filtro sta lontano dalla banda dell'anello, o lo includo nel
+progetto ($P^*(s)=P(s)F(s)$). Di solito Butterworth del secondo ordine,
+$F(s)=\frac{\omega_n^2}{s^2+2\delta\omega_ns+\omega_n^2}$ con $\delta=\frac{1}{\sqrt2}$ (il più piatto
+in banda, poi $-40$~dB/decade).
+
+\paragraph{Regola del fattore 100.} segnali da seguire fino a $\omega_{max}$ (banda
+$\mathrm{BW}=\omega_{max}/2\pi$ in Hz); filtro trascurabile se una decade sopra, e una decade sotto
+$\Omega_s$:
+\begin{equation}
+  \omega_f\ge10\,\omega_{max},\quad \Omega_s\ge10\,\omega_f
+  \;\freccia\;
+  \Omega_s\ge100\,\omega_{max}=100\,(2\pi\,\mathrm{BW}).
+\end{equation}
+``For you guys, 100 times: it's a huge number'' ($\mathrm{BW}=100$~Hz -> $F_s\ge10$~kHz). Includendo
+il filtro nel progetto si scende a ``10, 20, 30''.
+
+\medskip
+\noindent
+\begin{minipage}{0.58\textwidth}
+\textbf{Disturbi.} massa unitaria ($1/s^2$, Newton $M\ddot x=F$) tenuta in zero da $G_d(z)$; al
+comando si somma un disturbo $d$. Gradino di $d$ subito dopo il campione in $T$ (in
+$T+\varepsilon$): fino a $2T$ il controllore non lo vede, \emph{fra due campioni l'anello è aperto}:
+\begin{equation}
+  y(t)=\frac{(t-T-\varepsilon)^2}{2}
+  \;\freccia\;
+  y(2T)=\frac{(T-\varepsilon)^2}{2}.
+\end{equation}
+``It's like the merry-go-round'': per non perdere di vista chi ti interessa devi guardare più spesso.
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\centering
+\begin{tikzpicture}[x=1.6cm, y=1.1cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (2.4,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,1.45) node[left] {$y$};
+  \foreach \x/\l in {1/T, 2/2T} \draw (\x,0.05) -- (\x,-0.05) node[below] {$\l$};
+  \draw[thick] (0,0) -- (1.15,0);
+  \draw[thick, domain=1.15:2, samples=40] plot (\x,{1.5*(\x-1.15)^2});
+  \foreach \p in {(0,0),(1,0),(2,1.084)} \fill \p circle (1.6pt);
+  \draw[-{Stealth[length=1.3mm]}] (1.15,0.75) node[above] {$d$} -- (1.15,0.08);
+  \draw[decorate, decoration={brace, amplitude=3pt}] (2.08,1.084) -- node[right=3pt] {$\Delta y$} (2.08,0);
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent $T$ più piccolo -> deviazione $\Delta y$ più piccola. Caso peggiore: disturbo costante
+(in un sistema inerziale spinge sempre nello stesso verso) e $\varepsilon\to0$; disturbo gaussiano di
+deviazione standard $\sigma$ -> progetto con $3\sigma$ ($99{,}73\%$), $5\sigma$ o $9\sigma$:
+\begin{equation}
+  3\sigma\,\frac{T^2}{2}=\Delta_{MAX}
+  \;\freccia\;
+  T\le\sqrt{\frac{2\,\Delta_{MAX}}{3\sigma}}\quad\Big(\text{massa }M\text{: }\sqrt{\tfrac{2M\Delta_{MAX}}{3\sigma}}\Big).
+\end{equation}
+Es.: $1$~kg, $\sigma=0{,}1$~N, $\Delta_{MAX}=1~\mu$m -> $T\le2{,}58$~ms. Stanza a temperatura
+controllata: dinamica lentissima, ma se la temperatura va tenuta con precisione si campiona spesso
+per i disturbi (qualcuno apre la porta), non per la dinamica.
+
+\paragraph{Lettura del transitorio.} tempo di salita $T_R$ (dal $10\%$ al $90\%$ del valore
+finale): voglio almeno 4--10 campioni. Con $B\,T_R\approx0{,}4$ ($B=\omega_B/2\pi$ banda in Hz,
+$\omega_c\approx\omega_B$):
+\begin{equation}
+  T_R=(4\div10)\,T,\quad B=\frac{0{,}4}{T_R}
+  \;\freccia\;
+  \omega_B=\Omega_s\,\frac{0{,}4}{4\div10}\in\Big[\frac{\Omega_s}{25},\frac{\Omega_s}{10}\Big]
+  \;\freccia\;
+  \omega_B<\frac{\Omega_s}{10}.
+\end{equation}
+Molto più rilassato del fattore 100 ($\mathrm{BW}=100$~Hz -> $F_s\ge1$--$2{,}5$~kHz).
+
+\begin{soluzione}[Come scegliere $T$]
+È un compromesso fra cinque vincoli:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item \textbf{dinamica dei segnali}: tempo di salita e banda, $\Omega_s\ge(10\div25)\,\omega_B$;
+  \item \textbf{filtro anti-aliasing}: $\Omega_s\ge100\,\omega_{max}$ per trascurarlo, altrimenti
+        dentro il progetto;
+  \item \textbf{limiti dell'hardware}: quantizzazione (pseudo-derivata), bit della rappresentazione
+        interna (cap. \ref{c:t_piccolo}\stessaunita{t_piccolo}), tempi di calcolo e conversione, $T>T_{ADC}+T_{CPU}+T_{DAC}$
+        (Unità \ref{cu:ritardo_calcolo}, cap. \ref{c:ritardo_calcolo});
+  \item \textbf{disturbi}: $T\le\sqrt{2M\Delta_{MAX}/(3\sigma)}$;
+  \item \textbf{purezza della tenuta}: $\omega\ll\Omega_N$ (cap. \ref{c:risposta_zoh}\stessaunita{risposta_zoh}).
+\end{enumerate}
+``Not easy'': non basta il teorema di Shannon.
+\end{soluzione}
+

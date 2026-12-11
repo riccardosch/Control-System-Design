@@ -1,0 +1,146 @@
+\inizio
+\newpage
+\section{\texorpdfstring{Dal $C_d(z)$ al codice}{Dal Cd(z) al codice}}
+\etichetta{dal_cd_al_codice}
+\lezione{L4}
+
+\paragraph{Il problema.} $C_d(z)=Y_d(z)/U_d(z)$ lega le \emph{trasformate}, non le sequenze
+(``$u_d\to C_d(z)\to y_d$'' è un abuso di notazione) -> al computer serve l'\emph{equazione alle
+differenze}: lega i campioni come l'equazione differenziale lega i segnali continui.
+
+\paragraph{Forma in potenze di $z^{-1}$.} divido numeratore e denominatore per $z^n$ e per $a_0$
+-> denominatore monico:
+{\small
+\begin{equation}
+  G_d(z)=\frac{b_0z^m+\dots+b_m}{a_0z^n+\dots+a_n}
+  \;\freccia\;
+  G_d(z)=\frac{Y_d(z)}{U_d(z)}=\frac{b_0^*z^{m-n}+b_1^*z^{m-n-1}+\dots+b_m^*z^{-n}}
+  {1+a_1^*z^{-1}+\dots+a_n^*z^{-n}},
+\end{equation}}%
+con $m\le n$, $a_i^*=a_i/a_0$, $b_j^*=b_j/a_0$. Vale per qualunque sistema discreto: processo,
+filtro, controllore.
+
+\paragraph{Antitrasformata.}
+\begin{itemize}
+  \item Moltiplico in croce.
+  \item Ritardo: $z^{-i}Y_d(z)\to y_d(k-i)$ e $z^{m-n-j}U_d(z)\to u_d(k+m-n-j)$.
+\end{itemize}
+\begin{gather}
+  Y_d(z)\big[1+a_1^*z^{-1}+\dots+a_n^*z^{-n}\big]=U_d(z)\big[b_0^*z^{m-n}+\dots+b_m^*z^{-n}\big] \\
+  \freccia[\Zt^{-1}]\;
+  \sum_{i=0}^{n}a_i^*\,y_d(k-i)=\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j)
+\end{gather}
+con $a_0^*=1$. Lascio a sinistra solo $y_d(k)$:
+
+\begin{soluzione}[Equazione alle differenze (modello ARMA)]
+\begin{equation}
+  y_d(k)=-\sum_{i=1}^{n}a_i^*\,y_d(k-i)+\sum_{j=0}^{m}b_j^*\,u_d(k+m-n-j).
+\end{equation}
+\textbf{AR} (autoregressivo): le uscite passate rientrano nel calcolo. \textbf{MA} (media mobile):
+media pesata, con pesi fissi, di una finestra di ingressi che scorre di un campione a ogni passo.
+\end{soluzione}
+
+\paragraph{Causalità.} l'ingresso più recente è $u_d(k+m-n)$ -> con $m\le n$ servono solo
+ingressi attuali e passati -> si esegue in tempo reale. Con $m>n$ servirebbe $u_d(k+1)$, il
+futuro.
+
+\paragraph{Multiply and Accumulate.} somma di campioni per coefficienti fissi -> istruzione MAC
+dei DSP, \texttt{acc = acc + c[i]*x[i]}: l'equazione è un ciclo di MAC.
+
+\newpage
+\subsection{Esempio completo: la rete correttrice}
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  C(s)=k\,\frac{s+z_c}{s+p_c}
+  \;\freccia[\text{Eulero}]\;
+  C_d(z)=k\,\frac{\frac{1-z^{-1}}{T}+z_c}{\frac{1-z^{-1}}{T}+p_c}.
+\end{equation}
+Zero in $-z_c$, polo in $-p_c$: anticipatrice (lead) se $z_c<p_c$, ritardatrice (lag) se
+$z_c>p_c$.\\
+Qui $u$ = ingresso del controllore (l'errore), $y$ = sua uscita (il comando).
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \node[block] (C) {$C_d(z)$};
+  \draw[sig] ($(C.west)+(-12mm,0)$) -- node[above] {$U_d$} (C);
+  \draw[sig] (C) -- node[above] {$Y_d$} ++(12mm,0);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Coefficienti.}
+\begin{itemize}
+  \item Moltiplico numeratore e denominatore per $T$, raccolgo in potenze di $z^{-1}$.
+  \item Divido per $1+p_cT$ -> denominatore monico.
+\end{itemize}
+\begin{align}
+  C_d(z)=k\,\frac{1-z^{-1}+z_cT}{1-z^{-1}+p_cT}
+    &\;\freccia\; C_d(z)=\frac{k(1+z_cT)-k\,z^{-1}}{(1+p_cT)-z^{-1}} \\
+  C_d(z)=\frac{\frac{k(1+z_cT)}{1+p_cT}-\frac{k}{1+p_cT}\,z^{-1}}{1-\frac{1}{1+p_cT}\,z^{-1}}
+    &\;\freccia\; C_d(z)=\frac{b_0+b_1z^{-1}}{1+a_1z^{-1}}
+\end{align}
+\begin{equation}
+  b_0=\frac{k(1+z_cT)}{1+p_cT},\qquad b_1=-\frac{k}{1+p_cT},\qquad a_1=-\frac{1}{1+p_cT}.
+\end{equation}
+
+\paragraph{Equazione alle differenze.} moltiplico in croce e antitrasformo (caso $n=m=1$):
+\begin{equation}
+  Y_d\big[1+a_1z^{-1}\big]=U_d\big[b_0+b_1z^{-1}\big]
+  \;\freccia[\Zt^{-1}]\;
+  y_d(k)=-a_1\,y_d(k-1)+b_0\,u_d(k)+b_1\,u_d(k-1).
+\end{equation}
+
+\paragraph{Algoritmo ricorsivo.} una variabile di memoria per ogni campione passato: $u_{-1}$ e
+$y_{-1}$. Segnali causali -> partono da $0$.
+
+\noindent
+\begin{minipage}[c]{0.52\textwidth}
+\begin{lstlisting}
+% INIT
+a1 = ...; b0 = ...; b1 = ...;  % coefficienti
+u_1 = 0;  y_1 = 0;             % memoria
+loop:
+  read u;                       % A/D
+  y = -a1*y_1 + b0*u + b1*u_1;  % calcolo
+  write y;                      % D/A
+  u_1 = u;  y_1 = y;            % aggiorno
+  goto loop
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.45\textwidth}
+\centering
+\begin{tikzpicture}[x=0.36cm, y=2.1cm, font=\scriptsize]
+  \draw[dashed] plot[domain=0:10.6, samples=60] (\x,{0.1+0.9*exp(-0.5*\x)});
+  \foreach \k/\v/\w in {0/0.7/0.5, 1/0.5/0.3667, 2/0.3667/0.2778, 3/0.2778/0.2185,
+      4/0.2185/0.179, 5/0.179/0.1527, 6/0.1527/0.1351, 7/0.1351/0.1234,
+      8/0.1234/0.1156, 9/0.1156/0.1104}{
+    \draw[thick] (\k,\v) -- ({\k+1},\v) -- ({\k+1},\w);
+    \fill (\k,\v) circle (1.2pt);
+  }
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (11.2,0) node[below] {$k$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.05) -- (0,1.12) node[left] {$y$};
+  \node[left] at (0,1) {$1$}; \node[left] at (0,0.1) {$0{,}1$};
+  \draw[densely dotted] (0,0.1) -- (10.6,0.1);
+  \draw[dashed] (5.2,0.95) -- (6.4,0.95) node[right] {continuo};
+  \draw[thick] (5.2,0.78) -- (6.4,0.78) node[right] {algoritmo};
+\end{tikzpicture}\\
+{\footnotesize gradino, $C(s)=\frac{s+1}{s+10}$, $T=0{,}05$~s}
+\end{minipage}
+
+\begin{soluzione}[Dal controllore continuo al codice]
+\begin{equation}
+  C(s)
+  \;\freccia[\text{Eulero}]\;
+  C_d(z)\ \text{monico in }z^{-1}
+  \;\freccia[\Zt^{-1}]\;
+  \text{equazione alle differenze}.
+\end{equation}
+Poi il ciclo: inizializzazione, lettura, calcolo, scrittura, aggiornamento della memoria. Vale per
+qualunque modello ARMA: tante variabili di memoria quanti sono i campioni passati.
+\end{soluzione}
+\noindent Verifica con $k=1$, $z_c=1$, $p_c=10$, $T=0{,}01$~s: $b_0=0{,}918$, $b_1=a_1=-0{,}909$; al gradino
+$y(0)=0{,}918$, $y(1)=0{,}844$, $y(2)=0{,}776$. Con $T$ grande (grafico) l'approssimazione di
+Eulero peggiora; il valore finale $0{,}1=C(0)$ resta giusto.
+

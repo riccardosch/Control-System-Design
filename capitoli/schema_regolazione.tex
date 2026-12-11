@@ -1,0 +1,102 @@
+\inizio[8pt]
+\newpage
+\section{Lo schema di regolazione e la massa}
+\etichetta{schema_regolazione}
+\lezione{L16}
+\compatto
+
+Da qui il prof scrive il continuo come $(F,G,H)$ (notazione di Franklin--Powell): $F\equiv A$,
+$G\equiv B$, $H\equiv C$; $H_r$ è la $H$ dell'uscita da regolare. La teoria è nei capitoli del libro
+caricato a inizio corso.
+
+\noindent
+\begin{minipage}{0.47\textwidth}
+\textbf{L'idea.} riferimento costante $r$, voglio $y\to r$ all'equilibrio. Nell'integratore il
+riferimento era già lo stato voluto; qui $r$ è un'uscita: lo converto in uno \emph{stato di
+riferimento} $x_r=N_x\,r$, che si confronta con $x$; l'errore passa per $K$, l'uscita è $y=H_rx$.
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$r$};
+  \node[block, right=3mm of r] (nx) {$N_x$};
+  \node[sum, right=6mm of nx] (s) {};
+  \node[block, right=4mm of s] (k) {$K$};
+  \node[block, right=5mm of k] (sys) {$\Sigma$};
+  \node[block, right=7mm of sys] (hr) {$H_r$};
+  \node[right=3mm of hr] (y) {$y$};
+  \draw[sig] (r) -- (nx); \draw[sig] (nx) -- node[above] {$x_r$} (s);
+  \draw[sig] (s) -- (k); \draw[sig] (k) -- node[above] {$u$} (sys);
+  \draw[sig] (sys) -- node[above] {$x$} coordinate[pos=0.4] (px) (hr); \draw[sig] (hr) -- (y);
+  \fill (px) circle (1pt);
+  \draw[sig] (px) -- ++(0,-0.8) -| node[pos=0.95, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{definizione}[Stato di equilibrio]
+$\bar x$ è di equilibrio, con l'ingresso costante $\bar u$, se lo stato non cambia più (``there's no
+motion, it stays there''):
+\begin{equation}
+  0=\dot x=F\bar x+G\bar u\ \ \text{(continuo)},\qquad
+  \bar x=\Phi\bar x+\Gamma\bar u\ \ \text{(discreto: il campione successivo è uguale)}.
+\end{equation}
+\end{definizione}
+
+\paragraph{Che cosa si chiede.} $r=\text{cost}\neq0$ (se varia è inseguimento) e
+\begin{equation}
+  r=y=H_r\,x_r,\qquad x_r=N_x\,r,\qquad x_r\ \text{di equilibrio}
+\end{equation}
+(``it's a long chain of connections''). Perché l'equilibrio è la chiave: quando $x=x_r$ il comando è
+$u=K(x_r-x)=0$, quindi lo schema da solo funziona solo se $x_r$ è un equilibrio \emph{con ingresso
+nullo}. Se per stare in $x_r$ serve $\bar u\neq0$ (una tensione costante per tenere fermo un sistema
+contro una forza) non basta -> quando ci sono equilibri con $\bar u=0$ e quando con $\bar u\neq0$?
+(cap.~\ref{c:stati_equilibrio}\stessaunita{stati_equilibrio})
+
+\noindent
+\begin{minipage}{0.66\textwidth}
+\textbf{La massa senza attrito} (``dal cassetto''). Newton, $M\ddot p=F$, nessun'altra forza;
+$M=1$~kg, ingresso $u=F$, uscita $y=p$. Stati $x_1=p$, $x_2=\dot p$: una catena di due integratori,
+$u=\dot x_2$, $x_2=\dot x_1$, $y=x_1$.
+\end{minipage}\hfill
+\begin{minipage}{0.3\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \fill[pattern=north east lines] (0,-0.15) rectangle (3,0);
+  \draw[thick] (0,0) -- (3,0);
+  \draw[thick] (1.2,0) rectangle (2.1,0.7) node[midway] {$M$};
+  \draw[sig, thick] (0.3,0.35) node[left] {$F$} -- (1.2,0.35);
+  \draw[sig] (1.65,0.9) -- node[above] {$p$} (2.45,0.9);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  \dot x_1=x_2,\quad \dot x_2=u,\quad y=x_1
+  \;\freccia\;
+  F=\begin{bmatrix}0&1\\0&0\end{bmatrix},\quad G=\begin{bmatrix}0\\1\end{bmatrix},\quad
+  H=\begin{bmatrix}1&0\end{bmatrix}.
+\end{equation}
+Negli appunti $y=[1\ \ 0]\,[x_1;\ x_1]$: il secondo $x_1$ è un refuso per $x_2$.
+
+\paragraph{In discreto.} $F$ nilpotente ($F^2=0$) -> la serie di $\e^{FT}$ si ferma al primo ordine
+(Unità \ref{cu:pd_stato}, cap.~\ref{c:pd_stato}):
+\begin{equation}
+  \Phi=I+FT=\begin{bmatrix}1&T\\0&1\end{bmatrix}
+  \;\freccia\;
+  \Gamma=\int_0^T\begin{bmatrix}1&\sigma\\0&1\end{bmatrix}\begin{bmatrix}0\\1\end{bmatrix}d\sigma
+  =\begin{bmatrix}T^2/2\\T\end{bmatrix}.
+\end{equation}
+Forza costante $u$ per un periodo: la velocità cresce di $uT$, la posizione di $vT+uT^2/2$.
+
+\peresame{} il modello di stato del doppio integratore (la massa sotto una forza) è dato per
+scontato: va saputo scrivere subito, con $F$, $G$, $H$ e il discreto $\Phi$, $\Gamma$.
+
+\paragraph{Es. allocazione sulla massa discreta} (non svolto dal prof). Con $K_d=[k_1\ \ k_2]$,
+traccia e determinante di $\Phi-\Gamma K_d$ danno il polinomio caratteristico
+$z^2-\big(2-\frac{k_1T^2}{2}-k_2T\big)z+1-k_2T+\frac{k_1T^2}{2}$; lo uguaglio a
+$(z-p_1)(z-p_2)=z^2-(p_1+p_2)z+p_1p_2$ e risolvo:
+\begin{equation}
+  k_1=\frac{(1-p_1)(1-p_2)}{T^2},\qquad k_2=\frac{3-p_1-p_2-p_1p_2}{2T}.
+\end{equation}
+Poli in $0$ (dead-beat, lo stato va a zero in due passi): $k_1=1/T^2$, $k_2=3/(2T)$. Sempre
+risolubile: è la raggiungibilità, $\det\mathcal R_d=-T^3\neq0$.
+

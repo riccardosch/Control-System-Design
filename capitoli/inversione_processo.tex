@@ -1,0 +1,188 @@
+\inizio
+\newpage
+\section{Inversione del processo e retroazione}
+\etichetta{inversione_processo}
+\lezione{L11}
+\compatto
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Quale ingresso serve?} voglio un'uscita $y^*(t)$, il riferimento, e non solo costante (es.
+muovere un robot in modo sinusoidale). Con Laplace basta far passare il riferimento per l'inverso del
+processo:
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (r) {$Y^*$};
+  \node[block, right=5mm of r] (Pi) {$P^{-1}(s)$};
+  \node[block, right=8mm of Pi] (P) {$P(s)$};
+  \node[right=5mm of P] (y) {$Y=Y^*$};
+  \draw[sig] (r) -- (Pi); \draw[sig] (Pi) -- node[above] {$U$} (P); \draw[sig] (P) -- (y);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  U(s)=P^{-1}(s)\,Y^*(s)\;\freccia\;Y(s)=P(s)\,P^{-1}(s)\,Y^*(s)=Y^*(s).
+\end{equation}
+``We use $P^{-1}(s)$!'': non sempre si può calcolare, ma è uno strumento formale che mostra come deve
+essere fatto l'ingresso e ne mette in evidenza i limiti di \emph{ampiezza} e di \emph{forma}. Se $P$ è
+strettamente propria, $P^{-1}$ ha più zeri che poli: contiene derivate.
+
+\paragraph{Massa: gradino di velocità.} massa $M=1$ senza attrito, $\ddot x=F$, cioè $\dot v=F$: fra
+forza e velocità c'è un integratore, $P(s)=\frac{V(s)}{F(s)}=\frac1s$. Per un gradino di velocità:
+\begin{equation}
+  U(s)=P^{-1}(s)\,Y^*(s)=s\cdot\frac1s=1\;\freccia[\Lap^{-1}]\;u(t)=\delta(t):
+\end{equation}
+un impulso di Dirac, ampiezza infinita -> non realizzabile.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Rampa di velocità.} come negli urti, dove la forza agisce per un tempo breve ma finito: la
+velocità arriva a $H$ con una rampa lunga $T_1$ e poi resta costante. La forza è la derivata: un
+rettangolo alto $H/T_1$ e largo $T_1$, limitato -> realizzabile. ``I reduce my expectations, but the
+input is feasible.'' Più rapida la salita, più alto il comando: $u_{max}=H/T_1$; per $T_1\to0$ si
+torna all'impulso. Se $H/T_1$ supera il limite l'attuatore dà solo il massimo e la velocità non
+arriva a $H$ (es. $F_{max}=4$, $H=1$, $T_1=0{,}1$: si ferma a $0{,}4$).
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.55cm, y=0.55cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.9) node[left] {$v^*$};
+  \draw[dashed] (0.4,0) -- (0.4,1) -- (3.9,1);
+  \draw[thick] (0.4,0) -- (1.6,1) -- (3.9,1);
+  \node[left] at (0,1) {$H$};
+  \draw[densely dotted] (1.6,0) -- (1.6,1);
+  \draw[|-|] (0.4,-0.35) -- node[below] {$T_1$} (1.6,-0.35);
+  \begin{scope}[xshift=3.1cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.9) node[left] {$F$};
+    \draw[dashed, -{Stealth[length=1.4mm]}] (0.4,0) -- (0.4,1.8) node[right] {$\delta(t)$};
+    \draw[thick] (0,0) -- (0.4,0) -- (0.4,0.83) -- (1.6,0.83) -- (1.6,0) -- (3.9,0);
+    \node[right] at (1.6,0.83) {$\frac{H}{T_1}$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Motore DC comandato in tensione.} la coppia viene dalla corrente, $\tau_m=k_t\,i_a$, ma ``I
+can act only on the voltage''. Velocità a rampa -> accelerazione costante -> corrente a rettangolo
+$I^*$ (trascurando attrito e bemf). La tensione si ottiene invertendo il blocco elettrico
+$\frac{1}{sL+R}$:
+\begin{equation}
+  V^*(s)=(sL+R)\,I^*(s)\;\freccia[\Lap^{-1}]\;v^*(t)=R\,I^*(t)+L\,\frac{dI^*}{dt}.
+\end{equation}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+$L\,dI^*/dt$ di un rettangolo: un impulso positivo all'inizio e uno negativo alla fine, ``so again it
+is not feasible'' (con $L=2$~mH, da $0$ a $1$~A in $0{,}1$~ms servono $20$~V). Profilo più dolce:
+velocità parabolica, lineare, parabolica -> corrente a trapezio -> tensione = trapezio $+$ due
+rettangoli, ``both feasible''.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=0.5cm, y=0.4cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0);
+  \draw[-{Stealth[length=1.2mm]}] (0,0) -- (0,1.6) node[left] {$I^*$};
+  \draw[thick] (0,0) -- (0.5,0) -- (0.5,1) -- (3,1) -- (3,0) -- (4,0);
+  \begin{scope}[yshift=-1.5cm]
+    \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.2mm]}] (0,-1.6) -- (0,1.9) node[left] {$v^*$};
+    \draw[thick] (0,0) -- (0.5,0) -- (0.5,0.6) -- (3,0.6) -- (3,0) -- (4,0);
+    \draw[thick,-{Stealth[length=1.4mm]}] (0.5,0.6) -- (0.5,1.8);
+    \draw[thick,-{Stealth[length=1.4mm]}] (3,0) -- (3,-1.5);
+    \node[below] at (2,-1.6) {non realizzabile};
+  \end{scope}
+  \begin{scope}[xshift=2.9cm]
+    \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0);
+    \draw[-{Stealth[length=1.2mm]}] (0,0) -- (0,1.6) node[left] {$I^*$};
+    \draw[thick] (0,0) -- (0.5,0) -- (1.2,1) -- (2.3,1) -- (3,0) -- (4,0);
+    \begin{scope}[yshift=-1.5cm]
+      \draw[-{Stealth[length=1.2mm]}] (0,0) -- (4.3,0) node[below] {$t$};
+      \draw[-{Stealth[length=1.2mm]}] (0,-1.6) -- (0,1.9) node[left] {$v^*$};
+      \draw[thick] (0,0) -- (0.5,0) -- (0.5,0.9) -- (1.2,1.5) -- (1.2,0.6) -- (2.3,0.6) -- (2.3,-0.3)
+        -- (3,-0.9) -- (3,0) -- (4,0);
+      \node[below] at (2,-1.6) {realizzabile};
+    \end{scope}
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\medskip
+\noindent
+\begin{minipage}{\textwidth} % paragrafo, elenco e schema restano nella stessa pagina
+\textbf{Feedforward.} generare il comando ``in avanti'' invertendo il processo è ``very
+enlightening'': facile da capire, dà il comando ideale e mostra dove ci saranno saturazioni. Si
+crede che la retroazione risolva tutto; perché non usare da solo il feedforward, con la stima
+$\hat P^{-1}$? Quattro problemi:
+
+\smallskip
+\noindent
+\begin{minipage}{0.52\textwidth}
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item $P$ non è noto: ho solo una stima $\hat P$;
+  \item $P$ cambia nel tempo (``nothing is forever'');
+  \item $P$ può non essere invertibile; ``partially solvable'' se il profilo è noto in forma
+        analitica (macchine CNC): derivo la formula invece di invertire il processo in tempo reale;
+  \item $P$ instabile: ``forget about having feedforward control''.
+\end{enumerate}
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$Y^*$};
+  \node[sum, right=4mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=5mm of C] (P) {$P$};
+  \node[right=6mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (s); \draw[sig] (s) -- node[above] {$E$} (C);
+  \draw[sig] (C) -- node[above] {$U$} (P); \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(3mm,0)$) -- ++(0,-6mm) -| node[pos=0.93, left] {$-$} (s);
+  \node[right=1mm of y] {retroazione};
+  \node[below=12mm of r] (r2) {$Y^*$};
+  \node[block] (Pi) at (r2 -| C) {$\hat P^{-1}$};
+  \node[block] (P2) at (r2 -| P) {$P$};
+  \node (y2) at (r2 -| y) {$Y$};
+  \draw[sig] (r2) -- (Pi); \draw[sig] (Pi) -- (P2); \draw[sig] (P2) -- (y2);
+  \node[right=1mm of y2] {feedforward};
+\end{tikzpicture}
+\end{minipage}
+\end{minipage}
+
+\bigskip
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{La retroazione inverte da sola.} in anello chiuso
+\begin{equation}
+  \frac{Y}{Y^*}=\frac{CP}{1+CP}=T,\qquad \frac{U}{Y^*}=\frac{C}{1+CP}=\frac{T}{P}\approx P^{-1}.
+\end{equation}
+``La magia'': il controllore genera da solo il comando dell'inversione, e con il processo \emph{vero}
+$P$, non con una stima. Vale se e solo se $|CP|\gg1$: allora $1+CP\approx CP$ e $T\approx1$. $|P|$ e $|C|$
+calano con la frequenza -> $|T|\approx1$ fino a $\omega_{MAX}$: un riferimento $A\sin\omega t$ con
+$\omega<\omega_{MAX}$ è seguito, oltre sicuramente no.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.75cm, y=0.45cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.8,0) node[below] {$\log\omega$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-2.8) -- (0,3.4) node[left] {dB};
+  \node[left] at (0,0) {$0$};
+  \draw[thick] (0.1,3.1) -- (5.3,-2.1) node[right] {$|CP|$};
+  \draw[thick, densely dashed] (0.1,0) -- (2.3,0) to[out=0, in=135] (3.7,-1.0) -- (5.3,-2.5)
+    node[below] {$|T|$};
+  \node[above] at (1.1,0) {$|T|\approx1$};
+  \draw[densely dotted] (2.3,0) -- (2.3,-0.3) node[below] {$\omega_{MAX}$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Inversione e retroazione]
+$U=P^{-1}Y^*$ dice quale comando serve e se è realizzabile: fronti ripidi chiedono impulsi o
+saturano l'attuatore -> si addolcisce il profilo (rampa, poi parabola--retta--parabola). La
+retroazione produce da sola $U\approx P^{-1}Y^*$ solo dove $|CP|\gg1$, e solo a regime: ``seems to be
+ok, but we forgot transients'' (cap. \ref{c:feedforward_feedback}\stessaunita{feedforward_feedback}).
+\end{soluzione}
+

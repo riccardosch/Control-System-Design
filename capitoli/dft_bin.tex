@@ -1,0 +1,142 @@
+\inizio[8pt]
+\newpage
+\section{Conto completo}
+\etichetta{dft_bin}
+\lezione{L13, L14}
+\compatto
+\small
+\compatto
+
+\subsection{Il segnale}
+
+$N$ campioni di una sinusoide su un bin, e la DFT da calcolare:
+\begin{gather}
+  y_d(k)=\sin(\omega_\ell kT),\quad k=0,\dots,N-1,
+  \qquad \omega_\ell=\ell\,\Delta\Omega=\ell\,\frac{\Omega_s}{N}\ \ (\ell\ \text{intero}) \\
+  Y_m=\mathrm{DFT}[y_d(k)]_m=\sum_{k=0}^{N-1}y_d(k)\,\e^{-j2\pi\frac{km}{N}},\qquad m=0,\dots,N-1
+\end{gather}
+Obiettivo: $Y_m$ per \emph{ogni} $m$ -> dove la DFT è diversa da zero e quanto vale.
+
+\subsection{Sviluppo con Eulero}
+
+\begin{gather}
+  \e^{j\vartheta}=\cos\vartheta+j\sin\vartheta
+  \;\freccia\;
+  Y_m=\sum_{k=0}^{N-1}\sin(\omega_\ell kT)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big] \\
+  \omega_\ell kT=\frac{\ell}{N}\,\frac{2\pi}{T}\,kT=\frac{2\pi\ell k}{N}
+  \;\freccia\;
+  Y_m=\sum_{k=0}^{N-1}\sin\Big(\frac{2\pi k\ell}{N}\Big)\Big[\cos\frac{2\pi km}{N}-j\sin\frac{2\pi km}{N}\Big]
+\end{gather}
+$T$ si cancella -> il risultato dipende solo dagli interi $\ell$, $m$, $N$.
+
+\paragraph{Formule trigonometriche che servono.}
+\begin{gather}
+  \sin\alpha\cos\beta=\tfrac12\big[\sin(\alpha+\beta)+\sin(\alpha-\beta)\big],\qquad
+  \sin\alpha\sin\beta=\tfrac12\big[\cos(\alpha-\beta)-\cos(\alpha+\beta)\big] \\
+  \beta=\alpha
+  \;\freccia\;
+  \sin\alpha\cos\alpha=\tfrac12\sin2\alpha,\qquad
+  \sin^2\alpha=\tfrac12(1-\cos2\alpha)\iff\cos2\alpha-1=-2\sin^2\alpha
+\end{gather}
+
+\paragraph{Somma su un numero intero di periodi.} $q$ intero (serie geometrica di ragione $\e^{j2\pi q/N}$):
+\begin{gather}
+  \sum_{k=0}^{N-1}\cos\frac{2\pi kq}{N}=\begin{cases}N & q\ \text{multiplo di }N\\ 0 & \text{altrimenti}\end{cases},
+  \qquad
+  \sum_{k=0}^{N-1}\sin\frac{2\pi kq}{N}=0\ \ \text{sempre}
+\end{gather}
+Un seno o un coseno con un numero intero (non nullo) di periodi negli $N$ campioni ha media nulla.
+
+\subsection{Caso $m=\ell$}
+
+I due argomenti coincidono ($\alpha=2\pi k\ell/N$):
+\begin{gather}
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\sin\alpha\cos\alpha-j\sin^2\alpha\Big]
+  \;\freccia\;
+  Y_\ell=\sum_{k=0}^{N-1}\Big[\tfrac12\sin2\alpha-j\sin^2\alpha\Big]
+\end{gather}
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item \textbf{Il seno a frequenza doppia somma a zero:} compie $2\ell$ periodi interi negli $N$ campioni, e per $0<\ell<N/2$ il numero $2\ell$ non è multiplo di $N$.
+  \item \textbf{Il seno al quadrato resta:} $\sin^2\ge0$, la media non si annulla.
+\end{itemize}
+\begin{gather}
+  \sum_{k=0}^{N-1}\sin^2\alpha=\frac N2-\frac12\sum_{k=0}^{N-1}\cos\frac{4\pi k\ell}{N}=\frac N2
+  \;\freccia\;
+  Y_\ell=-j\,\frac N2 \\
+  \text{con ampiezza }A:\quad Y_\ell=-j\,\frac{NA}{2}=\frac{NA}{2j}
+\end{gather}
+La DFT ``moltiplica e media'': moltiplicare per un seno alla stessa frequenza dà un segnale sempre dalla stessa parte dello zero (media $\frac12$ per campione, $\frac N2$ in totale), mentre ciò che oscilla un numero intero di volte si annulla.
+
+\subsection{Caso generale $m\neq\ell$}
+
+Con le formule di prodotto, $\alpha=2\pi k\ell/N$ e $\beta=2\pi km/N$:
+\begin{equation}
+  Y_m=\sum_{k=0}^{N-1}\frac12\Big[\sin\frac{2\pi k(\ell+m)}{N}+\sin\frac{2\pi k(\ell-m)}{N}\Big]
+  -j\,\frac12\sum_{k=0}^{N-1}\Big[\cos\frac{2\pi k(\ell-m)}{N}-\cos\frac{2\pi k(\ell+m)}{N}\Big]
+\end{equation}
+Vale per ogni $m$; con $m=\ell$ ridà il caso precedente ($\sin0=0$, $\cos0=1$).
+
+\subsection{Caso $m=N-\ell$}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $\ell+m=N$: $\sin(2\pi k)=0$ e $\cos(2\pi k)=1$ per ogni $k$.
+  \item $\ell-m=2\ell-N$: togliere $2\pi k$ non cambia nulla, $\sin\frac{2\pi k(2\ell-N)}{N}=\sin\frac{4\pi k\ell}{N}$ (e lo stesso per il coseno).
+\end{itemize}
+\begin{gather}
+  Y_{N-\ell}=\sum_{k=0}^{N-1}\frac12\sin\frac{4\pi k\ell}{N}-j\,\frac12\sum_{k=0}^{N-1}\Big(\cos\frac{4\pi k\ell}{N}-1\Big) \\
+  \cos2\alpha-1=-2\sin^2\alpha
+  \;\freccia\;
+  Y_{N-\ell}=-j\,\frac12\sum_{k=0}^{N-1}\big(-2\sin^2\alpha\big)=+j\sum_{k=0}^{N-1}\sin^2\alpha=+j\,\frac N2
+\end{gather}
+La prima somma è nulla (come nel caso $m=\ell$). Stesso modulo di $Y_\ell$, segno opposto.
+
+\subsection{Caso $m=-\ell$}
+
+\begin{itemize}\setlength{\itemsep}{2pt}
+  \item $\ell+m=0$: $\sin0=0$ e $\cos0=1$.
+  \item $\ell-m=2\ell$.
+\end{itemize}
+\begin{gather}
+  Y_{-\ell}=\sum_{k=0}^{N-1}\Big[\frac12\sin\frac{4\pi k\ell}{N}-j\,\frac12\Big(\cos\frac{4\pi k\ell}{N}-1\Big)\Big]
+  \;\freccia\;
+  Y_{-\ell}=+j\,\frac N2
+\end{gather}
+Identico al caso $N-\ell$. Perché $-\ell$ e $N-\ell$ sono la stessa componente: l'esponenziale della DFT è periodico in $m$ con periodo $N$,
+\begin{equation}
+  \e^{-j2\pi k\frac{m+N}{N}}=\e^{-j2\pi\frac{km}{N}}\,\e^{-j2\pi k}=\e^{-j2\pi\frac{km}{N}}
+  \;\freccia\;
+  Y_{m+N}=Y_m,\qquad Y_{-\ell}=Y_{N-\ell}
+\end{equation}
+
+\subsection{Perché tutti gli altri bin sono nulli}
+
+Frequenze fino a Nyquist, $0\le\ell<\frac N2$ e $0\le m<\frac N2$:
+\begin{equation}
+  t=\ell+m\in[0,N),\qquad b=\ell-m\in\Big(-\frac N2,\frac N2\Big)
+  \;\freccia\;
+  \omega_t=t\,\Delta\Omega,\quad \omega_b=b\,\Delta\Omega
+\end{equation}
+Nel conto compaiono solo seni e coseni di $2\pi kt/N$ e $2\pi kb/N$: sinusoidi a $\omega_t$ e $\omega_b$ che compiono $t$ e $|b|$ periodi interi negli $N$ campioni. Se $m\neq\ell$, allora $b\neq0$ e $t\neq0,N$ -> segnali a \emph{media nulla} -> ogni somma si annulla -> $Y_m=0$.
+
+\enlargethispage{2\baselineskip}
+\subsection{Il risultato: modulo e fase}
+
+\begin{soluzione}[DFT di una sinusoide su un bin]
+\begin{equation}
+  Y_\ell=-j\,\frac N2,\qquad Y_{N-\ell}=Y_{-\ell}=+j\,\frac N2=Y_\ell^*,\qquad Y_m=0\ \ \text{altrove}
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item modulo: lo stesso, $\frac N2$, nei due bin;
+  \item fase: $-90^\circ$ in $\ell$ e $+90^\circ$ in $N-\ell$ (simmetria hermitiana).
+\end{itemize}
+\end{soluzione}
+Per un segnale reale qualsiasi:
+\begin{equation}
+  Y_m^*=\sum_{k=0}^{N-1}y_d(k)\,\e^{+j2\pi\frac{km}{N}}=Y_{-m}=Y_{N-m}
+  \;\freccia\;
+  |Y_{N-m}|=|Y_m|,\quad \angle Y_{N-m}=-\angle Y_m
+\end{equation}
+Verifica numerica: $N=32$, $\ell=5$ -> $Y_5=-16j$ e $Y_{27}=+16j$.\\
+\textbf{Frequenza angolare discreta:} $\theta_\ell=\omega_\ell T=\ell\,\frac{2\pi}{N}\in[0,\pi[$ rad/campione (incremento di fase a ogni campione), $\sin(\omega_\ell kT)=\sin(\theta_\ell k)$; $\theta=\pi$ a Nyquist.
+
+

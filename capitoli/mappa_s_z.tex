@@ -1,0 +1,100 @@
+\inizio
+\newpage
+\section{\texorpdfstring{Mappa completa $s\to z$}{Mappa completa s -> z}}
+\etichetta{mappa_s_z}
+\lezione{L9}
+
+\paragraph{Poli complessi in generale.} $p=\sigma\pm j\omega$: la parte reale decide la distanza
+dall'origine, quella immaginaria l'angolo.
+\begin{equation}
+  \e^{\sigma t}\e^{\pm j\omega t}
+  \;\freccia[t=kT]\;
+  \big(\e^{\sigma T}\big)^k\big(\e^{\pm j\omega T}\big)^k=\rho^k\e^{\pm j\theta k},
+  \qquad \rho=\e^{\sigma T},\ \ \theta=\omega T.
+\end{equation}
+$p_d=\rho\,\e^{\pm j\theta}$; $\sigma<0$ -> $\rho<1$: dentro il cerchio. Per l'aliasing interessa
+solo la striscia $|\omega|\le\Omega_N$: sopra si ripiega dentro.
+
+\paragraph{Poli alla frequenza di Nyquist.} $\Omega_NT=\pi$ -> i due esponenziali campionati sono la
+\emph{stessa} sequenza: ogni coppia va in un unico punto, sul semiasse reale negativo.
+\begin{equation}
+  \e^{\pm j\Omega_NkT}=\e^{\pm j\pi k}
+  \;\freccia\;
+  \e^{\sigma kT}\e^{\pm j\pi k}=(-\rho)^k,\qquad p_d=-\e^{\sigma T}.
+\end{equation}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\sigma=0$: $p_d=-1$, sul cerchio. $\cos\Omega_Nt$ -> $1,-1,1,\dots$ (2 campioni per periodo,
+        $2\pi/\Omega_N=2T$); $\sin\Omega_Nt$ -> tutti nulli: a Nyquist l'informazione è incompleta.
+  \item $\sigma<0$: $p_d=-\rho\in(-1,0)$, segno alterno e smorzato; $\sigma$ più negativo -> polo più
+        vicino all'origine, smorzamento più rapido.
+  \item $\sigma>0$: $p_d=-\rho<-1$, fuori dal cerchio: segno alterno e crescente.
+\end{itemize}
+Polo discreto negativo ($p_d=-0{,}5$ -> $1,-0{,}5,0{,}25,\dots$): l'oscillazione più veloce
+possibile, due campioni per periodo.
+
+\paragraph{Poli reali.} $\omega=0$: $\e^{pT}$ reale; ``the larger the negative part, the smaller the
+pole''.
+\begin{equation}
+  p<0\;\freccia\;0<\e^{pT}<1,\qquad p=0\;\freccia\;1,\qquad p>0\;\freccia\;\e^{pT}>1.
+\end{equation}
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize, scale=0.95]
+  % piano s
+  \fill[pattern=north east lines] (-1.9,-1) rectangle (0,1);
+  \draw[densely dashed] (-1.9,1) -- (1.5,1) node[right] {$j\Omega_N$};
+  \draw[densely dashed] (-1.9,-1) -- (1.5,-1) node[right] {$-j\Omega_N$};
+  \draw[-{Stealth[length=1.6mm]}] (-2.1,0) -- (1.8,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-1.4) -- (0,1.5) node[left] {Im};
+  \draw[line width=1.6pt] (-1.9,0) -- (0,0);
+  \draw[line width=1.6pt, densely dotted] (0,0) -- (1.5,0);
+  \draw[line width=1.6pt] (-1.9,1) -- (0,1);
+  \draw[line width=1.6pt, densely dotted] (0,1) -- (1.5,1);
+  \node[fill=white, inner sep=1pt] at (-0.95,0.25) {a};
+  \node[fill=white, inner sep=1pt] at (0.75,0.25) {b};
+  \node[fill=white, inner sep=1pt] at (-0.95,1.25) {c};
+  \node[fill=white, inner sep=1pt] at (0.75,1.25) {d};
+  \node at (-0.2,-1.75) {piano $s$ (striscia $|\omega|\le\Omega_N$)};
+  % freccia
+  \draw[sig] (2.4,0) -- node[above] {$z=\e^{sT}$} (3.6,0);
+  % piano z
+  \begin{scope}[xshift=6.2cm]
+    \fill[pattern=north east lines] (0,0) circle (1);
+    \draw (0,0) circle (1);
+    \draw[-{Stealth[length=1.6mm]}] (-2.2,0) -- (2.2,0) node[below] {Re};
+    \draw[-{Stealth[length=1.6mm]}] (0,-1.4) -- (0,1.5) node[left] {Im};
+    \draw[line width=1.6pt] (0,0) -- (1,0);
+    \draw[line width=1.6pt, densely dotted] (1,0) -- (1.9,0);
+    \draw[line width=1.6pt] (-1,0) -- (0,0);
+    \draw[line width=1.6pt, densely dotted] (-1.9,0) -- (-1,0);
+    \node[fill=white, inner sep=1pt] at (0.5,0.25) {a};
+    \node[fill=white, inner sep=1pt] at (1.45,0.25) {b};
+    \node[fill=white, inner sep=1pt] at (-0.5,0.25) {c};
+    \node[fill=white, inner sep=1pt] at (-1.45,0.25) {d};
+    \node[fill=white, inner sep=1pt] at (1.12,-0.2) {$1$};
+    \node[fill=white, inner sep=1pt] at (-1.17,-0.2) {$-1$};
+    \node at (0,-1.75) {piano $z$};
+  \end{scope}
+\end{tikzpicture}
+\end{center}
+a: semiasse reale negativo -> $(0,1)$; b: positivo -> $(1,+\infty)$; c: semirette
+$\sigma\pm j\Omega_N$ con $\sigma<0$ -> $(-1,0)$; d: con $\sigma>0$ -> $(-\infty,-1)$. Asse
+immaginario -> cerchio unitario (da $0$ a $j\Omega_N$ il semicerchio superiore, l'altro metà sotto).
+
+\begin{soluzione}[Mappa $s\to z$]
+Nella striscia $|\omega|\le\Omega_N$: semipiano sinistro -> dentro il cerchio unitario, semipiano
+destro -> fuori, asse immaginario -> sul cerchio. ``This is the map. Nothing else.'' Quello che sta
+fuori dalla striscia si ripiega dentro (aliasing).
+\end{soluzione}
+
+\paragraph{Come leggere un polo discreto.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{distanza dall'origine} -> velocità di convergenza: ``the closer to the border, the
+        slower the decay; the closer to the origin, the faster the decay'';
+  \item \textbf{angolo} -> frequenza di oscillazione: più è vicino a $-1$, più è alta, fino a
+        $\Omega_N$.
+\end{itemize}
+Polo reale $0<p_d<1$: è il campionamento di $\e^{-t/\tau}$ con $p_d=\e^{-T/\tau}$ -> campioni
+per scendere al $37\%$: $\tau/T=-1/\ln p_d$ ($p_d=0{,}5$ -> $1{,}4$; $p_d=0{,}99$ -> $100$). Polo
+vicino a $1$ = modo lento \emph{rispetto a $T$}.
+

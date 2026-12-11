@@ -1,0 +1,61 @@
+\inizio[8pt]
+\newpage
+\section{Feedforward + retroazione: il mantra}
+\etichetta{mantra}
+\lezione{L16}
+\compatto
+
+\paragraph{Allora che cosa si fa?} se allargare la banda ha effetti collaterali, per avere insieme
+inseguimento preciso e reiezione dei disturbi servono altre strade, da combinare:
+\begin{enumerate}\setlength{\itemsep}{0pt}
+  \item \emph{feedforward}: il comando calcolato dal riferimento con l'inversa del processo (cap.~\ref{c:feedforward_limiti}\stessaunita{feedforward_limiti});
+  \item \emph{retroazione}: corregge la differenza fra il comportamento atteso e quello reale;
+  \item \emph{stima e compensazione dei disturbi}: stimo il disturbo e lo cancello con un'azione in
+        avanti, che non passa per la retroazione.
+\end{enumerate}
+
+\noindent
+\begin{minipage}{0.53\textwidth}
+\textbf{Il conto.} $u_{ff}=P^{-1}R$ entra dove entrava $M$ (passa per $Y/M=PS$), $R$ entra nel
+sommatore (passa per $W$). Sovrapposizione:
+\begin{equation}
+  Y=R\,P^{-1}\,\frac{P}{1+PC}+R\,\frac{PC}{1+PC}=R\,(S+W)=R .
+\end{equation}
+Nella somma c'è $S+W=1$: il feedforward ``riempie'' la parte $S$ che la retroazione da sola non
+riesce a seguire.
+\end{minipage}\hfill
+\begin{minipage}{0.44\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) {$R$};
+  \node[sum, right=6mm of r] (s1) {};
+  \node[block, right=4mm of s1] (c) {$C$};
+  \node[sum, right=7mm of c] (s2) {};
+  \node[block, right=4mm of s2] (p) {$P$};
+  \node[right=5mm of p] (y) {$Y$};
+  \node[block] (pinv) at ($(c)+(0,10mm)$) {$P^{-1}$};
+  \coordinate (br) at ($(r.east)!0.4!(s1.west)$); \fill (br) circle (1pt);
+  \draw[sig] (r) -- (s1);
+  \draw[sig] (br) |- (pinv);
+  \draw[sig] (pinv) -| node[pos=0.25, above] {$u_{ff}$} (s2);
+  \draw[sig] (s1) -- (c); \draw[sig] (c) -- node[above] {$u_{fb}$} (s2);
+  \draw[sig] (s2) -- (p); \draw[sig] (p) -- (y);
+  \coordinate (yb) at ($(p.east)!0.5!(y.west)$); \fill (yb) circle (1pt);
+  \draw[sig] (yb) -- ++(0,-8mm) -| node[pos=0.95, left] {$-$} (s1);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Il mantra]
+Con il modello perfetto $Y=R$ a ogni frequenza, \emph{qualunque} sia $C$. Feedforward per
+l'inseguimento, retroazione per la stabilizzazione e per correggere errori di modello e disturbi,
+e quando si può stima e compensazione dei disturbi: non serve una banda enorme, e si evita il conto
+del teorema di Bode. Il prof lo chiama ``the mantra'', la linea guida per progettare qualunque sistema
+di controllo (Unità \ref{cu:feedforward_feedback}, cap.~\ref{c:feedforward_feedback}: ``99\% FF, 1\% FBK'').
+\end{soluzione}
+
+\noindent
+Riassumendo, perché non basta alzare il guadagno per respingere meglio i disturbi: $S+W=1$; il
+teorema di Bode, il bilancio delle aree di $\ln|S|$; in discreto l'intervallo finito $[0,\Omega_N]$,
+che rende l'effetto materasso ad acqua molto più forte.
+

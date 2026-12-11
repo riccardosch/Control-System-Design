@@ -1,0 +1,112 @@
+\inizio
+\newpage
+\section{Feedforward + feedback}
+\etichetta{feedforward_feedback}
+\lezione{L12}
+\compatto
+
+\paragraph{Solo il regime.} la risposta in frequenza descrive il regime; nei transitori l'uscita
+dipende anche dai modi del sistema a cui applico l'ingresso. Es. del prof: una macchina che taglia un
+cerchio muove l'asse $x$ con un seno e l'asse $y$ con un coseno; una banda molto più larga della
+frequenza del segnale garantisce la precisione solo a transitori finiti.
+
+\medskip
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Profilo CNC.} accelerazione, velocità costante, decelerazione. Massa unitaria,
+$X(s)/F(s)=1/s^2$ -> $F=s^2X$. Posizione: parabola fino a $t_1$, retta fino a $t_2$, parabola fino a
+$t_3$ (con $t_3-t_2=t_1$, perché la massa si fermi). La forza ideale è fatta di quattro gradini:
+\begin{equation}
+  F^*(t)=\delta_{-1}(t)-\delta_{-1}(t-t_1)-\delta_{-1}(t-t_2)+\delta_{-1}(t-t_3).
+\end{equation}
+Con il teorema del ritardo, e due integrazioni per la posizione:
+\begin{equation}
+  F^*(s)=\frac1s\big[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\big],\quad X^*(s)=\frac{F^*(s)}{s^2}.
+\end{equation}
+Il gradino $\frac1s$ davanti alla parentesi è il ``mattone'' $F'_{ideal}$ della forza ideale.
+\end{minipage}\hfill
+\begin{minipage}{0.4\textwidth}
+\centering
+\begin{tikzpicture}[x=0.95cm, font=\scriptsize]
+  \begin{scope}[y=0.42cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,3.6) node[left] {$x^*$};
+    \foreach \t/\l in {1/t_1,3/t_2,4/t_3} \draw[densely dotted] (\t,0) node[below] {$\l$} -- (\t,3.2);
+    \draw[thick, domain=0:1, samples=20] plot (\x,{\x*\x/2});
+    \draw[thick] (1,0.5) -- (3,2.5);
+    \draw[thick, domain=3:4, samples=20] plot (\x,{2.5+(\x-3)-(\x-3)*(\x-3)/2});
+    \draw[thick] (4,3) -- (5,3);
+  \end{scope}
+  \begin{scope}[yshift=-1.55cm, y=0.4cm]
+    \draw[-{Stealth[length=1.4mm]}] (0,0) -- (5.4,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.4mm]}] (0,-1.5) -- (0,1.6) node[left] {$F^*$};
+    \draw[thick] (0,1) -- (1,1) -- (1,0) -- (3,0) -- (3,-1) -- (4,-1) -- (4,0) -- (5,0);
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Solo retroazione.} ``but what happens if I try to use feedback to follow $x^*(t)$?'' Il
+riferimento produce all'uscita del controllore
+\begin{equation}
+  \tilde F=X^*\,\frac{C}{1+CP}=F'\big[1-\e^{-st_1}-\e^{-st_2}+\e^{-st_3}\big],
+  \qquad F'=\frac{1}{s^3}\,\frac{C}{1+CP}=\frac{T(s)}{s}\neq\frac1s,
+\end{equation}
+usando $\frac{C}{1+CP}=\frac{T}{P}$ e $P^{-1}=s^2$. Il mattone non è più un gradino ma la risposta al
+gradino dell'anello chiuso: salita graduale, sovraelongazione, coda; contiene tutti i modi di
+$\frac{C}{1+CP}$ -> $X\neq X^*$. Sarebbe un gradino solo con $T=1$ a tutte le frequenze, impossibile:
+con la sola retroazione non seguo esattamente nemmeno il profilo di una CNC.
+
+\medskip
+\noindent
+\begin{minipage}{0.48\textwidth}
+\textbf{Retroazione + feedforward.} il riferimento entra nel controllore e anche,
+\emph{direttamente}, nella doppia derivata $s^2=P^{-1}$; i due comandi si sommano:
+$u=u_{ff}+u_{fb}$.
+\end{minipage}\hfill
+\begin{minipage}{0.5\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$x^*$};
+  \coordinate[right=4mm of r] (b);
+  \node[sum, right=5mm of b] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[sum, right=8mm of C] (s2) {};
+  \node[block, right=4mm of s2] (P) {$\frac{1}{s^2}$};
+  \node[right=6mm of P] (x) {$x$};
+  \node[block, above=3mm of C] (ff) {$s^2=P^{-1}$};
+  \draw (r) -- (b); \draw[sig] (b) -- (s); \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- node[below] {$u_{fb}$} (s2);
+  \draw[sig] (s2) -- (P); \draw[sig] (P) -- (x);
+  \draw[sig] (b) |- (ff);
+  \draw[sig] (ff) -| node[pos=0.25, above] {$u_{ff}$} (s2);
+  \draw[sig] ($(P.east)+(3mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+  \fill (b) circle (1pt);
+\end{tikzpicture}
+\end{minipage}
+\begin{equation}
+  X=\frac{1}{s^2}\big[s^2X^*+C(X^*-X)\big]
+  \;\freccia\;
+  X\Big(1+\frac{C}{s^2}\Big)=X^*\Big(1+\frac{C}{s^2}\Big)
+  \;\freccia\;
+  X=X^*.
+\end{equation}
+Con il modello esatto l'errore resta nullo e $C$ non lavora; se il modello sbaglia, $C$ corregge il
+resto. Es. ($C(s)=100+20s$, poli dell'anello chiuso in $-10$): con la sola retroazione la forza a
+$t=0{,}05$; $0{,}2$; $0{,}5$ vale $0{,}70$; $1{,}14$; $1{,}03$ invece di $1$ (la risposta al gradino di
+$T$); con una massa vera di $1{,}2$ l'errore massimo è $0{,}012$ con la sola retroazione e $0{,}002$
+con retroazione più feedforward.
+
+\begin{soluzione}[Feedforward + feedback]
+Il feedforward ($P^{-1}$, dal modello) dà il comando anche nei transitori; la retroazione corregge
+errori di modello, non linearità e disturbi: ``99\% FF, 1\% FBK''. ``It is vital to know the
+process!'': serve il modello -> identificazione (Unità \ref{u:identificazione}).
+\end{soluzione}
+
+\paragraph{``99\% feedforward, 1\% feedback''.} lo ha detto uno dei fondatori di ASML (macchine per
+i circuiti integrati, precisione sub-nanometrica: ``they are quite good in high precision motion
+control''), invitato nel 2013 a una conferenza di meccatronica organizzata dal gruppo del prof. In
+pratica la doppia derivata non si implementa: si progetta la traiettoria e l'accelerazione necessaria
+è già nota. Se il segnale da seguire è arbitrario (un missile, un drone) non è noto in anticipo e la
+derivata va stimata.
+

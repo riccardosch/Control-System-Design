@@ -1,0 +1,93 @@
+\inizio[8pt]
+\newpage
+\section{Gli equilibri come nucleo}
+\etichetta{equilibri_nucleo}
+\lezione{L17}
+\compatto
+
+\paragraph{Le due soluzioni.} dalla conclusione del cap.~\ref{c:stati_equilibrio}\stessaunita{stati_equilibrio}, la regolazione con la retroazione dallo
+stato si fa in due modi, a seconda del tipo:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{(A) tipo $\geq1$}: ci sono integratori, $F$ ha autovalori in $0$ ($\Phi$ in $1$);
+  \item \emph{(B) tipo $0$}: nessun integratore (cap.~\ref{c:feedforward_nu}\stessaunita{feedforward_nu}).
+\end{itemize}
+
+\paragraph{Caso (A).} all'equilibrio $\bar u=0$ (cap.~\ref{c:stati_equilibrio}\stessaunita{stati_equilibrio}), quindi l'equazione di equilibrio perde
+l'ingresso:
+\begin{equation}
+  0=\dot x=F\bar x \;\freccia\; \bar x\in\ker(F),
+  \qquad
+  \bar x=\Phi\bar x \;\freccia\; \bar x\in\ker(I-\Phi),
+\end{equation}
+e all'equilibrio l'uscita è costante, $\bar y=H\bar x$.
+
+\begin{definizione}[Nucleo e span]
+Il \emph{nucleo} (kernel) di $A$ è l'insieme dei vettori che $A$ manda in zero,
+$\ker(A)=\{x:\ Ax=0\}$: contiene sempre $x=0$, e altri vettori solo se $A$ non è invertibile
+(cap.~\ref{c:stati_equilibrio}\stessaunita{stati_equilibrio}). Lo \emph{span} di $v$ è l'insieme dei suoi multipli,
+$\mathrm{span}\{v\}=\{\alpha v:\ \alpha\in\mathbb R\}$: la retta per l'origine nella direzione di $v$.
+Trovare gli equilibri vuol dire risolvere il sistema lineare $F\bar x=0$.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.6\textwidth}
+\textbf{La massa unitaria} (cap.~\ref{c:schema_regolazione}\stessaunita{schema_regolazione}): $u=\dot x_2=\ddot x_1$, $x_2=\dot x_1$ la velocità, $x_1=p$ la
+posizione, $F=\left[\begin{smallmatrix}0&1\\0&0\end{smallmatrix}\right]$. Il prof osserva:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \emph{tipo 2}: $F$ è triangolare, gli autovalori sono sulla diagonale: due in $0$;
+  \item \emph{forma di Jordan}: l'autovalore $0$ è doppio ma c'è un solo autovettore,
+        $[1\ \ 0]^\top$: ecco l'$1$ sopra la diagonale. I modi sono $1$ e $t$ (moto a velocità
+        costante);
+  \item $F$ non è invertibile.
+\end{itemize}
+Con uno stato generico $x=[\alpha\ \ \beta]^\top$:
+\begin{equation}
+  Fx=\begin{bmatrix}0&1\\0&0\end{bmatrix}\begin{bmatrix}\alpha\\\beta\end{bmatrix}
+  =\begin{bmatrix}\beta\\0\end{bmatrix}=0
+  \;\freccia\;
+  \beta=0,
+\end{equation}
+con $\alpha$ qualunque.
+\end{minipage}\hfill
+\begin{minipage}{0.36\textwidth}
+\centering
+\begin{tikzpicture}[x=0.85cm, y=0.85cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (-2.2,0) -- (2.4,0) node[below] {$x_1=p$};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1.4) -- (0,1.5) node[left] {$x_2=v$};
+  \draw[line width=1.6pt] (-2.1,0) -- (2.1,0);
+  \foreach \v/\l in {0.5/0.5, 1/1} {
+    \draw[-{Stealth[length=1.5mm]}] (-1.7,\v) -- ++(\l,0);
+    \draw[-{Stealth[length=1.5mm]}] (0.6,\v) -- ++(\l,0);
+    \draw[-{Stealth[length=1.5mm]}] (1.7,-\v) -- ++(-\l,0);
+    \draw[-{Stealth[length=1.5mm]}] (-0.6,-\v) -- ++(-\l,0);}
+\end{tikzpicture}
+
+\smallskip
+{\footnotesize Con $u=0$: $\dot x_1=x_2$, $\dot x_2=0$. Fuori dall'asse la massa scorre a velocità
+costante; ferma solo sull'asse $v=0$ (spesso).\par}
+\end{minipage}
+
+\paragraph{In discreto} (``What for the DTE?''). $\Phi=\left[\begin{smallmatrix}1&T\\0&1
+\end{smallmatrix}\right]$ è triangolare con l'autovalore $1$ doppio: $(I-\Phi)^{-1}$ non esiste e serve
+$\bar u=0$. Con $\tilde x=[\alpha\ \ \beta]^\top$:
+\begin{equation}
+  (I-\Phi)\,\tilde x=\begin{bmatrix}0&-T\\0&0\end{bmatrix}\begin{bmatrix}\alpha\\\beta\end{bmatrix}
+  =\begin{bmatrix}-\beta T\\0\end{bmatrix}=0
+  \;\freccia\;
+  \beta=0:
+\end{equation}
+$I-\Phi$ ha la stessa struttura di $F$, e il risultato è identico.
+
+\begin{soluzione}[Equilibri con integratori]
+Tipo $\geq1$: $\bar u=0$ e $\bar x\in\ker(F)$ in continuo, $\bar x\in\ker(I-\Phi)$ in discreto. Per
+la massa, in continuo e in discreto,
+\begin{equation}
+  \bar x\in\mathrm{span}\left\{\begin{bmatrix}1\\0\end{bmatrix}\right\}:
+\end{equation}
+posizione qualunque, velocità zero.
+\end{soluzione}
+\noindent
+A voce: ``sposto la massa da qui a lì; adesso resta lì'', finché forza e velocità sono zero. E con
+queste forme chiuse si calcolano analiticamente tutti gli equilibri possibili, per il tipo $0$ e per
+il tipo $\geq1$, per qualunque sistema.
+

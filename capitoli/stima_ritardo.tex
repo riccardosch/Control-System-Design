@@ -1,0 +1,63 @@
+\inizio
+\newpage
+\section{Stima del ritardo dalla fase}
+\etichetta{stima_ritardo}
+\lezione{L8}
+
+\paragraph{Il problema.} il ritardo non si misura smontando il sistema: col vecchio apparato si
+vedevano i segnali della scheda (ritardi di microsecondi); ora passa tutto per l'USB e non si sa
+quando il segnale esce dal computer e torna (``it's a nightmare''). Si assume che sia piccolo.
+
+\paragraph{Il ritardo in frequenza.} processo virtuale $P^*(s)=\e^{-s\Delta}P(s)$ (cap. \ref{c:ritardo_calcolo}\stessaunita{ritardo_calcolo}); in
+$s=j\omega$:
+\begin{equation}
+  \e^{-s\Delta}
+  \;\freccia[s=j\omega]\;
+  \big|\e^{-j\omega\Delta}\big|=1,\qquad \angle\,\e^{-j\omega\Delta}=-\omega\Delta.
+\end{equation}
+Il modulo non cambia (guadagno unitario a tutte le frequenze); la fase scende linearmente con
+$\omega$.
+
+\medskip
+\noindent
+\begin{minipage}{0.5\textwidth}
+\textbf{Misura.} conosco la fase del sistema senza ritardo; a una frequenza $\bar\omega$ scelta
+misuro la rotazione di fase in eccesso $\Delta\varphi$. Un eccesso che cresce linearmente con
+$\omega$ è la ``firma'' di un ritardo.
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[x=1.15cm, y=1cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.6mm]}] (-0.1,0) -- (4.3,0) node[below] {$\omega$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-2.5) -- (0,0.35) node[left] {$\angle$};
+  \draw[thick, domain=0:4, samples=60] plot (\x,{-1.2*atan(\x)/90});
+  \draw[dashed, domain=0:3.6, samples=60] plot (\x,{-1.2*atan(\x)/90-0.28*\x});
+  \draw[densely dotted] (3,0) -- (3,-1.79);
+  \draw (3,0.08) -- (3,-0.08) node[above=5pt] {$\bar\omega$};
+  \draw[{Stealth[length=1.4mm]}-{Stealth[length=1.4mm]}] (3.12,-0.954) -- node[right] {$\Delta\varphi$} (3.12,-1.794);
+  \node[left] at (4.2,-0.85) {senza};
+  \node[left] at (2.4,-1.9) {con ritardo};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Stima del ritardo]
+\begin{equation}
+  \Delta\varphi=-\bar\omega\,\Delta
+  \;\freccia\;
+  \Delta=\frac{-\Delta\varphi}{\bar\omega},
+\end{equation}
+con $\Delta\varphi$ = rotazione di fase in eccesso rispetto al modello senza ritardo, misurata alla
+frequenza $\bar\omega$.
+\end{soluzione}
+
+\paragraph{Anche la tenuta ritarda.} in prima approssimazione la ZOH è un ritardo di mezzo
+periodo (dimostrazione e repliche nell'Unità \ref{cu:risposta_zoh}, cap. \ref{c:risposta_zoh}):
+\begin{equation}
+  H_0(j\omega)=T\,\e^{-j\omega T/2}\,\frac{\sin(\omega T/2)}{\omega T/2}
+  \;\freccia\;
+  \angle H_0(j\omega)=-\omega\,\frac T2\quad(\omega<2\pi/T).
+\end{equation}
+Nella fase misurata compaiono entrambi i contributi, da non confondere: $T/2$ dalla tenuta e
+$\Delta$ dal calcolo. È il modo per stimare in laboratorio il ritardo del kit, che non si misura
+direttamente: confronto la fase misurata con quella del modello senza ritardo.
+

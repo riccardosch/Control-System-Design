@@ -1,0 +1,110 @@
+\inizio[8pt]
+\newpage
+\section{Correzione della tenuta}
+\etichetta{correzione_tenuta}
+\lezione{L14}
+\compatto
+
+\subsection{Il problema}
+
+\paragraph{Cosa voglio.} la risposta in frequenza del processo \emph{continuo} $G(s)$: se in $G$ entra $u(t)=\sin(\omega_\ell t)$, a regime
+\begin{equation}
+  y(t)=|G(j\omega_\ell)|\,\sin\big(\omega_\ell t+\angle G(j\omega_\ell)\big).
+\end{equation}
+
+\paragraph{Cosa misuro.} il computer conosce solo i campioni: $u_d(k)=\sin(\omega_\ell kT)$, che genera, e $y_d(k)$, che legge. Calcola
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell}
+\end{equation}
+e così facendo \emph{suppone} che in $G$ sia entrata proprio $u(t)$, la sinusoide di cui $u_d(k)$ sono i campioni.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node (u) {$u_d(k)$};
+  \node[block, right=10mm of u] (h) {$H_0$ (D/A)};
+  \node[block, right=16mm of h] (g) {$G(s)$};
+  \coordinate[right=10mm of g] (c);
+  \node[right=12mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (h);
+  \draw[sig] (h) -- node[above]{$u_H(t)$} (g);
+  \draw (g) -- node[above]{$y(t)$} (c);
+  \draw[thick] (c) -- ++(0.45,0.28);
+  \draw[sig] ($(c)+(0.55,0)$) -- (y);
+  \node[below=1mm of u, font=\scriptsize] {noto};
+  \node[below=1mm of y, font=\scriptsize] {noto};
+  \node[below=1mm of g, font=\scriptsize] {da misurare};
+\end{tikzpicture}
+\end{center}
+
+\noindent
+\begin{minipage}{0.56\textwidth}
+\textbf{Cosa succede davvero.} il D/A non produce $u(t)$: tiene ogni campione per un periodo -> esce la \emph{scala} $u_H(t)$, ed è \emph{lei} a entrare in $G$. Rispetto a $u(t)$ la scala è:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item \textbf{in ritardo di mezzo campione}, $T/2$: ogni gradino parte dal campione e lo tiene, quindi ``in media'' sta indietro di $T/2$;
+  \item \textbf{un po' più piccola}: smussa i picchi.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}{0.41\textwidth}
+\centering
+\begin{tikzpicture}[grafico, x=0.34cm, y=0.5cm]
+  \draw[dashed] plot[domain=0:8.5, samples=80] (\x,{f(\x)});
+  \foreach \j in {0,...,7}{
+    \draw[thick] (\j,{f(\j)}) -- ({\j+1},{f(\j)}) -- ({\j+1},{f(\j+1)});
+    \fill (\j,{f(\j)}) circle (1.3pt);
+  }
+  \fill (8,{f(8)}) circle (1.3pt);
+  \draw[-{Stealth[length=1.6mm]}] (-0.3,0) -- (9,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.1) -- (0,2.6);
+  \draw[dashed] (0.5,2.9) -- (1.6,2.9) node[right] {$u(t)$};
+  \draw[thick] (4.6,2.9) -- (5.7,2.9) node[right] {$u_H(t)$};
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Conseguenza.} $y$ risponde alla scala $u_H$, ma io divido per la DFT di $u_d$ (sinusoide piena, senza ritardo) -> il ritardo e l'attenuazione della tenuta finiscono \emph{dentro} la misura, come se fossero del processo:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)\approx
+  \underbrace{G(j\omega_\ell)}_{\text{processo}}\cdot
+  \underbrace{\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\e^{-j\omega_\ell T/2}}_{\text{tenuta}}
+  \;\neq\; G(j\omega_\ell)
+\end{equation}
+Fase misurata più bassa di $\omega_\ell T/2$, modulo un po' più basso. L'errore cresce con la frequenza: trascurabile in bassa, $-90^\circ$ a Nyquist ($\omega_\ell=\Omega_N$ -> $\omega_\ell T/2=\pi/2$).\\
+Come cronometrare i riflessi di una persona con un cronometro che parte in ritardo: il ritardo del cronometro viene attribuito alla persona.
+
+\subsection{La tenuta in frequenza}
+
+La spiegazione completa ($H_0(s)$, sinc, repliche, ritardo $T/2$) è nell'Unità \ref{cu:risposta_zoh}, cap. \ref{c:risposta_zoh}. Qui basta il risultato: della scala il processo passa-basso lascia passare la prima armonica, la sinusoide attenuata e ritardata di mezzo campione, e a regime
+{\small
+\begin{equation}
+  u_{H1}(t)=\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\sin\Big(\omega_\ell t-\frac{\omega_\ell T}{2}\Big)
+  \;\freccia\;
+  y(t)=|G(j\omega_\ell)|\,\mathrm{sinc}\Big(\frac{\omega_\ell T}{2}\Big)\,\sin\Big(\omega_\ell t-\frac{\omega_\ell T}{2}+\angle G(j\omega_\ell)\Big).
+\end{equation}}%
+La DFT di $u_d$ vede invece la sinusoide piena, senza ritardo: attenuazione e ritardo vengono attribuiti al processo.
+
+\subsection{La correzione}
+
+Nel Bode bisogna ``alzare un po' il guadagno e un po' la fase'': a una frequenza $\omega_x$ la fase va aumentata di $\omega_xT/2$.
+
+\paragraph{La formula.} risposta misurata:
+\begin{equation}
+  \mathrm{FR}(\omega_\ell)=\frac{\mathrm{DFT}[y_d]_\ell}{\mathrm{DFT}[u_d]_\ell}
+  \;\freccia\;
+  \text{divido per l'attenuazione, annullo il ritardo}
+\end{equation}
+
+\begin{soluzione}[Correzione della tenuta]
+\begin{equation}
+  \mathrm{FR}_{\text{corretta}}(\omega_\ell)=\mathrm{FR}(\omega_\ell)\cdot\frac{1}{\mathrm{sinc}\big(\frac{\omega_\ell T}{2}\big)}\cdot\e^{j\omega_\ell T/2}
+\end{equation}
+Il modulo si divide per la sinc e la fase si anticipa di $\omega_\ell T/2$.
+\end{soluzione}
+
+\paragraph{La sinc in MATLAB.} \texttt{sinc(x)} vale $\sin(\pi x)/(\pi x)$ (normalizzata), non $\sin x/x$:
+\begin{equation}
+  \mathrm{sinc}\Big(\frac{\omega T}{2}\Big)=\frac{\sin(\omega T/2)}{\omega T/2}=\texttt{sinc(w*T/(2*pi))}=\texttt{sinc(f*T)},\qquad f=\frac{\omega}{2\pi}\ \text{in Hz}
+\end{equation}
+Con \texttt{sinc(w*T/2)} la correzione è sbagliata.
+
+\paragraph{Legame con l'equivalente discreto.} il prodotto $G(j\omega)\,\mathrm{sinc}(\omega T/2)\,\e^{-j\omega T/2}$ è, a meno delle repliche, la risposta in frequenza di $G_d(\e^{j\omega T})$ (Unità \ref{cu:risposta_frequenza_discreta}, cap. \ref{c:risposta_frequenza_discreta}), cioè della catena tenuta--processo--campionatore: è quello che si misura. La correzione toglie la tenuta e riporta al processo continuo $G(s)$; per identificare direttamente $G_d(z)$ non serve (cap. \ref{c:modello_parametrico}\stessaunita{modello_parametrico}).
+
+

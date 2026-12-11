@@ -1,0 +1,112 @@
+\inizio
+\section{Progetto diretto del controllore}
+\etichetta{progetto_diretto}
+\lezione{L3}
+\compatto
+
+\paragraph{Perché serve $P_d$.} progetto basato sul modello -> inverto il processo -> il
+computer deve invertire quello che vede lui, cioè $P_d(z)$, non $P(s)$.
+
+\noindent
+\begin{minipage}{0.67\textwidth}
+\begin{equation}
+  P(s)=\frac{B(s)}{A(s)}
+  \;\freccia\;
+  W(s)=\frac{Y(s)}{R(s)}=\frac{C(s)P(s)}{1+C(s)P(s)}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (r) {$R$};
+  \node[sum, right=3mm of r] (s) {};
+  \node[block, right=4mm of s] (C) {$C$};
+  \node[block, right=4mm of C] (P) {$P$};
+  \node[right=5mm of P] (y) {$Y$};
+  \draw[sig] (r) -- (s);
+  \draw[sig] (s) -- (C);
+  \draw[sig] (C) -- (P);
+  \draw[sig] (P) -- (y);
+  \draw[sig] ($(P.east)+(2.5mm,0)$) -- ++(0,-7mm) -| node[pos=0.93, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Ipotesi.} $P=B/A$ noto.
+\paragraph{Obiettivo.} $W$ la scelgo io -> ricavo $C$. Esempio del prof:
+\begin{equation}
+  W(s)=\frac{\omega_n^2}{s^2+2\zeta\omega_n s+\omega_n^2},\quad \zeta=0{,}707
+  \;\freccia[s=0]\;
+  W(0)=1.
+\end{equation}
+Risposta piatta fino a $\omega_n$, senza picco (tipo Butterworth) -> l'uscita segue il
+riferimento.
+
+\paragraph{Derivazione.} ometto $(s)$
+\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\topsep}{2pt}
+  \item Moltiplico per $1+CP$.
+  \item Porto $WCP$ a destra, raccolgo $C$, divido per $P(1-W)$.
+\end{itemize}
+\begin{align}
+  W(1+CP)=CP
+    &\;\freccia\; W+WCP=CP \\
+  C\,(P-WP)=W
+    &\;\freccia\; C=\frac{W}{P\,(1-W)}.
+\end{align}
+
+\begin{soluzione}[Progetto diretto del controllore]
+Dati il processo $P=B/A$ e l'anello chiuso desiderato $W$:
+\begin{equation}
+  C=\frac{1}{P}\cdot\frac{W}{1-W},
+  \qquad \frac{1}{P}=\frac{A}{B}.
+\end{equation}
+Vale uguale in discreto con $P_d$, $W_d$, $C_d$.
+\end{soluzione}
+
+\paragraph{Zeri -> poli.} gli zeri di $P$ diventano poli di $C$
+\begin{equation}
+  B=0 \ \text{(zeri di $P$)}
+  \;\freccia[1/P]\;
+  \text{poli di $C$}.
+\end{equation}
+
+% definizione e grafico affiancati: il capitolo resta in una pagina anche con il titolo dell'unità
+\noindent
+\begin{minipage}{0.5\textwidth}
+\begin{definizione}[Zeri instabili]
+Zeri nella stessa regione dei poli instabili: $\mathrm{Re}[s]>0$ in continuo, $|z|>1$ in
+discreto.
+\end{definizione}
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize, scale=0.75]
+  % piano s: semipiano sinistro tratteggiato
+  \fill[pattern=north east lines] (-1.1,-0.85) rectangle (0,0.85);
+  \draw[-{Stealth[length=1.6mm]}] (-1.3,0) -- (1.3,0) node[below] {Re};
+  \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+  \node at (0,-1.2) {piano $s$};
+  % mappa
+  \draw[sig] (2,0) -- node[above] {$z=\e^{sT}$} (3.9,0);
+  % piano z: interno del cerchio unitario tratteggiato
+  \begin{scope}[xshift=5.7cm]
+    \fill[pattern=north east lines] (0,0) circle (0.7);
+    \draw (0,0) circle (0.7);
+    \draw[-{Stealth[length=1.6mm]}] (-1.2,0) -- (1.3,0) node[below] {Re};
+    \draw[-{Stealth[length=1.6mm]}] (0,-0.95) -- (0,1.05) node[right] {Im};
+    \node[fill=white, inner sep=1pt] at (0.7,-0.18) {$1$};
+    \node at (0,-1.2) {piano $z$};
+  \end{scope}
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Perché è un problema.} zero instabile -> $C$ instabile.\\
+Saturazione dell'attuatore -> l'anello si apre -> $C$ diverge da solo.
+
+\paragraph{Integratore.} polo in $s=0$ -> \emph{semplicemente stabile}, non instabile.\\
+Errore costante e anello aperto -> il comando cresce (windup) -> serve l'anti-windup.\\
+Sistema instabile invece -> diverge già solo spostando la condizione iniziale.
+
+\paragraph{Zeri spuri.} compaiono campionando, anche se $P(s)$ non li ha: con ritardi e con
+grado relativo alto -> serve $P_d(z)$ esatto (cap. \ref{c:esempi_ritardo}\stessaunita{esempi_ritardo} e \ref{c:zeri_campionamento}\stessaunita{zeri_campionamento}).
+

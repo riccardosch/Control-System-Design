@@ -1,0 +1,108 @@
+\inizio[8pt]
+\newpage
+\section{Inseguimento con la retroazione dallo stato}
+\etichetta{inseguimento_stato}
+\lezione{L17}
+\compatto
+
+\paragraph{La massa.} con le variabili di stato il prof riprende il sistema meccatronico di base:
+massa $M=1$ senza attrito, forza $u$, posizione $x_1=y$; una cascata di due integratori,
+$u=\dot x_2$, $x_2=\dot x_1$ (Unità \ref{cu:schema_regolazione}, cap.~\ref{c:schema_regolazione}).
+
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Il feedforward.} il comando che fa seguire $y^*$ alla massa è
+\begin{equation}
+  u_{ff}=\ddot y^*\qquad(\text{perché }\ddot y=u):
+\end{equation}
+il riferimento passa per due derivatori $s$, che danno $\dot y^*$ e $\ddot y^*$. Il prof disegna i
+profili: una parabola per la posizione, una rampa per la velocità, un gradino per l'accelerazione.
+\end{minipage}\hfill
+\begin{minipage}{0.42\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize]
+  \foreach \xo/\lab in {0/{y^*}, 2/{\dot y^*}, 4/{\ddot y^*}} {
+    \draw[-{Stealth[length=1.2mm]}] (\xo,0) -- (\xo+1.65,0) node[below] {$t$};
+    \draw[-{Stealth[length=1.2mm]}] (\xo,0) -- (\xo,1.15) node[left] {$\lab$};}
+  \draw[thick] (0,0) -- (0.2,0) -- plot[domain=0.2:1.4, samples=25] (\x, {0.6*(\x-0.2)^2});
+  \draw[thick] (2,0) -- (2.2,0) -- (3.4,0.9);
+  \draw[thick] (4,0) -- (4.2,0) -- (4.2,0.6) -- (5.4,0.6);
+\end{tikzpicture}
+\end{minipage}
+
+\noindent
+\begin{minipage}{0.36\textwidth}
+\textbf{La retroazione dallo stato.} gli stati veri $x_1$ e $x_2$ si confrontano con quelli di
+riferimento, con i guadagni $K_1$ e $K_2$. Lo stato di riferimento è
+\begin{equation}
+  x^*(t)=\begin{bmatrix}y^*(t)\\\dot y^*(t)\end{bmatrix}.
+\end{equation}
+\end{minipage}\hfill
+\begin{minipage}{0.62\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=7mm}]
+  \node (r) at (0,0) {$y^*$};
+  \node[sum] (s1) at (1.25,0) {};
+  \node[block] (k1) at (2.55,0) {$K_1$};
+  \node[sum] (S) at (3.7,0) {};
+  \node[block] (i1) at (4.75,0) {$\frac1s$};
+  \node[block] (i2) at (6.25,0) {$\frac1s$};
+  \node (y) at (7.6,0) {$x_1=y$};
+  \node[block] (d1) at (1.25,1.05) {$s$};
+  \node[block] (d2) at (2.75,1.05) {$s$};
+  \node[sum] (s4) at (2.75,-0.9) {};
+  \node[block] (k2) at (3.7,-0.9) {$K_2$};
+  \coordinate (br) at (0.55,0); \fill (br) circle (1pt);
+  \draw[sig] (r) -- node[pos=0.85, above] {$+$} (s1);
+  \draw[sig] (br) |- (d1);
+  \draw[sig] (d1) -- node[above] {$\dot y^*$} coordinate[pos=0.45] (pd) (d2); \fill (pd) circle (1pt);
+  \draw[sig] (d2) -| node[pos=0.75, right] {$\ddot y^*=u_{ff}$} (S);
+  \draw[sig] (s1) -- (k1); \draw[sig] (k1) -- (S);
+  \draw[sig] (S) -- node[above] {$u$} (i1);
+  \draw[sig] (i1) -- node[above] {$x_2$} coordinate[pos=0.5] (px2) (i2); \fill (px2) circle (1pt);
+  \draw[sig] (i2) -- coordinate[pos=0.35] (px1) (y); \fill (px1) circle (1pt);
+  \draw[sig] (pd) |- node[pos=0.9, above] {$+$} (s4);
+  \draw[sig] (s4) -- (k2); \draw[sig] (k2) -- (S);
+  \draw[sig] (px2) -- ++(0,-1.45) -| node[pos=0.95, right] {$-$} (s4);
+  \draw[sig] (px1) -- ++(0,-1.9) -| node[pos=0.97, left] {$-$} (s1);
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Inseguimento con la retroazione dallo stato]
+\begin{equation}
+  u=\ddot y^*+K_1\,(y^*-x_1)+K_2\,(\dot y^*-x_2):
+\end{equation}
+se il feedforward dà esattamente il comando necessario, gli stati veri coincidono con quelli di
+riferimento e la retroazione dà contributo zero.
+\end{soluzione}
+
+\paragraph{È un PD più un feedforward.} il prof trasforma lo schema: $x_2=s\,x_1$ (in verde negli
+appunti) e $\dot y^*=s\,y^*$, quindi
+\begin{equation}
+  K_2(\dot y^*-x_2)=sK_2\,(y^*-x_1)
+  \;\freccia\;
+  u=\underbrace{\ddot y^*}_{\text{FF}}+\underbrace{K_1(y^*-x_1)}_{\text{P}}
+  +\underbrace{sK_2(y^*-x_1)}_{\text{D}}:
+\end{equation}
+azione proporzionale e derivativa sull'errore di posizione, cioè ``PD control + FF'' (nello schema
+del prof il feedforward diventa il blocco $s^2$ e il processo $\frac{1}{s^2}$).
+
+\paragraph{La dinamica dell'errore} (non svolta dal prof). con $\varepsilon=y^*-x_1$ si ha
+$\dot\varepsilon=\dot y^*-x_2$ e, siccome $\ddot x_1=u$,
+\begin{equation}
+  \ddot\varepsilon=\ddot y^*-u=-K_1\varepsilon-K_2\dot\varepsilon
+  \;\freccia\;
+  \ddot\varepsilon+K_2\dot\varepsilon+K_1\varepsilon=0:
+\end{equation}
+un secondo ordine libero con $\omega_n=\sqrt{K_1}$ e $\zeta=K_2/(2\sqrt{K_1})$, come nell'Unità \ref{cu:riferimenti_quadratura},
+cap.~\ref{c:riferimenti_quadratura}. Il feedforward ha tolto il riferimento dall'equazione: qualunque errore iniziale (o dovuto a
+un disturbo) va a zero con la dinamica scelta; senza feedforward resterebbe la forzante $\ddot y^*$.
+
+\noindent
+A voce: il vantaggio delle variabili di stato è che $K_1$ e $K_2$ si possono progettare con il
+controllo ottimo (il prof cita LQR); per sistemi più complessi l'evoluzione degli stati che
+corrisponde al feedforward si trova lavorando a ritroso, dai profili dell'uscita a quelli degli
+stati. È lo schema del motore dell'Unità \ref{cu:feedforward_motore}, cap.~\ref{c:feedforward_motore}, ora con la retroazione dallo stato: posizione e
+velocità del motore confrontate con $\vartheta^*$ e $\dot\vartheta^*$ del generatore di traiettoria.
+

@@ -1,0 +1,97 @@
+\inizio
+\newpage
+\section{Zeri di campionamento}
+\etichetta{zeri_campionamento}
+\lezione{L7}
+
+\paragraph{Anche senza ritardo.} zeri instabili compaiono anche quando il processo continuo ha
+grado relativo alto (K.\,J.\ Åström, P.\ Hagander, J.\ Sternby, ``Zeros of sampled systems'').
+
+\begin{definizione}[Grado relativo]
+$G(s)=N(s)/D(s)$ con $m=\deg N$ e $n=\deg D$:
+\begin{equation}
+  d=n-m\ge0 .
+\end{equation}
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.5\textwidth}
+Campiono $G(s)$ con la tenuta e ottengo $G_d(z)$. I poli $p_{ci}$ vanno in $\e^{p_{ci}T}$
+(Unità \ref{u:equivalente_discreto}). E gli $m$ zeri $z_{cj}$?
+\end{minipage}\hfill
+\begin{minipage}{0.46\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (u) {$u_d(k)$};
+  \node[block, right=4mm of u] (H) {$H_0$};
+  \node[block, right=6mm of H] (G) {$G(s)$};
+  \coordinate[right=4mm of G] (c);
+  \node[right=6mm of c] (y) {$y_d(k)$};
+  \draw[sig] (u) -- (H); \draw[sig] (H) -- (G);
+  \draw (G) -- (c); \draw[thick] (c) -- ++(0.35,0.22); \draw[sig] ($(c)+(0.42,0)$) -- (y);
+  \draw[decorate, decoration={brace, mirror, amplitude=4pt}]
+    ($(H.south west)+(-0.1,-0.15)$) -- ($(c)+(0.5,-0.45)$) node[midway, below=4pt] {$G_d(z)$};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[Zeri dei sistemi campionati (Åström)]
+Per $T\to0$:
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item gli $m$ zeri di $G(s)$ vanno in $z_{dj}=\e^{z_{cj}T}$;
+  \item compaiono $r=d-1$ zeri \emph{spuri}, radici di $Z_d(z)$:
+\end{itemize}
+\begin{center}
+\renewcommand{\arraystretch}{1.25}
+\begin{tabular}{cccl}
+\hline
+$d$ & $r$ & $Z_d(z)$ & zeri \\
+\hline
+1 & 0 & $1$ & nessuno \\
+2 & 1 & $z+1$ & $-1$ \\
+3 & 2 & $z^2+4z+1$ & $-0{,}268$;\ \ $-3{,}732$ \\
+4 & 3 & $z^3+11z^2+11z+1$ & $-0{,}101$;\ \ $-1$;\ \ $-9{,}899$ \\
+\hline
+\end{tabular}
+\end{center}
+Con $G(s)=1/s^d$ (solo integratori) vale per \emph{ogni} $T$, non solo per $T\to0$.
+\end{soluzione}
+\noindent $d=2$: zero sul cerchio (al limite); $d\ge3$: almeno uno fuori -> instabile. Controllo: il doppio
+integratore ($d=2$) ha $P_d(z)=\frac{T^2}{2}\frac{z+1}{(z-1)^2}$, zero in $-1$ per ogni $T$
+(Unità \ref{cu:pd_stato}, cap. \ref{c:pd_stato}). Radici: $z^2+4z+1=0$ -> $-2\pm\sqrt3$; $z^3+11z^2+11z+1=(z+1)(z^2+10z+1)$.
+``High relative degree occurs more often than wished''.
+
+\paragraph{Motore DC comandato in corrente.} (``nightmare'') il driver regola la corrente con un
+anello interno: chiedo $i^*$, la corrente $i$ sale come un primo ordine $\frac{1}{sT_c+1}$. Poi
+coppia $\tau=k_t\,i$, meccanica $J\dot\Omega=\tau-B_m\Omega$ (inerzia $J$, attrito viscoso $B_m$),
+posizione $\dot\vartheta=\Omega$.
+
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=7mm, minimum width=8mm}]
+  \node (i) {$i^*$};
+  \node[block, right=4mm of i] (c) {$\dfrac{1}{sT_c+1}$};
+  \node[block, right=6mm of c] (k) {$k_t$};
+  \node[block, right=6mm of k] (m) {$\dfrac{1}{Js+B_m}$};
+  \node[block, right=6mm of m] (int) {$\dfrac1s$};
+  \node[right=5mm of int] (th) {$\vartheta$};
+  \draw[sig] (i) -- (c); \draw[sig] (c) -- node[above] {$i$} (k);
+  \draw[sig] (k) -- node[above] {$\tau$} (m); \draw[sig] (m) -- node[above] {$\Omega$} (int);
+  \draw[sig] (int) -- (th);
+\end{tikzpicture}
+\end{center}
+
+\begin{equation}
+  \frac{\vartheta(s)}{i^*(s)}=\frac{k_t}{(sT_c+1)(Js+B_m)\,s}
+  \;\freccia\;
+  n=3,\quad m=0,\quad d=3.
+\end{equation}
+
+\begin{soluzione}[Motore comandato in corrente]
+Comandato dal computer e letto con l'encoder ha \emph{intrinsecamente} uno zero instabile: con
+$d=3$, per $T$ piccolo, vicino a $-3{,}73$. Generare il comando giusto richiede di invertire il
+modello, e l'inversa è instabile.
+\end{soluzione}
+\noindent È il motore dei laboratori: ci si torna con il controllo del moto ad alte prestazioni e il
+feedforward, che si basa sull'inversione del modello.
+

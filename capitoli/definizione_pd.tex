@@ -1,0 +1,66 @@
+\inizio
+\section{\texorpdfstring{Definizione di $P_d(z)$}{Definizione di Pd(z)}}
+\etichetta{definizione_pd}
+\lezione{L3}
+
+
+\paragraph{Limite approccio semplificato.} il processo riceve segnali a gradini che
+\emph{sembrano} continui -> ``we are cheating''.\\
+Dal punto di vista del computer: manda $u_d(k)$ e riceve $y_d(k)$.
+
+\begin{center}
+\begin{tikzpicture}[font=\small]
+  \node[block] (calc) {CALC};
+  \node[block, right=20mm of calc] (da) {D/A};
+  \node[block, right=16mm of da] (P) {$P(s)$};
+  \node[block, below=7mm of da] (ad) {A/D};
+  \draw[sig] (calc) -- node[above] {$u_d(k)$} (da);
+  \draw[sig] (da) -- node[above] {$u(t)$} (P);
+  \draw[sig] (P.east) -- ++(9mm,0) |- node[pos=0.75, above] {$y(t)$} (ad);
+  \draw[sig] (ad) -| node[pos=0.25, above] {$y_d(k)$} (calc);
+\end{tikzpicture}
+\end{center}
+
+\begin{definizione}[Equivalente discreto del processo]
+L'equivalente a tempo discreto (DTE) $P_d(z)$ è la funzione di trasferimento discreta tra
+$u_d(k)$ e $y_d(k)$, cioè l'equivalente della catena D/A $+$ $P(s)$ $+$ A/D.
+\end{definizione}
+
+\paragraph{Come trovarlo.} la funzione di trasferimento è la trasformata Z della risposta
+all'impulso -> mando in ingresso un impulso.
+
+\begin{definizione}[Impulso di Kronecker]
+\begin{equation}
+  \delta(k)=\begin{cases} 1 & k=0 \\ 0 & k\neq0 \end{cases}
+\end{equation}
+\end{definizione}
+
+\paragraph{Risposta all'impulso.} applico $\delta(k)$ alla catena
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia[\text{catena}]\;
+  y_d(k)\ \text{(risposta all'impulso discreto)}.
+\end{equation}
+
+\paragraph{Trasformata Z.}
+\begin{itemize}
+  \item Impulso: $\Zt[\delta(k)]=1$.
+  \item Funzione di trasferimento: $P_d(z)=\dfrac{Y_d(z)}{U_d(z)}$.
+\end{itemize}
+\begin{align}
+  U_d(z)=\Zt[\delta(k)]
+    &\;\freccia\; U_d(z)=1 \\
+  P_d(z)=\frac{Y_d(z)}{U_d(z)}
+    &\;\freccia\; P_d(z)=Y_d(z).
+\end{align}
+
+\begin{soluzione}[Equivalente discreto del processo]
+$P_d(z)$ è la trasformata Z della risposta della catena D/A $+$ $P(s)$ $+$ A/D all'impulso di
+Kronecker:
+\begin{equation}
+  u_d(k)=\delta(k)
+  \;\freccia\;
+  P_d(z)=Y_d(z)=\Zt[y_d(k)].
+\end{equation}
+\end{soluzione}
+
