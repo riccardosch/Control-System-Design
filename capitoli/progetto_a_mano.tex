@@ -1,0 +1,78 @@
+\inizio[8pt]
+\newpage
+\section{\texorpdfstring{$K$ e $L$ a mano sul $3\times3$}{K e L a mano sul 3x3}}
+\etichetta{progetto_a_mano}
+\lezione{L20}
+\compatto
+
+\paragraph{Il modello.} il prof usa \texttt{acker}; questo è il conto da saper rifare alla lavagna (non
+svolto a lezione), sul modello $F_2$ del cap.~\ref{c:modello_semplificato}\stessaunita{modello_semplificato}. È un $3\times3$ con calcoli molto semplici, come
+quello annunciato per l'esame (cap.~\ref{c:motore_aumentato}\stessaunita{motore_aumentato}). Con $b=\frac{k_{tn}}{R_nJ_n}$:
+\begin{equation}
+  \dot x_1=x_2,\qquad \dot x_2=b\,(V_a-x_3),\qquad \dot x_3=0.
+\end{equation}
+
+\paragraph{La retroazione, sul $2\times2$.} con $u=-k_1x_1-k_2x_2$ e due poli in $-p$, $\det(sI-F_2^*+G_2^*K)$ vale
+\begin{equation}
+  \det\begin{bmatrix}s&-1\\bk_1&s+bk_2\end{bmatrix}
+  =s^2+bk_2s+bk_1=(s+p)^2
+  \;\freccia\;
+  k_1=\frac{p^2}{b},\qquad k_2=\frac{2p}{b}.
+\end{equation}
+
+\paragraph{Lo stimatore, sul $3\times3$.} con $L=[\ell_1;\ \ell_2;\ \ell_3]$, sviluppando lungo la prima
+riga:
+\begin{equation}
+  \det(sI-F_2+LH)=\det\begin{bmatrix}s+\ell_1&-1&0\\\ell_2&s&b\\\ell_3&0&s\end{bmatrix}
+  =(s+\ell_1)\,s^2+(\ell_2s-b\,\ell_3)=s^3+\ell_1s^2+\ell_2s-b\,\ell_3 .
+\end{equation}
+Con tre poli in $-q$ deve essere $(s+q)^3=s^3+3qs^2+3q^2s+q^3$:
+\begin{equation}
+  \ell_1=3q,\qquad \ell_2=3q^2,\qquad \ell_3=-\frac{q^3}{b}.
+\end{equation}
+$\ell_3$ è negativo perché il disturbo si \emph{sottrae}: se la posizione vera è più avanti di quella
+stimata, il disturbo è più piccolo di quanto si pensava.
+
+\paragraph{La compensazione.} $V_a=k_1(x_1^*-\hat x_1)+k_2(x_2^*-\hat x_2)+\hat x_3$.
+
+\paragraph{Nel discreto.} $F_2$ è nilpotente ($F_2^3=0$), quindi la serie dell'esponenziale
+$I+F_2T+\frac{F_2^2T^2}{2}$ è finita ed esatta:
+\begin{equation}
+  \Phi_2=\begin{bmatrix}1&T&-\frac{bT^2}{2}\\0&1&-bT\\0&0&1\end{bmatrix},\qquad
+  \Gamma_2=\begin{bmatrix}\frac{bT^2}{2}\\bT\\0\end{bmatrix}.
+\end{equation}
+Il blocco $2\times2$ è la massa del cap.~\ref{c:massa_stimatore}\stessaunita{massa_stimatore}, con $\Gamma$ moltiplicata per $b$: $K$ è quello di allora
+diviso per $b$. Per lo stimatore, stesso conto con $w=z-1$ al posto di $s$; con tre poli in
+$\e^{-qT}$ e $a=1-\e^{-qT}$ si vuole $(w+a)^3$:
+\begin{equation}
+  w^3+\ell_1w^2+\Big(T\ell_2-\frac{bT^2}{2}\ell_3\Big)w-bT^2\ell_3=(w+a)^3
+  \;\freccia\;
+  \ell_1=3a,\quad \ell_2=\frac{3a^2-\frac{a^3}{2}}{T},\quad \ell_3=-\frac{a^3}{bT^2}.
+\end{equation}
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lll}
+\hline
+$b=200$, $p=30$, $q=4p=120$~rad/s & $K=[k_1\ \ k_2]$ & $L=[\ell_1;\ \ell_2;\ \ell_3]$ \\
+\hline
+continuo & $[4{,}5\ \ 0{,}3]$ & $[360;\ 43200;\ -8640]$ \\
+discreto, $T=1$~ms & $[4{,}37\ \ 0{,}293]$ & $[0{,}339;\ 37{,}6;\ -7{,}23]$ \\
+\hline
+\end{tabular}
+\end{center}
+\compatto
+I numeri sono di prova, non quelli del laboratorio. Le formule e \texttt{acker} danno gli stessi guadagni:
+\begin{lstlisting}
+F = [0 1 0; 0 0 -b; 0 0 0];  G = [0; b; 0];  H = [1 0 0];
+sysd = c2d(ss(F, G, H, 0), T);  Phi = sysd.A;  Gam = sysd.B;
+K = acker(Phi(1:2,1:2), Gam(1:2), exp(-p*T)*[1 1]);   % blocco 2x2
+L = acker(Phi', H', exp(-q*T)*[1 1 1])';              % 3x3, sul duale
+\end{lstlisting}
+
+\begin{soluzione}[Progetto sul motore aumentato]
+$K$ sul $2\times2$ (due poli in $-p$): $k_1=p^2/b$, $k_2=2p/b$. $L$ sul $3\times3$ (tre poli in $-q$, con
+$q=4\div10$ volte $p$): $\ell_1=3q$, $\ell_2=3q^2$, $\ell_3=-q^3/b$. Al comando si somma $\hat x_3$.
+\end{soluzione}
+

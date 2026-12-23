@@ -1,0 +1,121 @@
+\inizio[8pt]
+\newpage
+\section{DOB o azione integrale?}
+\etichetta{dob_o_integrale}
+\lezione{L19}
+\compatto
+
+\paragraph{Con l'integratore.} anche $C=\frac{C^*}{s}$ elimina un disturbo costante: a regime dà
+$u(\infty)=d$ con $e(\infty)=0$, perché contiene il modo del disturbo. Che differenza c'è?
+\begin{equation}
+  |W_{dy}|=\left|\frac{P}{1+PC}\right|=\left|\frac{P}{1+\frac{PC^*}{s}}\right|
+  =\left|\frac{sP}{s+PC^*}\right|
+  \;\freccia\;
+  W_{dy}(0)=0 .
+\end{equation}
+A tutte le altre frequenze il legame fra $d$ e $y$ è ``involved'': $P$ e $C^*$ stanno insieme al
+denominatore. Cambiando $C^*$ non si vede subito che cosa succede alla reiezione, e ci possono essere
+anche amplificazioni.
+
+\paragraph{Il DOB per un processo qualunque.} un processo $P$ con un disturbo matched è il caso $G_1=1$,
+$G_2=P$: la copia di $G_1$ è un filo, e serve $P^{-1}$ con un passa-basso $\mathrm{LPF}(s)$ su tutti e
+due i rami. Il grado relativo di $\mathrm{LPF}$ deve essere almeno quello di $P$, così
+$P^{-1}\,\mathrm{LPF}$ è propria: è il filtro del feedforward (Unità \ref{cu:feedforward_limiti}, cap.~\ref{c:feedforward_limiti}).
+
+\smallskip
+\noindent
+\begin{minipage}{0.52\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (u) at (0,0) {$u$};
+  \node[sum] (s0) at (0.75,0) {};
+  \node[sum] (sd) at (3.6,0) {};
+  \node[block] (p) at (5.1,0) {$P$};
+  \node (y) at (7.7,0) {$y$};
+  \node[block] (f1) at (2.35,-1.15) {LPF};
+  \node[sum] (se) at (3.6,-1.15) {};
+  \node[block] (f2) at (4.75,-1.15) {LPF};
+  \node[block] (pi) at (6.1,-1.15) {$P^{-1}$};
+  \draw[sig] (u) -- (s0);
+  \draw[sig] (s0) -- coordinate[pos=0.2] (pu) (sd); \fill (pu) circle (1pt);
+  \draw[sig] (3.6,0.7) node[above] {$d$} -- node[pos=0.8, right] {$-$} (sd);
+  \draw[sig] (sd) -- (p);
+  \draw[sig] (p) -- coordinate[pos=0.75] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (pu) |- (f1); \draw[sig] (f1) -- (se);
+  \draw[sig] (py) |- (pi); \draw[sig] (pi) -- (f2);
+  \draw[sig] (f2) -- node[pos=0.8, below] {$-$} (se);
+  \draw[sig] (se) -- ++(0,-0.75) -| node[pos=0.2, below] {$\hat d$} (s0);
+  \node at (2.35,-0.5) {anello 1};
+  \node at (5.4,-0.6) {anello 2};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (u) at (0,0) {$u$};
+  \node[sum] (s0) at (0.75,0) {};
+  \node[block] (l) at (2,0) {$\frac{1}{1-\mathrm{LPF}}$};
+  \node[sum] (sd) at (3.35,0) {};
+  \node[block] (p) at (4.4,0) {$P$};
+  \node (y) at (6.1,0) {$y$};
+  \node[block] (f) at (2.9,-1.15) {$P^{-1}\,\mathrm{LPF}$};
+  \draw[sig] (u) -- (s0); \draw[sig] (s0) -- (l); \draw[sig] (l) -- (sd);
+  \draw[sig] (3.35,0.7) node[above] {$d$} -- node[pos=0.8, right] {$-$} (sd);
+  \draw[sig] (sd) -- (p);
+  \draw[sig] (p) -- coordinate[pos=0.55] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) |- (f); \draw[sig] (f) -| node[pos=0.93, left] {$-$} (s0);
+\end{tikzpicture}
+\end{minipage}
+
+\smallskip
+\noindent
+Riduzione: l'anello $1$ è una retroazione positiva di $\mathrm{LPF}$ su un filo, cioè
+$\frac{1}{1-\mathrm{LPF}}$; l'anello $2$ riporta indietro $y$ con il segno $-$. Il denominatore è lo
+stesso dal comando ($d=0$) e dal disturbo ($u=0$, ramo diretto $-P$):
+\begin{equation}
+  1+\frac{P}{1-\mathrm{LPF}}\,P^{-1}\,\mathrm{LPF}=\frac{1}{1-\mathrm{LPF}}
+  \;\freccia\;
+  \frac YU=\frac{\frac{P}{1-\mathrm{LPF}}}{\frac{1}{1-\mathrm{LPF}}}=P,
+  \qquad
+  \frac YD=-P\,(1-\mathrm{LPF}).
+\end{equation}
+``I/O untouched!'': il legame fra comando e uscita non cambia, e il controllore si progetta su $P$ come
+se il DOB non ci fosse. Senza DOB sarebbe $-P$: tutta la reiezione sta in $1-\mathrm{LPF}$, e
+$\mathrm{LPF}$ lo scelgo io. Negli appunti (pag.~8--9) $W_{dy}$ e $Y/D$ sono senza il segno $-$.
+
+\paragraph{Attenzione al modello} (precisazione, non del prof). a voce: il DOB non è una retroazione ma
+un feedforward, e non cambia poli e zeri. Vale con $\hat P=P$; ma il DOB legge $y$, quindi è un anello.
+Con un modello nominale $P_n\neq P$ lo stesso conto dà
+\begin{equation}
+  \frac YU=\frac{P\,P_n}{P_n\,(1-\mathrm{LPF})+P\,\mathrm{LPF}}
+  \;\freccia\;
+  \begin{cases}P_n & \text{dove }\mathrm{LPF}\simeq1\\ P & \text{dove }\mathrm{LPF}\simeq0:\end{cases}
+\end{equation}
+il motore diventa quello nominale solo \emph{sotto la banda del filtro}, e se $P_n$ è lontano da $P$
+bisogna controllare che il denominatore non abbia radici instabili.
+
+\begin{center}
+\small
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{lll}
+\hline
+ & azione integrale & DOB \\
+\hline
+disturbo costante & annullato & annullato \\
+legame $d\to y$ & $\frac{sP}{s+PC^*}$, complicato & $P\,(1-\mathrm{LPF})$, diretto \\
+progetto di $C$ & su $P/s$: $-90^\circ$ (cap.~\ref{c:prezzo_integrale}\stessaunita{prezzo_integrale}) & sul $P$ nominale \\
+che cosa serve & solo $\frac1s$ in $C$ & modello nominale, invertibile \\
+limite & margini di stabilità & rumore di misura, errori di modello \\
+\hline
+\end{tabular}
+\end{center}
+\compatto
+
+\begin{soluzione}[DOB o integrale]
+Con il DOB in $C$ non serve $\frac1s$, perché il disturbo costante lo elimina già lui: controllore più
+semplice, progettato sul nominale, e banda più larga ad anello chiuso. Vale anche nell'approccio
+classico: finora non si è usato lo spazio di stato.
+\end{soluzione}
+

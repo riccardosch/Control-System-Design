@@ -1,0 +1,142 @@
+\inizio[8pt]
+\newpage
+\section{Il disturbo equivalente}
+\etichetta{disturbo_equivalente}
+\lezione{L19}
+\compatto
+
+\paragraph{Il DOB di Ohnishi.} l'idea è di Kouhei Ohnishi (anni '80), per il motore DC \emph{comandato in
+corrente}: controllando la corrente si controllano coppia e accelerazione, e a questo modello si
+riportano gli azionamenti a orientamento di campo (field oriented control). Con $\tau_d$ la coppia di
+disturbo (negli appunti anche $\tau_L$; inerzia e attrito, qui $J$ e $B$, sono $J_m$ e $B_m$):
+\begin{equation}
+  G_1=k_t,\quad G_2=\frac{1}{Js+B}
+  \;\freccia\;
+  a=k_tI,\quad b=(Js+B)\,\Omega,\quad \hat\tau_d=k_tI-(Js+B)\,\Omega .
+\end{equation}
+Due problemi: bisogna conoscere $J$, $B$ e $k_t$; e bisogna usare $Js\,\Omega$, l'accelerazione. Gli
+accelerometri costano, derivare la velocità è delicato, e di solito si misura la posizione: servirebbe
+una \emph{doppia} derivata (cap.~\ref{c:filtro_dob}\stessaunita{filtro_dob} e \ref{c:banda_dob}\stessaunita{banda_dob}).
+
+\paragraph{Un motore nominale.} l'idea vincente: non cerco i parametri veri, scelgo io un motore
+semplice, con $k_{tn}$, $J_n$ e attrito nullo, e metto \emph{tutta la differenza} nel disturbo, un
+parametro alla volta.
+
+\medskip
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5.5mm, minimum width=7mm}]
+  \node[sum] (s) at (0.6,0) {};
+  \node[block] (m) at (1.75,0) {$\frac{1}{Js}$};
+  \node (w) at (3.4,0) {$\Omega$};
+  \node[block] (b) at (1.75,-0.85) {$B$};
+  \draw[sig] (0,0) -- (s); \draw[sig] (s) -- (m);
+  \draw[sig] (m) -- coordinate[pos=0.45] (p) (w); \fill (p) circle (1pt);
+  \draw[sig] (p) |- (b); \draw[sig] (b) -| node[pos=0.2, below] {$\tau_f$} node[pos=0.92, left] {$-$} (s);
+\end{tikzpicture}
+
+\raggedright\small
+\textbf{Attrito.} $\frac{1}{Js+B}$ è un'inerzia pura con $B$ in retroazione: l'attrito è una coppia di
+disturbo, $\tau_f=B\,\Omega$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5.5mm, minimum width=7mm}]
+  \node[sum] (s) at (0.6,0) {};
+  \node[block] (m) at (1.75,0) {$\frac{1}{J_ns}$};
+  \node (w) at (3.4,0) {$\Omega$};
+  \node[block] (b) at (1.75,-0.85) {$\Delta J\,s$};
+  \draw[sig] (0,0) -- (s); \draw[sig] (s) -- (m);
+  \draw[sig] (m) -- coordinate[pos=0.45] (p) (w); \fill (p) circle (1pt);
+  \draw[sig] (p) |- (b); \draw[sig] (b) -| node[pos=0.2, below] {$\tau_{\Delta J}$} node[pos=0.92, left] {$-$} (s);
+\end{tikzpicture}
+
+\raggedright\small
+\textbf{Inerzia.} $J=J_n+\Delta J$ (tolleranze, parti attaccate all'asse): la coppia che accelera
+l'inerzia non considerata, $\tau_{\Delta J}=\Delta J\,s\,\Omega$.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=5.5mm, minimum width=7mm}]
+  \node (i) at (0,0) {$I$};
+  \node[block] (m) at (1.55,0) {$k_{tn}$};
+  \node[sum] (s) at (2.7,0) {};
+  \node (w) at (3.5,0) {$\tau$};
+  \node[block] (b) at (1.55,-0.85) {$\Delta k$};
+  \draw[sig] (i) -- coordinate[pos=0.5] (p) (m); \fill (p) circle (1pt);
+  \draw[sig] (m) -- (s); \draw[sig] (s) -- (w);
+  \draw[sig] (p) |- (b); \draw[sig] (b) -| node[pos=0.2, below] {$\tau_{\Delta k}$} node[pos=0.92, right] {$+$} (s);
+\end{tikzpicture}
+
+\raggedright\small
+\textbf{Costante di coppia.} $k_t=k_{tn}+\Delta k$: la coppia vera è quella nominale più
+$\tau_{\Delta k}=\Delta k\,I$, con il segno $+$ (aiuta il motore).
+\end{minipage}
+
+\begin{definizione}[Disturbo equivalente]
+La differenza fra il motore vero e quello nominale, vista come un'unica coppia che si sottrae:
+\begin{equation}
+  \tau_{dis}=\tau_d+\Delta J\,s\,\Omega+B\,\Omega-\Delta k\,I+F,
+\end{equation}
+con $F$ l'attrito non lineare (a voce: e qualunque altra cosa che il modello non contiene).
+\end{definizione}
+
+\paragraph{Verifica} (non svolta dal prof). dal motore vero, lasciando a sinistra solo l'inerzia
+nominale:
+\begin{equation}
+  (Js+B)\,\Omega=k_tI-\tau_d
+  \;\freccia\;
+  J_ns\,\Omega=k_{tn}I-\big(\tau_d+\Delta J\,s\,\Omega+B\,\Omega-\Delta k\,I\big)=k_{tn}I-\tau_{dis}:
+\end{equation}
+un'identità, non un'approssimazione. Ma $\tau_{dis}$ dipende da $\Omega$ e $I$: non è un ingresso esterno.
+
+\paragraph{Il DOB con i soli parametri nominali.} $\hat G_1=k_{tn}$, $\hat G_2^{-1}=J_ns$,
+$\hat G_1^{-1}=\frac{1}{k_{tn}}$: sono noti per costruzione. Siccome il motore vero equivale a quello
+nominale con $\tau_{dis}$, l'osservatore si mette attorno al motore \emph{vero}.
+
+\smallskip
+\noindent
+\begin{minipage}{0.41\textwidth}
+Stima tutto $\tau_{dis}$, non solo $\tau_d$: non gli interessa \emph{perché} il motore non si comporta
+come il modello, ma \emph{quanta} coppia manca. ``MAGIC! Nominal motor without disturbances'', e senza
+integratori nel controllore: il ramo $\frac{1}{k_{tn}}\hat\tau_{dis}$ è un feedforward del disturbo.
+\end{minipage}\hfill
+\begin{minipage}{0.56\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (up) at (0,0) {$I^*$};
+  \node[sum] (s0) at (0.85,0) {};
+  \node[block] (g1) at (2.75,0) {$k_t$};
+  \node[sum] (sd) at (4.35,0) {};
+  \node[block] (g2) at (5.95,0) {$\frac{1}{Js+B}$};
+  \node (y) at (8.1,0) {$\Omega$};
+  \node[block] (h1) at (2.75,-1.25) {$k_{tn}$};
+  \node[sum] (se) at (4.35,-1.25) {};
+  \node[block] (h2) at (5.95,-1.25) {$J_ns$};
+  \node[block] (kc) at (2.75,-2.3) {$\frac{1}{k_{tn}}$};
+  \draw[sig] (up) -- (s0);
+  \draw[sig] (s0) -- node[pos=0.3, above] {$I$} coordinate[pos=0.5] (pu) (g1); \fill (pu) circle (1pt);
+  \draw[sig] (g1) -- (sd);
+  \draw[sig] (4.35,0.75) node[above] {$\tau_d$} -- node[pos=0.8, right] {$-$} (sd);
+  \draw[sig] (sd) -- (g2);
+  \draw[sig] (g2) -- coordinate[pos=0.55] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (pu) |- (h1); \draw[sig] (h1) -- (se);
+  \draw[sig] (py) |- (h2); \draw[sig] (h2) -- node[pos=0.85, below] {$-$} (se);
+  \draw[sig] (se) |- node[pos=0.75, below] {$\hat\tau_{dis}$} (kc);
+  \draw[sig] (kc) -| (s0);
+  \draw[densely dashed] (2.05,-0.45) rectangle (6.8,1.15);
+  \node[anchor=north east] at (6.8,1.15) {motore vero};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{soluzione}[DOB di Ohnishi]
+Motore vero $\equiv$ motore nominale $\frac{k_{tn}}{J_ns}$ con il disturbo $\tau_{dis}$, che contiene
+carico, attriti ed errori sui parametri. Il DOB lo stima e lo cancella con $k_{tn}$ e $J_ns$ soltanto:
+da $I^*$ a $\Omega$ si vede il motore nominale senza disturbi.
+\end{soluzione}
+

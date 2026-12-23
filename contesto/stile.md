@@ -11,10 +11,11 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
 - Ogni capitolo su un metodo inizia in una pagina nuova (`\newpage`) e, se possibile, sta in una pagina.
 - Intestazione compatta con `center` (niente `\maketitle`).
 - Prima pagina: intestazione e indice (`tocdepth` 1: solo unità e capitoli); le unità iniziano dopo.
-  L'indice è su due colonne in `\small`, con le voci delle unità a grandezza normale (`\cftpartfont`):
-  se non sta più nella prima pagina, ridurre `\cftbeforepartskip` prima di toccare il resto.
-  Dalla L18 è già a `0pt plus 1pt` in `main.tex` e in `studio.tex`: il passo successivo è accorciare
-  i titoli che vanno a capo nell'indice (in `studio.tex` anche l'intestazione è su una riga e `\multicolsep` è ridotto).
+  L'indice è su due colonne, con `\cftbeforepartskip` a `0pt plus 1pt`. In `main.tex`, dalla L20, le voci
+  sono in `\footnotesize` e quelle delle unità in `\small` (`\cftpartfont`, `\cftpartpagefont`): con 89
+  capitoli la prima pagina è piena. Se non ci sta più, il passo successivo è accorciare i titoli che
+  vanno a capo nell'indice. In `studio.tex` le voci sono ancora in `\small` con le unità a grandezza
+  normale, l'intestazione è su una riga e `\multicolsep` è ridotto.
 
 ## Schema di un capitolo su un metodo
 1. Equazione di partenza -> equazione approssimata, sulla stessa riga, con il grafico piccolo a destra
@@ -59,4 +60,6 @@ Modello: il capitolo **Eulero all'indietro** (e **Tustin**, impostato allo stess
   il testo di raccordo si riduce a una riga, con "->".
 - I capitoli scorrono di seguito (niente `\newpage`); ogni unità comincia su una pagina nuova;
   nessun rientro di paragrafo.
-- A ogni nuova lezione aggiornare anche `studio.tex`, con le stesse regole.
+- A ogni nuova lezione aggiornare anche `studio.tex`, con le stesse regole. **Regola sospesa** fino alla
+  fine dello step 3 della riorganizzazione (decisione dell'utente dell'11/12/2026): le lezioni 19 e 20
+  sono solo in `main.tex`.

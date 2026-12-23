@@ -1,0 +1,121 @@
+\inizio[8pt]
+\newpage
+\section{Gli ingressi inaccessibili}
+\etichetta{ingresso_inaccessibile}
+\lezione{L20}
+\compatto
+
+\paragraph{Il disturbo come stato.} con un disturbo costante lo stimatore sbaglia, perché non sa che il
+disturbo esiste (cap.~\ref{c:stato_stimato_disturbi}\stessaunita{stato_stimato_disturbi}); il DOB lo stima con le funzioni di trasferimento (cap.~\ref{c:osservatore_disturbi}\stessaunita{osservatore_disturbi}). Le due
+cose si uniscono: si \emph{dice} allo stimatore che c'è un disturbo, aggiungendolo allo stato.
+
+\begin{definizione}[Ingresso inaccessibile]
+(\emph{unaccessible input}, UI) un ingresso che non si può né manipolare né misurare direttamente. Es.: la
+temperatura della superficie del Sole, di cui si vedono solo gli effetti sull'atmosfera.
+\end{definizione}
+
+\noindent
+\begin{minipage}{0.52\textwidth}
+Si pensa il disturbo come l'uscita di un sistema \emph{autonomo} (DYN), senza ingressi, che si muove da
+solo a partire dal suo stato iniziale: stimare il disturbo diventa stimare uno stato. Come per il DOB è
+\emph{matched}. Lo stimatore riceve ingresso e uscita del processo e ricostruisce lo stato completo
+$[x_D;\ x]$; la stima $\hat d$ si somma al comando e cancella $d$. Due ipotesi: (1) si conosce la struttura
+di DYN; (2) i suoi stati sono osservabili da ingresso e uscita.
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node[sum] (c) at (0.7,0) {};
+  \node[sum] (s) at (3,0) {};
+  \node[block] (p) at (4.4,0) {$P$\,: $x$};
+  \node (y) at (6.3,0) {$y$};
+  \node[block] (d) at (1.7,1) {DYN: $x_D$};
+  \node[block] (e) at (3,-1.1) {EST};
+  \draw[sig] (0,0) -- (c); \draw[sig] (c) -- node[pos=0.6, above] {$u$} (s);
+  \draw[sig] (d) -| node[pos=0.25, above] {$d$} node[pos=0.93, right] {$-$} (s);
+  \draw[sig] (s) -- (p); \draw[sig] (p) -- coordinate[pos=0.5] (py) (y); \fill (py) circle (1pt);
+  \fill (1.45,0) circle (1pt); \draw[sig] (1.45,0) |- (e); \draw[sig] (py) |- (e);
+  \draw[sig] (e) -- node[right] {$\hat x_D,\ \hat x$} ++(0,-0.95) -| node[pos=0.25, below] {$\hat d$}
+    node[pos=0.95, left] {$+$} (c);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{Esempio: disturbo sinusoidale.} $d=A\sin(\omega t+\varphi)$ è la prima componente di
+\begin{equation}
+  \dot x_D=\begin{bmatrix}0&\omega\\-\omega&0\end{bmatrix}x_D,
+  \qquad
+  x_D(t)=\begin{bmatrix}A\sin(\omega t+\varphi)\\A\cos(\omega t+\varphi)\end{bmatrix}
+  \;\freccia\;
+  \mathrm{eig}=\pm j\omega .
+\end{equation}
+Ampiezza e fase stanno nello \emph{stato iniziale}, e lo stimatore le trova da solo: con piena
+osservabilità l'errore di stima va a zero. $\omega$ sta nella \emph{matrice}, e bisogna conoscerla: le
+estensioni non lineari che la stimano sono ``very much complicated''. E si stima una frequenza alla volta.
+
+\paragraph{Il modello di ordine zero.} un modello perfetto spesso è impossibile ($\omega$ non si
+conosce: una macchina che ruota a velocità ignota) o inutile ($\omega$ cambia). Meglio uno più semplice e
+generale, un integratore con ingresso nullo:
+\begin{equation}
+  \boxed{\dot d(t)=0}
+  \;\freccia\;
+  d=\text{costante}.
+\end{equation}
+``Seems to be really too simple'', ma funziona anche se $d$ varia lentamente. In tre passi:
+
+\smallskip
+\noindent
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=1.15cm, y=1.0cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.3,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.35);
+  \draw[thick] (0,1) -- (3.1,1);
+  \draw[thick, densely dashed] plot coordinates {(0.00,0.000) (0.05,0.201) (0.10,0.362) (0.15,0.491) (0.20,0.593) (0.25,0.675) (0.30,0.741) (0.35,0.793) (0.40,0.835) (0.45,0.868) (0.50,0.895) (0.55,0.916) (0.60,0.933) (0.65,0.946) (0.70,0.957) (0.75,0.966) (0.80,0.973) (0.85,0.978) (0.90,0.983) (0.95,0.986) (1.00,0.989) (1.05,0.991) (1.10,0.993) (1.15,0.994) (1.20,0.995) (1.25,0.996) (1.30,0.997) (1.35,0.998) (1.40,0.998) (1.45,0.999) (1.50,0.999) (1.55,0.999) (1.60,0.999) (1.65,0.999) (1.70,1.000) (1.75,1.000) (1.80,1.000) (1.85,1.000) (1.90,1.000) (1.95,1.000) (2.00,1.000) (2.05,1.000) (2.10,1.000) (2.15,1.000) (2.20,1.000) (2.25,1.000) (2.30,1.000) (2.35,1.000) (2.40,1.000) (2.45,1.000) (2.50,1.000) (2.55,1.000) (2.60,1.000) (2.65,1.000) (2.70,1.000) (2.75,1.000) (2.80,1.000) (2.85,1.000) (2.90,1.000) (2.95,1.000) (3.00,1.000) (3.05,1.000) (3.10,1.000)};
+\end{tikzpicture}
+
+\raggedright\small
+\textbf{Costante.} la stima parte da $0$ e raggiunge $d$ in modo esponenziale: errore finale nullo.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=1.15cm, y=1.0cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.3,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.35);
+  \draw[thick] (0,0.55) -- (1,0.55) -- (1,1.1) -- (2.05,1.1) -- (2.05,0.75) -- (3.1,0.75);
+  \draw[thick, densely dashed] plot coordinates {(0.00,0.000) (0.05,0.143) (0.10,0.249) (0.15,0.327) (0.20,0.385) (0.25,0.428) (0.30,0.460) (0.35,0.483) (0.40,0.500) (0.45,0.513) (0.50,0.523) (0.55,0.530) (0.60,0.535) (0.65,0.539) (0.70,0.542) (0.75,0.544) (0.80,0.546) (0.85,0.547) (0.90,0.548) (0.95,0.548) (1.00,0.549) (1.05,0.692) (1.10,0.798) (1.15,0.876) (1.20,0.935) (1.25,0.978) (1.30,1.009) (1.35,1.033) (1.40,1.050) (1.45,1.063) (1.50,1.073) (1.55,1.080) (1.60,1.085) (1.65,1.089) (1.70,1.092) (1.75,1.094) (1.80,1.096) (1.85,1.097) (1.90,1.098) (1.95,1.098) (2.00,1.099) (2.05,1.099) (2.10,1.008) (2.15,0.941) (2.20,0.892) (2.25,0.855) (2.30,0.828) (2.35,0.807) (2.40,0.792) (2.45,0.781) (2.50,0.773) (2.55,0.767) (2.60,0.763) (2.65,0.759) (2.70,0.757) (2.75,0.755) (2.80,0.754) (2.85,0.753) (2.90,0.752) (2.95,0.752) (3.00,0.751) (3.05,0.751) (3.10,0.751)};
+\end{tikzpicture}
+
+\raggedright\small
+\textbf{A gradini.} se lo stimatore è veloce, ogni valore raggiunto è lo stato iniziale del gradino dopo.
+\end{minipage}\hfill
+\begin{minipage}[t]{0.32\textwidth}
+\centering
+\begin{tikzpicture}[x=1.15cm, y=1.0cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (3.3,0) node[below] {$t$};
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (0,1.35);
+  \draw[thick] plot coordinates {(0.00,0.514) (0.05,0.545) (0.10,0.578) (0.15,0.612) (0.20,0.647) (0.25,0.684) (0.30,0.720) (0.35,0.756) (0.40,0.791) (0.45,0.825) (0.50,0.858) (0.55,0.889) (0.60,0.918) (0.65,0.944) (0.70,0.966) (0.75,0.986) (0.80,1.003) (0.85,1.015) (0.90,1.024) (0.95,1.029) (1.00,1.030) (1.05,1.027) (1.10,1.020) (1.15,1.009) (1.20,0.994) (1.25,0.976) (1.30,0.955) (1.35,0.930) (1.40,0.903) (1.45,0.873) (1.50,0.841) (1.55,0.807) (1.60,0.773) (1.65,0.737) (1.70,0.701) (1.75,0.664) (1.80,0.628) (1.85,0.594) (1.90,0.560) (1.95,0.528) (2.00,0.498) (2.05,0.471) (2.10,0.446) (2.15,0.424) (2.20,0.406) (2.25,0.391) (2.30,0.380) (2.35,0.373) (2.40,0.370) (2.45,0.371) (2.50,0.376) (2.55,0.385) (2.60,0.397) (2.65,0.413) (2.70,0.433) (2.75,0.456) (2.80,0.482) (2.85,0.510) (2.90,0.541) (2.95,0.574) (3.00,0.608) (3.05,0.643) (3.10,0.679)};
+  \draw[thick, densely dashed] plot coordinates {(0.00,0.000) (0.05,0.107) (0.10,0.199) (0.15,0.279) (0.20,0.350) (0.25,0.413) (0.30,0.472) (0.35,0.525) (0.40,0.576) (0.45,0.623) (0.50,0.667) (0.55,0.709) (0.60,0.748) (0.65,0.785) (0.70,0.819) (0.75,0.851) (0.80,0.880) (0.85,0.906) (0.90,0.929) (0.95,0.949) (1.00,0.965) (1.05,0.978) (1.10,0.987) (1.15,0.993) (1.20,0.995) (1.25,0.993) (1.30,0.987) (1.35,0.978) (1.40,0.966) (1.45,0.950) (1.50,0.931) (1.55,0.910) (1.60,0.885) (1.65,0.859) (1.70,0.831) (1.75,0.801) (1.80,0.769) (1.85,0.737) (1.90,0.705) (1.95,0.672) (2.00,0.640) (2.05,0.608) (2.10,0.578) (2.15,0.549) (2.20,0.522) (2.25,0.497) (2.30,0.475) (2.35,0.455) (2.40,0.438) (2.45,0.424) (2.50,0.414) (2.55,0.407) (2.60,0.404) (2.65,0.404) (2.70,0.408) (2.75,0.415) (2.80,0.426) (2.85,0.440) (2.90,0.457) (2.95,0.478) (3.00,0.500) (3.05,0.526) (3.10,0.553)};
+\end{tikzpicture}
+
+\raggedright\small
+\textbf{Lento.} la stima insegue: l'errore dipende dalla differenza di velocità fra stimatore e
+disturbo.
+\end{minipage}
+\compatto
+
+\medskip
+\noindent
+A voce: lo stimatore è un filtro con una banda. Sotto, l'errore è molto piccolo; sopra, le variazioni non si
+vedono: è lo stesso compromesso di $g$ nel DOB (cap.~\ref{c:banda_dob}\stessaunita{banda_dob}).
+
+\paragraph{Il modello del primo ordine.} se si sa di più, due integratori in cascata, $\dot x_3=x_4$,
+$\dot x_4=0$, danno una costante più una rampa, $d=x_3(0)+x_4(0)\,t$ (con tre anche una parabola):
+niente di concettualmente nuovo, ma il progetto si complica. Se non si sa niente: ``the zero order model
+never fails''.
+
+\begin{soluzione}[Osservatore di ingressi inaccessibili, UIO]
+Gli stati del generatore del disturbo si aggiungono a quelli del processo. Quasi sempre basta $\dot d=0$,
+purché lo stimatore sia più veloce del disturbo.
+\end{soluzione}
+

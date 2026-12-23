@@ -1,0 +1,114 @@
+\inizio[8pt]
+\newpage
+\section{Il modello aumentato del motore}
+\etichetta{motore_aumentato}
+\lezione{L20}
+\compatto
+
+\paragraph{Il DOB riscritto come UIO.} motore comandato in corrente: la coppia di disturbo diventa una
+corrente all'ingresso, $I_d=\tau_d/k_t$ (cap.~\ref{c:osservatore_disturbi}\stessaunita{osservatore_disturbi}), con un modello di ordine zero.
+
+\medskip
+\noindent
+\begin{minipage}{0.6\textwidth}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (i) at (0,0) {$I$};
+  \node[sum] (s) at (1.1,0) {};
+  \node[block] (k) at (2.4,0) {$k_t$};
+  \node[block] (m) at (4.3,0) {$\frac{1}{Js+B}$};
+  \node[block] (n) at (6.5,0) {$\frac1s$};
+  \node (y) at (8.1,0) {$\theta=x_1$};
+  \node[block] (g) at (1.1,1.05) {$\frac1s$};
+  \draw[sig] (i) -- (s);
+  \draw[sig] (2.6,1.05) node[right] {$0=\dot x_3$} -- (g);
+  \draw[sig] (g) -- node[right] {$I_d=x_3$} node[pos=0.85, left] {$-$} (s);
+  \draw[sig] (s) -- (k); \draw[sig] (k) -- node[above] {$\tau$} (m);
+  \draw[sig] (m) -- node[above] {$\Omega=x_2$} (n); \draw[sig] (n) -- (y);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.37\textwidth}
+Due stati del motore (posizione e velocità) più uno del disturbo. Da Newton
+$J\dot\Omega=k_t(I-I_d)-B\,\Omega$, quindi
+\end{minipage}
+\begin{equation}
+  \begin{bmatrix}\dot x_1\\\dot x_2\\\dot x_3\end{bmatrix}
+  =\underbrace{\left[\begin{array}{cc|c}0&1&0\\0&-\frac BJ&-\frac{k_t}{J}\\[0.8mm]\hline0&0&0\end{array}\right]}_{F}
+  \begin{bmatrix}x_1\\x_2\\x_3\end{bmatrix}
+  +\underbrace{\left[\begin{array}{c}0\\\frac{k_t}{J}\\[0.8mm]\hline0\end{array}\right]}_{G}I,
+  \qquad
+  y=\underbrace{[1\ \ 0\ \ 0]}_{H}\,x .
+\end{equation}
+\peresame{} è il $3\times3$ aumentato, con calcoli molto semplici, dell'Unità \ref{cu:esempio_guadagno_statico}, cap.~\ref{c:esempio_guadagno_statico}.
+
+\paragraph{Il disturbo si vede.} l'osservabilità (cap.~\ref{c:osservabilita}\stessaunita{osservabilita}), ogni riga è la precedente per $F$:
+\begin{equation}
+  \mathcal O=\begin{bmatrix}H\\HF\\HF^2\end{bmatrix}
+  =\begin{bmatrix}1&0&0\\0&1&0\\0&-\frac BJ&-\frac{k_t}{J}\end{bmatrix},
+  \qquad
+  \det\mathcal O=-\frac{k_t}{J}\neq0
+  \;\freccia\;
+  \text{rango }3 .
+\end{equation}
+Completamente osservabile: misurando \emph{solo la posizione} si stimano velocità e disturbo.
+
+\paragraph{Ma non si comanda.} per la retroazione serve la raggiungibilità:
+\begin{equation}
+  \mathcal R=\big[G,\ FG,\ F^2G\big]
+  =\begin{bmatrix}0&\frac{k_t}{J}&-\frac{Bk_t}{J^2}\\[0.5mm]
+  \frac{k_t}{J}&-\frac{Bk_t}{J^2}&\frac{B^2k_t}{J^3}\\[0.5mm]0&0&0\end{bmatrix}
+  \;\freccia\;
+  \text{rango }2:
+\end{equation}
+la terza riga è nulla, il comando non può cambiare il disturbo. $F$ e $G$ sono già nella forma di Kalman
+(le linee sopra): il blocco in alto a sinistra è il motore di partenza,
+\begin{equation}
+  F^*=\begin{bmatrix}0&1\\0&-\frac BJ\end{bmatrix},\quad
+  G^*=\begin{bmatrix}0\\\frac{k_t}{J}\end{bmatrix},\quad
+  H^*=[1\ \ 0]
+  \;\freccia\;
+  \mathcal R^*=\begin{bmatrix}0&\frac{k_t}{J}\\[1mm]\frac{k_t}{J}&-\frac{Bk_t}{J^2}\end{bmatrix},\quad
+  \text{rango }2,
+\end{equation}
+completamente raggiungibile. Il disturbo si può vedere, non comandare, come il vento per un ciclista (non
+detto dal prof), e vederlo basta per compensarlo. Negli appunti (pag.~6) in $\mathcal R$ c'è $k_t$ invece
+di $k_t/J$ (prima riga) e in $\mathcal R^*$ l'ultimo elemento è $0$: due refusi, i ranghi non cambiano.
+
+\medskip
+\noindent
+\begin{minipage}{0.53\textwidth}
+\textbf{Chi fa che cosa.} $\hat x_1$ e $\hat x_2$ servono per la \emph{retroazione}, con $K$ progettato sul
+$2\times2$: sono gli unici stati di cui si può cambiare la dinamica. $\hat x_3$ serve per la
+\emph{compensazione} in feedforward: si somma al comando (un Demux in Simulink) e non altera la dinamica,
+come $\frac YU=P$ per il DOB (cap.~\ref{c:dob_o_integrale}\stessaunita{dob_o_integrale}).
+\end{minipage}\hfill
+\begin{minipage}{0.45\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (i) at (0,0) {$I'$};
+  \node[sum] (c) at (0.8,0) {};
+  \node[sum] (s) at (3,0) {};
+  \node[block] (p) at (4.45,0) {$\Sigma^*$ $(2\times2)$};
+  \node (y) at (6.4,0) {$y$};
+  \node[block] (e) at (3,-1.05) {EST $(3\times3)$};
+  \draw[sig] (i) -- (c); \draw[sig] (c) -- node[above] {$I$} (s);
+  \draw[sig] (3,0.7) node[above] {$I_d$} -- node[pos=0.8, right] {$-$} (s);
+  \draw[sig] (s) -- (p); \draw[sig] (p) -- coordinate[pos=0.5] (py) (y); \fill (py) circle (1pt);
+  \fill (1.5,0) circle (1pt); \draw[sig] (1.5,0) |- (e); \draw[sig] (py) |- (e);
+  \draw[sig] (e) -- ++(0,-0.75) -| node[pos=0.25, below] {$\hat x_3=\hat I_d$} node[pos=0.95, left] {$+$} (c);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{DOB e UIO sono la stessa cosa?} per il prof il concetto è lo stesso, il disturbo equivalente
+\emph{filtrato} (Lecture Notes). Cambia il filtro (conto non svolto: $B=0$, $b=k_t/J$, poli in $-q$):
+\begin{equation}
+  \frac{\hat X_3}{X_3}=\frac{-b\,\ell_3}{s^3+\ell_1s^2+\ell_2s-b\,\ell_3}=\frac{q^3}{(s+q)^3}
+  \qquad\text{invece di}\quad\frac{g}{s+g}.
+\end{equation}
+
+\begin{soluzione}[Modello aumentato]
+Motore $2\times2$ più $\dot x_3=0$: $\mathcal O$ ha rango $3$ (il disturbo si stima), $\mathcal R$ rango $2$ (non
+si comanda). $\hat x_1,\hat x_2$ in retroazione ($K$ sul $2\times2$), $\hat x_3$ in feedforward, $L$ sul $3\times3$.
+\end{soluzione}
+

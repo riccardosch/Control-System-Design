@@ -1,0 +1,118 @@
+\inizio[8pt]
+\newpage
+\section{Lo schema completo}
+\etichetta{motore_tensione_aumentato}
+\lezione{L20}
+\compatto
+
+\paragraph{Tutto insieme.} retroazione sui primi due stati stimati, compensazione con il terzo, stimatore
+alimentato dopo la saturazione:
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (x1) at (0,0) {$x_1^*$};
+  \node[sum] (a) at (0.9,0) {};
+  \node[block] (k1) at (2.4,0) {$k_1$};
+  \node (x2) at (0,-0.95) {$x_2^*$};
+  \node[sum] (b) at (1.6,-0.95) {};
+  \node[block] (k2) at (2.7,-0.95) {$k_2$};
+  \node[sum] (c) at (3.7,0) {};
+  \node[sum] (f) at (4.9,0) {};
+  \node[block, minimum width=9mm] (s) at (6.4,0) {};
+  \draw (6.1,-0.17) -- (6.28,-0.17) -- (6.52,0.17) -- (6.7,0.17);
+  \node[sum] (q) at (8.7,0) {};
+  \node[block] (p) at (10.1,0) {$\Sigma^*$ $(2\times2)$};
+  \node (y) at (12.7,0) {$y$};
+  \node[block] (g) at (8.7,1.05) {$\frac1s$};
+  \node[block, minimum width=16mm] (e) at (8.7,-1.75) {EST $(3\times3)$};
+  \draw[sig] (x1) -- (a); \draw[sig] (a) -- (k1); \draw[sig] (k1) -- (c);
+  \draw[sig] (x2.east) -- (0.75,-0.95) arc[start angle=180, end angle=0, radius=0.15] -- (b.west);
+  \draw[sig] (b) -- (k2); \draw[sig] (k2) -| (c);
+  \draw[sig] (c) -- node[above] {$u_{fb}$} (f); \draw[sig] (f) -- node[above] {$u_{ns}$} (s);
+  \draw[sig] (s) -- node[pos=0.3, above] {$u_s$} (q);
+  \draw[sig] (10,1.05) node[right] {$0$} -- (g);
+  \draw[sig] (g) -- node[right] {$x_3$} node[pos=0.85, left] {$-$} (q);
+  \draw[sig] (q) -- (p); \draw[sig] (p) -- coordinate[pos=0.65] (py) (y); \fill (py) circle (1pt);
+  \draw[densely dashed] (8.3,-0.5) rectangle (11.15,1.55); \node[anchor=north east] at (11.15,1.5) {$\Sigma$};
+  \fill (7.5,0) circle (1pt); \draw[sig] (7.5,0) |- (e); \draw[sig] (py) |- (e);
+  \draw[sig] ($(e.south)+(-0.4,0)$) -- ++(0,-0.3) -| node[pos=0.2, below] {$\hat x_3=u_{ff}$}
+    node[pos=0.96, right] {$+$} (f);
+  \draw[sig] (e.south) -- ++(0,-0.75) -| node[pos=0.15, below] {$\hat x_2$}
+    node[pos=0.97, right] {$-$} (b);
+  \draw[sig] ($(e.south)+(0.4,0)$) -- ++(0,-1.2) -| node[pos=0.15, below] {$\hat x_1$}
+    node[pos=0.98, left] {$-$} (a);
+\end{tikzpicture}
+\end{center}
+\begin{equation}
+  u_{ns}=\underbrace{k_1(x_1^*-\hat x_1)+k_2(x_2^*-\hat x_2)}_{u_{fb}}+\underbrace{\hat x_3}_{u_{ff}},
+  \qquad
+  K=[k_1\ \ k_2]=\texttt{acker}(F^*,G^*,[\lambda_1\ \ \lambda_2]).
+\end{equation}
+Riunisce quasi tutto il corso. Tre domande naturali (non del prof): perché lo stimatore prende il comando
+dopo la saturazione (cap.~\ref{c:stimatore_saturazione}\stessaunita{stimatore_saturazione})? perché $K$ è $1\times2$ se lo stato ha dimensione $3$? perché il disturbo
+è osservabile ma non raggiungibile (cap.~\ref{c:motore_aumentato}\stessaunita{motore_aumentato})?
+
+\paragraph{Il motore del laboratorio è comandato in tensione.} con $L_a\simeq0$ la coppia di disturbo
+diventa $V_d=\frac{R}{k_t}\tau_d$ (cap.~\ref{c:osservatore_disturbi}\stessaunita{osservatore_disturbi}), di ordine zero, $\dot V_d=0$. Con lo stesso metodo si portano
+all'ingresso anche le altre due retroazioni interne: la coppia di attrito $B\,\Omega$, attraverso
+$\frac{1}{k_t}$ e $R$, e la forza controelettromotrice, che è già una tensione.
+
+\smallskip
+\noindent
+\begin{minipage}{0.6\textwidth}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (v) at (0,0) {$V_a$};
+  \node[sum] (s) at (1.1,0) {};
+  \node[block] (r) at (2.7,0) {$\frac1R$};
+  \node[block] (k) at (4.2,0) {$k_t$};
+  \node[block] (m) at (5.9,0) {$\frac{1}{Js}$};
+  \node (w) at (8,0) {$\Omega$};
+  \node[block] (rr) at (2.7,1) {$R$};
+  \node[block] (ik) at (4.2,1) {$\frac{1}{k_t}$};
+  \node[block] (b) at (5.9,1) {$B$};
+  \node[block] (e) at (4.2,-0.95) {$k_t$};
+  \draw[sig] (v) -- (s); \draw[sig] (s) -- (r); \draw[sig] (r) -- (k); \draw[sig] (k) -- (m);
+  \draw[sig] (m) -- (w); \fill (7,0) circle (1pt);
+  \draw[sig] (7,0) |- (b); \draw[sig] (b) -- node[above] {$\tau_f$} (ik); \draw[sig] (ik) -- (rr);
+  \draw[sig] (rr) -| node[pos=0.25, above] {$V_f$} node[pos=0.94, right] {$-$} (s);
+  \draw[sig] (7,0) |- (e);
+  \draw[sig] (e) -| node[pos=0.2, below] {$V_{bemf}$} node[pos=0.93, right] {$-$} (s);
+  \draw[sig] (0.45,0.65) node[above] {$V_d$} -- node[pos=0.75, left] {$-$} (s);
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}{0.38\textwidth}
+\begin{gather}
+  V_f=\frac{RB}{k_t}\,\Omega,\qquad V_{bemf}=k_t\,\Omega,\\
+  \boxed{V_{deq}=V_d+V_f+V_{bemf}}
+\end{gather}
+\end{minipage}
+
+\smallskip
+\noindent
+Se si compensa tutto $V_{deq}$ resta un sistema \emph{puramente inerziale}:
+$\theta=\frac{k_t}{R}\cdot\frac{1}{Js}\cdot\frac1s\,(V_a-V_{deq})$.
+
+\paragraph{Il $3\times3$ con il solo $V_d$.} il prof comincia da qui: $x_1=\theta$, $x_2=\Omega$,
+$x_3=V_d$. La corrente è la tensione netta diviso $R$:
+\begin{equation}
+  J\dot\Omega=\frac{k_t}{R}\big[V_a-V_d-k_t\Omega\big]-B\,\Omega
+  \;\freccia\;
+  \dot x_2=-\frac1J\Big(B+\frac{k_t^2}{R}\Big)x_2-\frac{k_t}{RJ}\,x_3+\frac{k_t}{RJ}\,V_a,
+\end{equation}
+\begin{equation}
+  \dot x=\left[\begin{array}{cc|c}0&1&0\\0&-\frac1J\big(B+\frac{k_t^2}{R}\big)&-\frac{k_t}{RJ}\\[1mm]\hline
+  0&0&0\end{array}\right]x
+  +\left[\begin{array}{c}0\\\frac{k_t}{RJ}\\[1mm]\hline0\end{array}\right]V_a,
+  \qquad
+  y=[1\ \ 0\ \ 0]\,x .
+\end{equation}
+La struttura è quella del motore in corrente (cap.~\ref{c:motore_aumentato}\stessaunita{motore_aumentato}): $\mathcal O$ ha rango $3$, $\mathcal R$ rango $2$,
+$\{F^*,G^*\}$ (i blocchi in alto a sinistra) è raggiungibile. Quindi si possono progettare stimatore,
+retroazione e compensazione.
+
+\begin{soluzione}[Retroazione, stimatore e compensazione]
+$u_{ns}=k_1(x_1^*-\hat x_1)+k_2(x_2^*-\hat x_2)+\hat x_3$, poi la saturazione, e da lì lo stimatore. $K$ si
+progetta sul $2\times2$, $L$ sul $3\times3$. Con il motore in tensione $x_3=V_d=\frac{R}{k_t}\tau_d$.
+\end{soluzione}
+

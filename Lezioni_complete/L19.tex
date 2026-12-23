@@ -1,0 +1,964 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns,decorations.pathmorphing}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\newcommand{\Tc}{\mathcal{T}}
+\newcommand{\Rm}{\mathcal{R}}
+\newcommand{\Om}{\mathcal{O}}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\tikzset{
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4.5mm},
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+
+% ---------- schemi ----------
+\newcommand{\sgn}[1]{\scriptsize$#1$}
+\newcommand{\ptn}[1]{\fill #1 circle (1.2pt);}
+% \schemaDOB{ingresso}{A}{disturbo}{B}{uscita}{An}{Binv}{filtro}{comp}{extra}: gli ultimi tre in \dobfin
+\newcommand{\schemaDOB}[8]{%
+  \node[left] at (0,0) {#1};
+  \node[sum] (s0) at (1,0) {}; \node[block] (A) at (3.2,0) {#2}; \node[sum] (sd) at (5.3,0) {};
+  \node[block] (B) at (7.6,0) {#4}; \node[block] (An) at (3.2,-1.7) {#6}; \node[sum] (se) at (5.3,-1.7) {};
+  \node[block] (Bi) at (7.6,-1.7) {#7}; \node[block] (Kc) at (3.2,-3.2) {#8};
+  \draw[sig] (0,0) -- node[pos=.6,above]{\sgn{+}} (s0); \draw[sig] (s0) -- (A);
+  \draw[sig] (A) -- node[pos=.8,above]{\sgn{+}} (sd); \draw[sig] (5.3,.95) node[above]{#3} -- node[pos=.7,right]{\sgn{-}} (sd);
+  \draw[sig] (sd) -- (B); \draw[sig] (B) -- (10.2,0) node[right]{#5};
+  \ptn{(1.9,0)} \ptn{(9.4,0)}
+  \draw[sig] (1.9,0) |- (An); \draw[sig] (An) -- node[pos=.8,above]{\sgn{+}} (se);
+  \draw[sig] (9.4,0) |- (Bi); \draw[sig] (Bi) -- node[pos=.8,above]{\sgn{-}} (se);
+  \draw[sig] (Kc) -| node[pos=.92,left]{\sgn{+}} (s0);}
+\newcommand{\dobdiretto}[1]{\draw[sig] (se) |- node[pos=.75,below]{#1} (Kc);}
+\newcommand{\dobfiltro}[3]{\node[block] (F) at (5.3,-3.2) {#1}; \draw[sig] (se) -- node[right]{#3} (F); \draw[sig] (F) -- node[below]{#2} (Kc);}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 19 --- L'osservatore dei disturbi (disturbance observer)}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{Dicembre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+$d$, $\hat d$ & disturbo vero e disturbo stimato \\
+$G_1$, $G_2$ & blocco prima e blocco dopo il punto in cui entra il disturbo \\
+$a$, $b$ & uscita di $G_1$ e ingresso di $G_2$, con $b=a-d$ \\
+$I_a$, $I_{ref}$, $I^*_{ref}$ & corrente di armatura, corrente comandata, riferimento esterno di corrente \\
+$\tau_m$, $\tau_d$, $\tau_f$ & coppia del motore, coppia di disturbo, coppia di attrito \\
+$\omega$, $\Omega(s)$, $\vartheta$ & velocità angolare, sua trasformata, posizione angolare \\
+$k_t$, $J_m$, $B_m$ & costante di coppia, inerzia, attrito viscoso \emph{veri} \\
+$k_{tn}$, $J_{mn}$ & valori \emph{nominali}, cioè scelti da noi per il modello \\
+$\Delta k$, $\Delta J$ & differenze: $k_t=k_{tn}+\Delta k$, $J_m=J_{mn}+\Delta J$ \\
+$\tau_{dis}$, $\hat\tau_{dis}$ & disturbo equivalente e sua stima \\
+$g$ & pulsazione di taglio del filtro del DOB [rad/s] \\
+$LPF(s)$, $L(s)$ & filtro passa-basso (low-pass filter); $L=\frac{g}{s+g}$ nel caso del primo ordine \\
+$N$ & rumore di misura \\
+$C^*$, $P^*$ & controllore senza l'integratore; processo con l'integratore, $P^*=P/s$ \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.}
+\begin{itemize}
+  \item Il prof scrive la coppia di disturbo a volte $\tau_L$ (load torque) e a volte $\tau_d$: sono la stessa cosa. Qui uso $\tau_L$ solo dove compare nel suo schema.
+  \item $L$ qui è il filtro passa-basso, non il guadagno dello stimatore della Lezione~18. L'induttanza del motore è scritta $L_a$.
+  \item DOB è l'abbreviazione di \emph{disturbance observer}, usata in tutta la lezione.
+\end{itemize}
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Capire quanto pesa un disturbo costante con un controllo PD, e quanto costa eliminarlo con un integratore.
+  \item Capire l'idea dell'osservatore dei disturbi: confrontare ciò che il sistema dovrebbe fare con ciò che fa, ricavare il disturbo e cancellarlo dal comando.
+  \item Ricavare il DOB di Ohnishi per il motore comandato in corrente, compreso il \emph{disturbo equivalente} che raccoglie anche gli errori di modello.
+  \item Rendere realizzabile la derivata con un filtro e ricavare quanto disturbo passa: $\frac{s}{s+g}$.
+  \item Confrontare DOB e azione integrale, e capire che cosa limita la banda del DOB: il rumore di misura.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+La Lezione~18 si è chiusa con un problema: con un disturbo costante la massa si ferma nel posto sbagliato e lo stimatore vede una velocità che non c'è. Le strade sono due. La prima è già nota: aggiungere un integratore. La seconda è nuova: \emph{stimare il disturbo} e sottrarlo dal comando. È l'argomento di oggi, trattato con funzioni di trasferimento e diagrammi di Bode. Nella prossima lezione la stessa idea passa alle variabili di stato, dove compare il modello aumentato con il disturbo.
+
+Ripassi da zero nel punto in cui servono: le regole degli schemi a blocchi, il motore DC in corrente, il diagramma di Bode dei filtri del primo ordine.
+\end{supporto}
+
+\begin{supporto}[Ripasso: le quattro regole degli schemi a blocchi usate oggi]
+Tutti i conti di questa lezione si fanno con queste regole.
+\begin{enumerate}
+  \item \textbf{Serie}: due blocchi in fila si moltiplicano, $G_1G_2$.
+  \item \textbf{Anello}: con ramo diretto $G$ e ramo di ritorno $H$, la funzione di trasferimento è $\frac{G}{1+GH}$ se il ritorno entra con il $-$, e $\frac{G}{1-GH}$ se entra con il $+$. Dimostrazione: $y=G(u\mp Hy)\Rightarrow y(1\pm GH)=Gu$.
+  \item \textbf{Spostare un ingresso a monte di un blocco}: se $d$ si somma \emph{dopo} $G$, è come sommare $G^{-1}d$ \emph{prima} di $G$, perché $G(u+G^{-1}d)=Gu+d$.
+  \item \textbf{Sovrapposizione}: in un sistema lineare l'effetto di due ingressi è la somma degli effetti, calcolati uno alla volta con l'altro a zero.
+\end{enumerate}
+\end{supporto}
+
+% =====================================================================
+\section{Il problema: un disturbo costante lascia un errore}
+\label{sec:problema}
+
+\subsection{La retroazione dallo stato come PD}
+Il prof riprende la Lezione~18. Lo stimatore può convergere a uno stato diverso da quello vero. Ma anche usando lo stato \emph{vero} resta un errore a regime. Con riferimenti nulli, i due guadagni $k_1$ sulla posizione e $k_2$ sulla velocità (Figura~\ref{fig:pd}, a sinistra) equivalgono a un controllore proporzionale-derivativo $C(s)=k_1+k_2s$ sull'uscita (a destra), perché la velocità è la derivata della posizione.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.86,every node/.append style={transform shape}]
+  \node[left] at (0,0) {$0$}; \node[sum] (a) at (.8,0) {}; \node[block] (k1) at (2.2,0) {$k_1$}; \node[sum] (c) at (3.6,0) {}; \node[block] (S) at (5.1,0) {$\Sigma$};
+  \node[left] at (0,-1.2) {$0$}; \node[sum] (b) at (1.2,-1.2) {}; \node[block] (k2) at (2.4,-1.2) {$k_2$};
+  \draw[sig] (0,0)--(a); \draw[sig] (a)--(k1); \draw[sig] (k1)--(c); \draw[sig] (c)--(S); \draw[sig] (S)--(6.9,0);
+  \draw[sig] (0,-1.2)--(b); \draw[sig] (b)--(k2); \draw[sig] (k2)-|(c);
+  \draw[sig] (S.south) |- node[pos=.7,above]{$x_2$} (1.2,-2.1) -- node[right]{\sgn{-}} (b);
+  \draw[sig] (6.2,0) |- node[pos=.7,above]{$x_1$} (.8,-2.8) -- node[pos=.9,left]{\sgn{-}} (a); \ptn{(6.2,0)}
+\end{tikzpicture}\quad
+\begin{tikzpicture}[scale=.86,every node/.append style={transform shape}]
+  \node[left] at (0,0) {$0$}; \node[sum] (a) at (.7,0) {}; \node[block] (k1) at (2.3,0) {$PD$}; \node[below] at (2.3,-.4) {\scriptsize$k_1+k_2s$}; \node[sum] (c) at (3.8,0) {}; \node[block] (S) at (5.2,0) {$\frac{1}{s^2}$};
+  \draw[sig] (0,0)--(a); \draw[sig] (a)--(k1); \draw[sig] (k1)--node[pos=.8,above]{\sgn{+}}(c); \draw[sig] (3.8,.9) node[above]{$d$}--node[right]{\sgn{-}}(c); \draw[sig] (c)--(S); \draw[sig] (S)--(7,0) node[right]{$y$};
+  \draw[sig] (6.4,0) |- (.7,-1.6) -- node[pos=.9,left]{\sgn{-}} (a); \ptn{(6.4,0)}
+\end{tikzpicture}
+\caption{La retroazione dallo stato sul doppio integratore (a sinistra) è un PD (a destra), con il disturbo $d$ che si sottrae al comando (pag.~1).}
+\label{fig:pd}
+\end{figure}
+
+\subsection{Quanto vale l'errore}
+Dal disturbo all'uscita il ramo diretto è $-\frac{1}{s^2}$ (il segno $-$ è quello con cui entra $d$) e il guadagno d'anello è $\frac{k_1+k_2s}{s^2}$:
+\[
+  W_{dy}(s)=\frac{-\frac{1}{s^2}}{1+\frac{k_1+k_2s}{s^2}}=-\frac{1}{s^2+k_2s+k_1},\qquad
+  \boxed{W_{dy}(0)=-\frac{1}{k_1}.}
+\]
+Per un disturbo costante conta $W_{dy}(0)$, il guadagno statico (Lezione~11). L'errore è $-d/k_1$: \emph{inversamente proporzionale} al guadagno proporzionale. Alzare $k_1$ lo riduce ma non lo annulla mai.
+
+\subsection{Il rimedio classico e il suo prezzo}
+Nella pratica si aggiunge un integratore (Figura~\ref{fig:pid}):
+\[
+  C(s)=\frac1s\,C^*(s).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[sum] (a) at (.9,0) {}; \node[block] (k1) at (2.6,0) {$PID$}; \node[sum] (c) at (4.4,0) {}; \node[block] (S) at (6,0) {$\frac{1}{s^2}$};
+  \draw[sig] (0,0)--node[pos=.7,above]{\sgn{+}}(a); \draw[sig] (a)--(k1); \draw[sig] (k1)--node[pos=.8,above]{\sgn{+}}(c); \draw[sig] (4.4,.9) node[above]{$d$}--node[right]{\sgn{-}}(c); \draw[sig] (c)--(S); \draw[sig] (S)--(8,0);
+  \draw[sig] (7.3,0) |- (.9,-1) -- node[pos=.8,left]{\sgn{-}} (a); \ptn{(7.3,0)}
+\end{tikzpicture}
+\caption{Con l'integratore nel controllore (PID) il disturbo costante non lascia errore (pag.~1).}
+\label{fig:pid}
+\end{figure}
+
+Il termine $\frac1s$ elimina l'effetto di un $d$ costante, ma introduce un ritardo di fase di $90^\circ$ \emph{a tutte le frequenze}: $\frac{1}{\jj\omega}=-\frac{\jj}{\omega}$ ha sempre fase $-90^\circ$. Quindi $C^*(s)$ va progettato non per $P(s)$, ma per un processo più difficile:
+\[
+  P^*(s)=\frac1s\,P(s).
+\]
+
+% =====================================================================
+\section{Ripresa: l'azione integrale nella retroazione dallo stato}
+\label{sec:integrale}
+
+\subsection{Il sistema dell'esempio}
+Il prof torna all'esempio della Lezione~17 per mostrarlo in Simulink: $\frac{1}{s+2}$ campionato con $\Ts=0{,}1$~s. Il polo in $-2$ va in $p_d=\e^{-0{,}2}$. Il blocco $\frac{1}{s+2}$ è un integratore con retroazione $2$ (Figura~\ref{fig:tipo0}): infatti $\frac{1/s}{1+2/s}=\frac{1}{s+2}$. Il modello discreto è
+\[
+  x(k+1)=\Phi x(k)+\Gamma u(k),\qquad y(k)=Hx(k).
+\]
+È un sistema di \textbf{tipo 0}: non ha integratori.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (u) at (0,0) {$u_d(k)$}; \node[block] (h) at (1.8,0) {$H_0$}; \node[sum] (s) at (3.4,0) {}; \node[block] (i) at (4.9,0) {$\frac1s$}; \node[block] (o) at (7.2,0) {$1$}; \node[block] (f) at (4.9,-1.3) {$2$};
+  \draw[sig] (u)--(h); \draw[sig] (h)--node[pos=.8,above]{\sgn{+}}(s); \draw[sig] (s)--(i); \draw[sig] (i)--(o); \draw[sig] (6,0)|-(f); \draw[sig] (f)-|node[pos=.9,left]{\sgn{-}}(s); \ptn{(6,0)}
+  \draw (o.east)--++(.4,0) coordinate (q); \draw[thick] (q)--++(.45,.28); \draw ($(q)+(.5,0)$)--++(.4,0) node[right]{$y_d(k)$}; \node at ($(q)+(.3,-.3)$) {\scriptsize$\Ts$};
+\end{tikzpicture}
+\caption{Il processo $\frac{1}{s+2}$ con tenuta e campionatore (pag.~1).}
+\label{fig:tipo0}
+\end{figure}
+
+\subsection{Le due strade contro l'errore a regime}
+La Lezione~17 ha dato due modi per annullare l'errore di un sistema di tipo~0 (Figura~\ref{fig:duestrade}):
+\begin{itemize}
+  \item \textbf{feedforward}: $r$ diventa stato di riferimento con $N_x$ e genera anche il comando $u_{ff}=N_ur$. Funziona se il modello è giusto e non ci sono disturbi;
+  \item \textbf{azione integrale}: si integra l'errore sull'uscita e lo si pesa con $K_I$. $K$ e $K_I$ si progettano insieme, sullo stato aumentato $[x_I;\,x]$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.9,every node/.append style={transform shape}]
+  \node (r) at (0,0) {$r$}; \node[block] (nx) at (1.8,0) {$N_x$}; \node[sum] (s) at (3.5,0) {}; \node[block] (k) at (4.9,0) {$K$}; \node[sum] (q) at (6.7,0) {}; \node[block] (S) at (8.3,0) {$\Sigma$}; \node[block] (hr) at (10.6,0) {$H_r$}; \node (y) at (12,0) {$y$}; \node[block] (nu) at (4.9,1.2) {$N_u$}; \node[right,red] at (5.6,1.6) {\scriptsize con il modello stimato};
+  \draw[sig] (r)--(nx); \draw[sig] (.7,0)|-(nu); \ptn{(.7,0)} \draw[sig] (nu)-|node[pos=.9,right]{$u_{ff}$}(q); \draw[sig] (nx)--node[above]{$x_r$}node[pos=.85,below]{\sgn{+}}(s); \draw[sig] (s)--(k); \draw[sig] (k)--node[above]{$u_{fb}$}(q); \draw[sig] (q)--(S); \draw[sig] (S)--(hr); \draw[sig] (hr)--(y); \ptn{(9.4,0)}
+  \draw[sig] (9.4,0)|-node[pos=.75,above]{$x$}(3.5,-1)--node[pos=.8,left]{\sgn{-}}(s);
+  \begin{scope}[yshift=-3.2cm]
+  \node (r) at (0,0) {$r$}; \node[sum] (e) at (1.6,0) {}; \node[block] (I) at (3.1,0) {$\frac{1}{z-1}$}; \node[block] (ki) at (5,0) {$K_I$}; \node[sum] (q) at (6.7,0) {}; \node[block] (S) at (8.3,0) {$\Sigma$}; \node[block] (hr) at (10.6,0) {$H_r$}; \node (y) at (12.4,0) {$y$};
+  \node[block] (nx) at (3.1,-2) {$N_x$}; \node[sum] (s) at (6.7,-2) {}; \node[block] (k) at (6.7,-1.05) {$K$};
+  \draw[sig] (r)--node[pos=.8,above]{\sgn{-}}(e); \draw[sig] (e)--(I); \draw[sig] (I)--node[above]{$x_I$}(ki); \draw[sig] (ki)--node[pos=.8,above]{\sgn{-}}(q); \draw[sig] (q)--node[above]{$u$}(S); \draw[sig] (S)--(hr); \draw[sig] (hr)--(y);
+  \draw[sig] (11.6,0)--(11.6,1)-|node[pos=.9,right]{\sgn{+}}(e); \ptn{(11.6,0)} \ptn{(.7,0)} \ptn{(9.4,0)}
+  \draw[sig] (.7,0)|-(nx); \draw[sig] (nx)--node[above]{$x_r$}node[pos=.9,below]{\sgn{+}}(s); \draw[sig] (9.4,0)|-node[pos=.7,above]{$x$}node[pos=.95,below]{\sgn{-}}(s); \draw[sig] (s)--(k); \draw[sig] (k)--node[pos=.6,right]{\sgn{+}}(q);
+  \end{scope}
+\end{tikzpicture}
+\caption{Le due strade della Lezione~17: feedforward con $N_u$ (sopra) e azione integrale (sotto) (pag.~2).}
+\label{fig:duestrade}
+\end{figure}
+
+\begin{notafonti}
+Nello schema con l'integrale (pag.~2) ci sono due differenze rispetto alla Lezione~17. (1) \textbf{Il segno di $K_I$.} Il prof integra $y-r$ e poi somma $K_Ix_I$ con il $+$. Con $K_I>0$ sarebbe una retroazione positiva: con i guadagni dell'esempio un polo va in $1{,}04$, fuori dal cerchio unitario. Ho scritto $-K_I$, come nella Lezione~17. (2) \textbf{Il blocco dell'integratore.} Negli appunti è $\frac{1}{1-z^{-1}}$; nella Lezione~17 era $x_I(k+1)=x_I(k)+e(k)$, cioè $\frac{1}{z-1}$. Sono la stessa somma cumulata, sfasata di un passo. Uso la seconda, su cui sono calcolati i guadagni.
+\end{notafonti}
+
+\subsection{La dimostrazione in Simulink}
+Il prof confronta le due soluzioni con un gradino unitario. Con il solo feedforward non c'è modo di combattere il disturbo. Con l'azione integrale il sistema torna al valore desiderato anche dopo il disturbo (Figura~\ref{fig:demo}). A voce nota che il sommatore e il ritardo dello schema Simulink \emph{sono} un integratore: è una somma cumulata.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.72\textwidth]{fig_it/demo_integrale.pdf}
+\caption{Gradino unitario e disturbo costante dal campione 80: il feedforward resta sotto il riferimento, l'integrale recupera. Il file del prof non è disponibile: la simulazione è rifatta con i guadagni della Lezione~17 ($K=0{,}207$, $K_I=0{,}110$, poli in $0{,}9$) e un disturbo $d=0{,}5$ scelto da me.}
+\label{fig:demo}
+\end{figure}
+
+\begin{supporto}[Il controllo con la formula]
+Con il feedforward, a regime $0=-2x+u-d$ con $u=K(1-x)+2$. Quindi $x=1-\frac{d}{2+K}=1-\frac{0{,}5}{2{,}207}=0{,}773$, il valore della simulazione. Con l'integrale, $x_I$ può stare fermo solo se $y=r$: l'errore è zero per qualunque $d$ costante.
+\end{supporto}
+
+\begin{oprof}
+L'integrale funziona, ma ha un costo: entra nell'anello e riduce i margini di stabilità. ``We narrow our space of maneuver.''
+\end{oprof}
+
+\subsection{La domanda di uno studente: perché i margini contano}
+\textbf{Domanda}: che cosa vuol dire la riduzione del margine? \textbf{Risposta} del prof, passo per passo:
+\begin{enumerate}
+  \item il margine di stabilità è la distanza fra la situazione attuale e l'instabilità;
+  \item per avere comunque i poli dove si vuole serve un'azione del controllore più forte, cioè più energia nel comando;
+  \item più aggressiva vuol dire più anticipo di fase. Nella retroazione su posizione e velocità vuol dire alzare il guadagno derivativo, cioè $k_2$;
+  \item ma $k_2$ amplifica il rumore del sensore, per esempio quello di quantizzazione (Lezione~9).
+\end{enumerate}
+Si vorrebbe lo stesso risultato senza guadagni troppo alti. È la motivazione dell'osservatore dei disturbi.
+
+% =====================================================================
+\section{L'idea dell'osservatore dei disturbi}
+\label{sec:idea}
+
+\subsection{Stimare il disturbo per differenza}
+Si prendono due sistemi in serie, $G_1$ e $G_2$, con un disturbo $d$ che si sottrae nel mezzo (Figura~\ref{fig:idea}, in nero). Il segnale $a$ esce da $G_1$, il segnale $b$ entra in $G_2$:
+\[
+  b=a-d\qquad\Longrightarrow\qquad\boxed{d=a-b.}
+\]
+Se conoscessi $a$ e $b$, avrei il disturbo. Li posso ricostruire (in rosso):
+\begin{itemize}
+  \item $\hat a$: do lo stesso ingresso $u$ a una copia $\hat G_1$;
+  \item $\hat b$: passo l'uscita $y$ nell'inversa $\hat G_2^{-1}$, perché $y=G_2b\Rightarrow b=G_2^{-1}y$;
+  \item $\hat d=\hat a-\hat b$.
+\end{itemize}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{scope}[every path/.append style={}]
+  \schemaDOB{$u'$}{$G_1$}{$d$}{$G_2$}{$y$}{\color{red}$\hat G_1$}{\color{red}$\hat G_2^{-1}$}{\color{blue}$\hat G_1^{-1}$}
+  \dobdiretto{\color{red}$\hat d$}
+  \end{scope}
+  \node[above] at (1.55,0) {$u$}; \node[below] at (4.3,0) {$a$}; \node[below] at (6.3,0) {$b$}; \node[below,red] at (4.3,-1.7) {$\hat a$}; \node[below,red] at (6.3,-1.7) {$\hat b$};
+  \node at (5.3,-4.1) {$\equiv$};
+  \begin{scope}[yshift=-6cm]
+  \node[sum,draw=blue] (c1) at (1.6,0) {}; \node[sum,draw=green!50!black] (c2) at (3.6,0) {}; \node[block] (x) at (5.3,0) {$G_1$}; \node[block] (z) at (7.6,0) {$G_2$};
+  \draw[sig] (.4,0) node[left]{$u'$}--(c1); \draw[sig,blue] (1.6,1) node[above]{$\hat G_1^{-1}\hat d$}--node[right]{\sgn{+}}(c1); \draw[sig] (c1)--(c2); \draw[sig,green!50!black] (3.6,1) node[above]{$G_1^{-1}d$}--node[right]{\sgn{-}}(c2); \draw[sig] (c2)--(x); \draw[sig] (x)--(z); \draw[sig] (z)--(9.4,0) node[right]{$y$};
+  \draw[red,thick] (1.45,.35)--(1.75,.65) (1.45,.65)--(1.75,.35) (3.45,.35)--(3.75,.65) (3.45,.65)--(3.75,.35);
+  \end{scope}
+  \node at (5.3,-6.8) {$\equiv$};
+  \node[block] (x) at (3.6,-7.6) {$G_1$}; \node[block] (z) at (6.4,-7.6) {$G_2$}; \draw[sig] (1.8,-7.6) node[left]{$u'$}--(x); \draw[sig] (x)--(z); \draw[sig] (z)--(8.2,-7.6) node[right]{$y$}; \node[right] at (8.8,-7.6) {senza disturbi};
+\end{tikzpicture}
+\caption{L'osservatore dei disturbi (pag.~2): in nero il sistema, in rosso la stima di $d$, in blu la compensazione. Al centro il disturbo riportato a monte di $G_1$ (in verde): i due ingressi barrati si cancellano. Se il modello è esatto, l'insieme equivale a $G_1G_2$ senza disturbi.}
+\label{fig:idea}
+\end{figure}
+
+\begin{oprof}
+``Look at this impressive computation'': tutta l'idea è la sottrazione $d=a-b$. È così semplice, scherza, che la capirebbe chiunque.
+\end{oprof}
+
+\subsection{Cancellarne l'effetto}
+Avere $\hat d$ non basta: va usato. Per la regola~3 del ripasso, il disturbo che entra dopo $G_1$ equivale a un ingresso $-G_1^{-1}d$ che entra \emph{prima} di $G_1$ (in verde negli appunti). Allora sommo al comando
+\[
+  u=u'+\hat G_1^{-1}\,\hat d .
+\]
+Verifica: con modelli esatti $\hat d=d$, quindi
+\[
+  b=G_1u-d=G_1u'+G_1G_1^{-1}d-d=G_1u'.
+\]
+I due contributi si cancellano, e fra $u'$ e $y$ resta $G_1G_2$ senza disturbo. ``Magic.''
+
+\begin{altreparole}
+È come spingere un carrello su un pavimento che non si sa se è in salita. So quanta forza ci metto ($\hat a$). Da come accelera ricavo quanta forza lo sta spingendo davvero ($\hat b$). Se do 10 e accelera come se ricevesse 7, qualcosa ne toglie 3: quello è il disturbo. Da lì in poi spingo 3 in più.
+\end{altreparole}
+
+\subsection{I limiti dell'idea}
+\begin{enumerate}
+  \item \textbf{$G_1$ e $G_2$ devono essere noti}: $\hat G_1=G_1$, $\hat G_2=G_2$.
+  \item \textbf{$G_2$ deve essere invertibile}: l'inversa deve essere stabile (quindi $G_2$ senza zeri instabili, Lezioni 3 e 7) e fisicamente realizzabile, cioè propria (Lezione~4).
+  \item \textbf{$G_1$ deve essere invertibile}, per la compensazione.
+\end{enumerate}
+Il resto della lezione mostra come aggirare il primo limite e come rendere realizzabile l'inversa.
+
+\subsection{Nota 1: disturbi matched}
+Le soluzioni che seguono valgono per disturbi \emph{matched}, cioè che entrano dallo stesso punto del comando (Lezione~15), o che si possono riportare lì.
+
+\subsection{Nota 2: il motore in tensione ha un disturbo matched}
+\label{sec:tensione}
+Nel motore DC comandato in tensione la coppia di disturbo $\tau_d$ non sembra matched: entra dopo la parte elettrica. Ma si può spostare a ritroso (Figura~\ref{fig:tensione}).
+
+\begin{supporto}[Ripasso: le equazioni del motore DC]
+\textbf{Parte elettrica.} La tensione $V_a$ vince la resistenza, l'induttanza e la forza controelettromotrice (back-emf), proporzionale alla velocità: $V_a=RI_a+L_a\dot I_a+k_t\omega$. \textbf{Conversione}: la coppia è proporzionale alla corrente, $\tau_m=k_tI_a$. \textbf{Parte meccanica} (Newton per le rotazioni: inerzia per accelerazione angolare uguale somma delle coppie): $J_m\dot\omega=\tau_m-\tau_d-B_m\omega$. In Laplace la parte meccanica è $\Omega=\frac{\tau_m-\tau_d}{J_ms+B_m}$.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.92,every node/.append style={transform shape}]
+  \node (v) at (0,0) {$V_a$}; \node[sum,draw=green!50!black] (v0) at (1.1,0) {}; \node[sum] (s) at (2,0) {}; \node[sum,draw=blue] (vb) at (2.9,0) {}; \node[block] (r) at (4.3,0) {$\frac{1}{R}$}; \node[sum,draw=red] (ir) at (5.8,0) {}; \node[block] (k) at (7.1,0) {$k_t$}; \node[sum] (t) at (8.6,0) {}; \node[block] (m) at (10.2,0) {$\frac{1}{J_ms+B_m}$}; \node[block] (i) at (12.6,0) {$\frac1s$}; \node (th) at (13.9,0) {$\vartheta$}; \node[block] (e) at (7.1,-1.4) {$k_t$};
+  \draw[sig] (v)--(v0); \draw[sig] (v0)--(s); \draw[sig] (s)--(vb); \draw[sig] (vb)--(r); \draw[sig] (r)--node[below]{\scriptsize$I_a$}(ir); \draw[sig] (ir)--(k); \draw[sig] (k)--node[below]{\scriptsize$\tau_m$}(t); \draw[sig] (t)--(m); \draw[sig] (m)--node[above]{\scriptsize$\omega$}(i); \draw[sig] (i)--(th);
+  \draw[sig] (11.7,0)|-(e); \ptn{(11.7,0)} \draw[sig] (e)-|node[pos=.93,right]{\sgn{-}}node[pos=.3,below]{\scriptsize forza controelettromotrice}(s);
+  \draw[sig] (8.6,1.1) node[above]{$\tau_d$}--node[right]{\sgn{-}}(t);
+  \draw[sig,red] (5.8,1.1) node[above]{$I_d=\frac{\tau_d}{k_t}$}--node[right]{\sgn{-}}(ir);
+  \draw[sig,blue] (2.9,1.1) node[above right]{$V_d=RI_d$}--node[right]{\sgn{-}}(vb);
+  \draw[sig,green!50!black] (1.1,1.1) node[above]{$V_d$}--node[right]{\sgn{-}}(v0);
+  \draw[-{Stealth},gray] (8.1,1.9) to[bend right=15] node[above]{\scriptsize 1}(6.5,1.9); \draw[-{Stealth},gray] (5,1.9) to[bend right=15] node[above]{\scriptsize 2}(3.9,1.9); \draw[-{Stealth},gray] (2.7,1.2) to[bend right=35] node[above]{\scriptsize 3}(1.35,1.2);
+  \node at (5,-2.5) {$\equiv$}; \begin{scope}[yshift=-5mm] \node[block] (g1) at (4,-3.3) {$G_1=1$}; \node[sum] (q) at (6,-3.3) {}; \node[block] (g2) at (7.8,-3.3) {$G_2(s)$};
+  \draw[sig] (2.4,-3.3) node[left]{$V_a$}--(g1); \draw[sig] (g1)--node[pos=.7,above]{\sgn{+}}(q); \draw[sig] (6,-2.4) node[above]{$V_d$}--node[right]{\sgn{-}}(q); \draw[sig] (q)--(g2); \draw[sig] (g2)--(9.6,-3.3) node[right]{$\omega$}; \end{scope}
+\end{tikzpicture}
+\caption{Motore in tensione con $L_a\approx0$ (pag.~3). La coppia di disturbo si sposta a ritroso in tre passi, con gli stessi colori del prof, fino a diventare una tensione $V_d$ sommata al comando. Le tre posizioni sono alternative, non contemporanee.}
+\label{fig:tensione}
+\end{figure}
+
+\begin{enumerate}
+  \item $\tau_d$ prima di $k_t$ diventa una corrente $I_d=\tau_d/k_t$.
+  \item Se si trascura l'induttanza ($L_a\approx0$) la parte elettrica è solo $\frac1R$. Allora $I_d$ prima di $\frac1R$ diventa una tensione $V_d=RI_d$. Con l'induttanza servirebbe $V_d=(R+sL_a)I_d$, cioè una derivata.
+  \item I due sommatori consecutivi si scambiano: $V_d$ si sottrae direttamente a $V_a$.
+\end{enumerate}
+Il motore ha quindi un disturbo matched, con $G_1=1$ e
+\[
+  G_2(s)=\frac{\Omega}{V_a}=\frac{\frac{k_t}{R(J_ms+B_m)}}{1+\frac{k_t^2}{R(J_ms+B_m)}}=\boxed{\frac{k_t}{RJ_ms+RB_m+k_t^2}.}
+\]
+
+\begin{notafonti}
+Negli appunti (pag.~3) il denominatore è $RJs+B+k_t^2$: manca $R$ davanti a $B$. Il conto dell'anello dà $RB_m$, ed è lo stesso modello delle Lezioni 12 e 15: dividendo per $RJ_m$ si ritrova $\frac{k}{s+p}$ con $k=\frac{k_t}{RJ_m}$ e $p=\frac{B_m+k_t^2/R}{J_m}$. Anche le unità lo confermano: $RB_m$ e $k_t^2$ sono omogenei, $B_m$ e $k_t^2$ no. Nella trascrizione manca un pezzo proprio all'inizio di questa nota: l'ho ricostruito da pag.~3, che è completa.
+\end{notafonti}
+
+% =====================================================================
+\section{Il DOB di Ohnishi per il motore in corrente}
+\label{sec:ohnishi}
+
+\subsection{Da dove viene}
+L'idea è stata sviluppata negli anni '80 dal professor \textbf{Kouhei Ohnishi} (relatore di dottorato, racconta il prof, del professor Tomoyuki Shimono), per un motore DC \emph{comandato in corrente}. Perché proprio in corrente: controllando la corrente si controllano coppia e accelerazione, ed è il modo più semplice di governare un motore. È anche il modello a cui si riportano tutti gli azionamenti elettrici a orientamento di campo (field oriented control).
+
+\subsection{Il motore e i due blocchi}
+Il motore è alimentato con la corrente di armatura $I_a$, ha parametri $k_t$, $J_m$, $B_m$, gira a velocità $\omega$ con posizione $\vartheta$, e subisce una coppia di carico $\tau_L$ (Figura~\ref{fig:motore}). Il primo passo di Ohnishi è riconoscere $G_1$ e $G_2$:
+\[
+  G_1=k_t,\qquad G_2=\frac{1}{J_ms+B_m}.
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \begin{scope}[yshift=2.3cm,xshift=3.5cm]
+    \draw[thick] (0,-.5) rectangle (2.2,.5); \draw[thick] (2.2,0) ellipse (.22 and .5); \draw[line width=2pt] (2.4,0)--(3.6,0); \node at (1,0) {$k_t,J_m,B_m$};
+    \draw[sig] (-1.2,0) node[left]{$I_a$}--(0,0); \draw[sig] (3.1,-.35) arc[start angle=-120,end angle=120,x radius=.2,y radius=.4]; \node at (3.0,.75) {$\omega,\vartheta$}; \draw[sig] (3.9,.4) arc[start angle=100,end angle=-100,x radius=.25,y radius=.4]; \node[right] at (4.2,0) {$\tau_L$};
+    \draw (.3,-.5)--(.1,-.75)--(2,-.75)--(1.8,-.5);
+  \end{scope}
+  \node (i) at (0,0) {$I_a$}; \node[block] (k) at (2,0) {$k_t$}; \node[sum] (s) at (4.2,0) {}; \node[block] (m) at (7,0) {$\frac{1}{J_ms+B_m}$}; \node[block] (n) at (9.8,0) {$\frac1s$};
+  \draw[sig] (i)--(k); \draw[sig] (k)--node[below]{$\tau_m$}node[pos=.85,above]{\sgn{+}}(s); \draw[sig] (4.2,.9) node[above]{$\tau_L$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--node[below]{$\tau_{TOT}$}(m); \draw[sig] (m)--node[above]{$\omega$}(n); \draw[sig] (n)--(11.4,0) node[right]{$\vartheta$};
+  \draw[red,decorate,decoration={brace,mirror,amplitude=4pt}] (1.2,-.75)--(2.9,-.75) node[midway,below=4pt]{$G_1$}; \draw[red,decorate,decoration={brace,mirror,amplitude=4pt}] (5.6,-.75)--(8.3,-.75) node[midway,below=4pt]{$G_2$};
+\end{tikzpicture}
+\caption{Il motore comandato in corrente e il suo schema a blocchi, diviso in $G_1$ e $G_2$ (pag.~3).}
+\label{fig:motore}
+\end{figure}
+
+La coppia totale è quella che accelera l'inerzia più quella che vince l'attrito viscoso:
+\[
+  \tau_{TOT}=J_m\dot\omega+B_m\omega=b,\qquad k_tI_a=a,\qquad a-b=d=\tau_L .
+\]
+Lo schema del DOB è quello della Figura~\ref{fig:idea} con questi blocchi (Figura~\ref{fig:dobmotore}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \schemaDOB{}{$G_1$}{$\tau_L=d$}{$G_2$}{$y$}{$G_1$}{$G_2^{-1}$}{$\frac{1}{G_1}$}
+  \dobdiretto{$\hat d=\hat\tau_L$}
+  \node[above] at (2.0,0) {$I_a$}; \node[above] at (4.25,0) {$\tau_m$}; \node[below] at (4.25,0) {$a$}; \node[below] at (6.35,0) {$\tau_{TOT}$}; \node[below] at (4.3,-1.7) {$\hat a$}; \node[below] at (6.3,-1.7) {$\hat b$};
+\end{tikzpicture}
+\caption{Il DOB applicato al motore in corrente (pag.~3).}
+\label{fig:dobmotore}
+\end{figure}
+
+In Laplace, $\tau_{TOT}(s)=\Omega(s)\,sJ_m+\Omega(s)B_m$, quindi
+\[
+  \hat\tau_L(s)=k_tI_a(s)-\Omega(s)\,(J_ms+B_m).
+\]
+Il termine $\Omega(s)\,J_ms$ è la trasformata di $J_m\dot\omega$: l'\emph{accelerazione angolare} per l'inerzia.
+
+\subsection{I due problemi}
+\begin{enumerate}
+  \item \textbf{Bisogna conoscere $J_m$, $B_m$, $k_t$.} Questo si può togliere (Sezione~\ref{sec:nominale}).
+  \item \textbf{Bisogna usare $sJ_m\Omega(s)$}, cioè la derivata della velocità. Misurare l'accelerazione richiede sensori costosi. Derivare la velocità è problematico; e di solito si misura la posizione, quindi servirebbe una \emph{doppia} derivata (Sezione~\ref{sec:filtro}).
+\end{enumerate}
+
+% =====================================================================
+\section{Problema 1: i parametri. Il disturbo equivalente}
+\label{sec:nominale}
+
+L'idea vincente di Ohnishi: invece di conoscere il motore vero, si sceglie un \emph{motore nominale} semplice e si mette \emph{tutta la differenza} dentro il disturbo. Il prof lo costruisce un parametro alla volta.
+
+\subsection{L'attrito è una coppia di disturbo}
+Il blocco $\frac{1}{J_ms+B_m}$ si può disegnare come un'inerzia pura con l'attrito in retroazione (Figura~\ref{fig:attrito}). Verifica:
+\[
+  \frac{\frac{1}{J_ms}}{1+\frac{B_m}{J_ms}}=\frac{1}{J_ms+B_m}.
+\]
+L'uscita del blocco $B_m$ è la coppia di attrito $\tau_f=B_m\Omega$, che si sottrae alla coppia disponibile. Il motore è quindi un \textbf{carico puramente inerziale} sotto l'effetto di $\tau_d+\tau_f$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (i) at (0,0) {$I_a$}; \node[block] (k) at (1.7,0) {$k_t$}; \node[sum] (s) at (3.3,0) {}; \node[sum] (f) at (4.7,0) {}; \node[block] (m) at (6.4,0) {$\frac{1}{J_ms}$}; \node[block] (b) at (6.4,1.3) {$B_m$};
+  \draw[sig] (i)--(k); \draw[sig] (k)--(s); \draw[sig] (3.3,.9) node[above]{$\tau_d$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(f); \draw[sig] (f)--(m); \draw[sig] (m)--(8.6,0) node[right]{$\Omega$}; \draw[sig] (7.9,0)|-(b); \ptn{(7.9,0)} \draw[sig] (b)-|node[pos=.7,left]{$\tau_f$}node[pos=.92,right]{\sgn{-}}(f);
+  \node at (4.7,-1) {$\equiv$};
+  \begin{scope}[yshift=-2.4cm]
+  \node (i) at (0,0) {$I_a$}; \node[block] (k) at (1.7,0) {$k_t$}; \node[sum] (s) at (3.3,0) {}; \node[sum] (f) at (4.7,0) {}; \node[block,draw=red] (m) at (6.4,0) {$\frac{1}{J_ms}$}; 
+  \draw[sig] (i)--(k); \draw[sig] (k)--(s); \draw[sig] (3.3,.8) node[above]{$\tau_d$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(f); \draw[sig] (4.7,.8) node[above]{$\tau_f$}--node[right]{\sgn{-}}(f); \draw[sig] (f)--(m); \draw[sig] (m)--(8.6,0) node[right]{$\Omega$}; \node[red,below] at (6.4,-.4) {\scriptsize inerzia pura};
+  \end{scope}
+\end{tikzpicture}
+\caption{L'attrito viscoso come coppia di disturbo su un'inerzia pura (pag.~4).}
+\label{fig:attrito}
+\end{figure}
+
+\subsection{L'errore sull'inerzia}
+L'inerzia vera è quella nominale più un errore: $J_m=J_{mn}+\Delta J$ (tolleranze, parti attaccate all'asse che non si conoscono). Si disegna l'inerzia nominale con $\Delta J\,s$ in retroazione (Figura~\ref{fig:delta}, a sinistra):
+\[
+  \frac{\frac{1}{J_{mn}s}}{1+\frac{\Delta J\,s}{J_{mn}s}}=\frac{1}{(J_{mn}+\Delta J)s}=\frac{1}{J_ms}.
+\]
+L'errore di inerzia è una coppia di disturbo $\tau_{\Delta J}=s\,\Delta J\,\Omega(s)$: la coppia che serve ad accelerare la parte di inerzia che non avevo considerato.
+
+\subsection{L'errore sulla costante di coppia}
+Con $k_t=k_{tn}+\Delta k$ (Figura~\ref{fig:delta}, a destra) la coppia vera è $\tau_m=k_tI_{ref}=k_{tn}I_{ref}+\Delta k\,I_{ref}$: quella nominale più $\tau_{\Delta k}=\Delta k\,I_{ref}$, che entra con il segno $+$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (i) at (0,0) {$\tau$}; \node[sum] (s) at (1.2,0) {}; \node[block] (m) at (2.8,0) {$\frac{1}{J_{mn}s}$}; \node[block] (b) at (2.8,-1.3) {$\Delta J\,s$};
+  \draw[sig] (i)--node[pos=.7,above]{\sgn{+}}(s); \draw[sig] (s)--(m); \draw[sig] (m)--(5,0) node[right]{$\Omega$}; \draw[sig] (4.3,0)|-(b); \ptn{(4.3,0)} \draw[sig] (b)-|node[pos=.7,left]{$\tau_{\Delta J}$}node[pos=.92,right]{\sgn{-}}(s);
+  \begin{scope}[xshift=7.4cm]
+  \node (i) at (0,0) {$I_{ref}$}; \node[block] (m) at (2.2,0) {$k_{tn}$}; \node[block] (b) at (2.2,-1.3) {$\Delta k$}; \node[sum] (s) at (4.2,0) {};
+  \draw[sig] (i)--(m); \draw[sig] (m)--node[above]{$\tau_{mn}$}node[pos=.88,below]{\sgn{+}}(s); \draw[sig] (.9,0)|-(b); \ptn{(.9,0)} \draw[sig] (b)-|node[pos=.7,right]{$\tau_{\Delta k}$}node[pos=.92,left]{\sgn{+}}(s); \draw[sig] (s)--(5.4,0) node[right]{$\tau_m$};
+  \end{scope}
+\end{tikzpicture}
+\caption{L'errore di inerzia (a sinistra) e l'errore sulla costante di coppia (a destra) come coppie aggiunte al modello nominale (pag.~5).}
+\label{fig:delta}
+\end{figure}
+
+\subsection{Tutto insieme}
+Il prof sceglie attrito nominale nullo, $B_{mn}=0$. Il motore vero equivale a quello nominale con quattro coppie nel nodo (Figura~\ref{fig:equivalente}), raccolte in una sola.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (i) at (0,0) {$I_{ref}$}; \node[block] (k) at (1.8,0) {$k_t$}; \node[sum] (s) at (3.7,0) {}; \node[block] (m) at (5.8,0) {$\frac{1}{J_ms+B_m}$};
+  \draw[sig] (i)--(k); \draw[sig] (k)--(s); \draw[sig] (3.7,.8) node[above]{$\tau_d$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(m); \draw[sig] (m)--(7.8,0) node[right]{$\Omega$}; \node[right] at (8.8,0) {motore vero};
+  \node at (3.7,-.9) {$\equiv$};
+  \begin{scope}[yshift=-2.6cm]
+  \node (i) at (0,0) {$I_{ref}$}; \node[block] (k) at (1.8,0) {$k_{tn}$}; \node[sum] (s) at (3.7,0) {}; \node[block] (m) at (5.8,0) {$\frac{1}{J_{mn}s}$};
+  \draw[sig] (i)--(k); \draw[sig] (k)--node[pos=.85,above]{\sgn{+}}(s); \draw[sig] (3.7,.9) node[above]{$\tau_d$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(m); \draw[sig] (m)--(7.8,0) node[right]{$\Omega$}; \node[right,red] at (8.8,0) {$(\times)$};
+  \draw[sig] (1.9,-1.3) node[below]{$\tau_{\Delta k}=\Delta k\,I_{ref}$}--node[pos=.75,above left]{\sgn{+}}(s); \draw[sig] (4.1,-1.3) node[below,xshift=6mm]{$\tau_{\Delta J}=s\Delta J\,\Omega$}--node[pos=.8,right]{\sgn{-}}(s); \draw[sig] (6.6,-1.1) node[right]{$\tau_f=B_m\Omega$}--node[pos=.85,above]{\sgn{-}}(s);
+  \end{scope}
+  \node at (3.7,-4.7) {$\equiv$};
+  \begin{scope}[yshift=-6.2cm]
+  \node (i) at (0,0) {$I_{ref}$}; \node[block] (k) at (1.8,0) {$k_{tn}$}; \node[sum] (s) at (3.7,0) {}; \node[block] (m) at (5.8,0) {$\frac{1}{J_{mn}s}$};
+  \draw[sig] (i)--(k); \draw[sig] (k)--node[pos=.85,above]{\sgn{+}}(s); \draw[sig] (3.7,.8) node[above]{$\tau_{dis}$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(m); \draw[sig] (m)--(7.8,0) node[right]{$\Omega$}; \node[right] at (8.8,0) {motore nominale};
+  \end{scope}
+\end{tikzpicture}
+\caption{Il motore vero equivale al motore nominale sotto l'azione del disturbo equivalente $\tau_{dis}$ (pag.~5).}
+\label{fig:equivalente}
+\end{figure}
+
+\begin{definizione}[Disturbo equivalente]
+\[
+  \boxed{\tau_{dis}(s)=\tau_d+\Delta J\,s\,\Omega+B_m\Omega-\Delta k\,I_{ref}+F}
+\]
+$F$ è l'attrito non lineare e, a voce, qualunque altra cosa che agisce sul motore e che non sta nel modello.
+\end{definizione}
+$\Delta k\,I_{ref}$ ha il segno $-$ perché aiuta il motore, mentre $\tau_{dis}$ è definito come ciò che si sottrae.
+
+\begin{supporto}[Verifica]
+Dal motore vero: $J_ms\Omega+B_m\Omega=k_tI_{ref}-\tau_d$. Sostituendo $J_m=J_{mn}+\Delta J$ e $k_t=k_{tn}+\Delta k$ e lasciando a sinistra solo $J_{mn}s\Omega$:
+\[
+  J_{mn}s\,\Omega=k_{tn}I_{ref}-\bigl(\tau_d+\Delta J\,s\Omega+B_m\Omega-\Delta k\,I_{ref}\bigr)=k_{tn}I_{ref}-\tau_{dis}.
+\]
+È un'identità, non un'approssimazione. Attenzione però: $\tau_{dis}$ dipende da $\Omega$ e da $I_{ref}$, quindi non è un ingresso esterno come $\tau_d$.
+\end{supporto}
+
+\subsection{Il DOB sul motore nominale}
+Ora i parametri sono noti per costruzione, perché li ho scelti io: $\hat G_1=k_{tn}$, $\hat G_2^{-1}=J_{mn}s$, e l'inversa di $G_1$ è il reciproco di un numero, $\frac{1}{k_{tn}}$ (Figura~\ref{fig:dobnom}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \schemaDOB{}{$k_{tn}$}{$\tau_{dis}$}{$\frac{1}{J_{mn}s}$}{$\Omega$}{$k_{tn}$}{$J_{mn}s$}{$\frac{1}{k_{tn}}$}
+  \dobdiretto{$\hat\tau_{dis}$}
+  \node at (5.3,-4.2) {$\equiv$};
+  \node[block] (x) at (3.6,-5) {$k_{tn}$}; \node[block] (z) at (6.4,-5) {$\frac{1}{J_{mn}s}$}; \draw[sig] (1.8,-5)--(x); \draw[sig] (x)--(z); \draw[sig] (z)--(8.2,-5) node[right]{$\Omega$};
+\end{tikzpicture}
+\caption{Il DOB progettato sul sistema nominale: il disturbo equivalente si cancella e resta il motore nominale senza disturbi (pag.~6).}
+\label{fig:dobnom}
+\end{figure}
+
+Il motore vero e quello nominale con $\tau_{dis}$ sono equivalenti, quindi il DOB costruito sul nominale si può mettere attorno al motore \emph{vero} (Figura~\ref{fig:dobvero}). Ciò che si stima è il disturbo equivalente, non la sola coppia $\tau_d$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \schemaDOB{}{$k_t$}{$\tau_d$}{$\frac{1}{J_ms+B_m}$}{$\Omega$}{$k_{tn}$}{$J_{mn}s$}{$\frac{1}{k_{tn}}$}
+  \dobdiretto{$\hat\tau_{dis}$}
+  \draw[red,dashed] (2.3,-.65) rectangle (9.0,1.5); \node[red,right] at (9.05,1.1) {vero $\equiv(\times)$};
+  \draw[red] (2.3,-2.3) rectangle (9.0,-1.1); \node[red,right] at (9.5,-2.2) {nominale};
+\end{tikzpicture}
+\caption{Lo schema finale: attorno al motore vero, un osservatore costruito solo con parametri nominali (pag.~6).}
+\label{fig:dobvero}
+\end{figure}
+
+\begin{oprof}
+``MAGIC! Nominal motor without disturbances'', e senza integratori nel controllore. Il ramo $\frac{1}{k_{tn}}\hat\tau_{dis}$ è una compensazione in feedforward del disturbo.
+\end{oprof}
+
+\begin{altreparole}
+Il DOB non cerca di sapere \emph{perché} il motore non si comporta come il modello: un carico, un attrito, un'inerzia diversa. Guarda solo \emph{quanta} coppia manca rispetto al motore ideale e la aggiunge. Dall'esterno si vede un motore ideale.
+\end{altreparole}
+
+% =====================================================================
+\section{Problema 2: la derivata. Il filtro}
+\label{sec:filtro}
+
+\subsection{La derivata approssimata}
+$J_{mn}s$ è una derivata pura: non è realizzabile (Lezione~4). Si usa un'approssimazione:
+\[
+  s\;\approx\;\frac{sg}{s+g}.
+\]
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.6\textwidth]{fig_it/derivata.pdf}
+\caption{La derivata ideale e quella filtrata, con $g=20$~rad/s (pag.~6): coincidono sotto $g$; sopra, il guadagno della filtrata si ferma al valore $g$.}
+\label{fig:derivata}
+\end{figure}
+
+\begin{supporto}[Ripasso: leggere un filtro del primo ordine]
+Si scrive $s=\jj\omega$ e si guardano i due estremi. Se $\omega\ll g$: $\frac{sg}{s+g}\approx\frac{sg}{g}=s$, la derivata. Se $\omega\gg g$: $\approx\frac{sg}{s}=g$, un guadagno costante. Allo stesso modo il passa-basso $\frac{g}{s+g}$ vale $1$ sotto $g$ e $\frac gs$ sopra (scende di 20~dB per decade); il passa-alto $\frac{s}{s+g}$ vale $\frac sg$ sotto $g$ e $1$ sopra. $g$ è la pulsazione di taglio, in rad/s.
+\end{supporto}
+
+\subsection{Il filtro va messo su tutti e due i rami}
+Se si filtra il ramo dell'uscita, si deve filtrare \emph{allo stesso modo} anche quello dell'ingresso. Altrimenti $\hat a$ e $\hat b$ sono sfasati e la loro differenza non è più il disturbo (Figura~\ref{fig:duefiltri}). Il blocco $J_{mn}\frac{sg}{s+g}$ è proprio, quindi realizzabile. Spostando la $s$ da un blocco all'altro (come fa il prof in rosso) si vede che è $sJ_{mn}$ seguito da $\frac{g}{s+g}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[sum] (s0) at (1,0) {}; \node[block] (A) at (3.6,0) {$k_t$}; \node[sum] (sd) at (5.9,0) {}; \node[block] (B) at (8.4,0) {$\frac{1}{J_ms+B_m}$};
+  \node[block] (An) at (2.8,-1.7) {$k_{tn}$}; \node[block] (f1) at (4.5,-1.7) {$\frac{g}{s+g}$}; \node[sum] (se) at (5.9,-1.7) {}; \node[block] (f2) at (7.5,-1.7) {$\frac{sg}{s+g}$}; \node[block] (Bi) at (9.4,-1.7) {$J_{mn}$}; \node[block] (K) at (3.6,-3) {$\frac{1}{k_{tn}}$};
+  \draw[sig] (0,0)--node[pos=.6,above]{\sgn{+}}(s0); \draw[sig] (s0)--(A); \draw[sig] (A)--node[pos=.85,above]{\sgn{+}}(sd); \draw[sig] (5.9,.9) node[above]{$\tau_d$}--node[right]{\sgn{-}}(sd); \draw[sig] (sd)--(B); \draw[sig] (B)--(11.3,0) node[right]{$\Omega$}; \ptn{(1.8,0)} \ptn{(10.7,0)}
+  \draw[sig] (1.8,0)|-(An); \draw[sig] (An)--(f1); \draw[sig] (f1)--node[pos=.7,above]{\sgn{+}}(se); \draw[sig] (10.7,0)|-(Bi); \draw[sig] (Bi)--(f2); \draw[sig] (f2)--node[pos=.7,above]{\sgn{-}}(se); \draw[sig] (se)|-node[pos=.75,below]{$\hat\tau_{dis}$}(K); \draw[sig] (K)-|node[pos=.93,left]{\sgn{+}}(s0);
+\end{tikzpicture}
+\caption{Il DOB realizzabile: lo stesso filtro sul ramo dell'uscita e su quello dell'ingresso (pag.~7).}
+\label{fig:duefiltri}
+\end{figure}
+
+Lo stesso filtro su due segnali che poi si sottraggono equivale a un solo filtro dopo la sottrazione: $L\hat a-L\hat b=L(\hat a-\hat b)$. Lo schema equivalente (Figura~\ref{fig:unfiltro}) fa capire che cosa si ottiene:
+\[
+  \boxed{\hat\tau_{dis}=\frac{g}{s+g}\;\tau_{dis}.}
+\]
+La stima è il disturbo equivalente visto attraverso un passa-basso.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \schemaDOB{}{$k_t$}{$\tau_d$}{$\frac{1}{J_ms+B_m}$}{$\Omega$}{$k_{tn}$}{$sJ_{mn}$}{$\frac{1}{k_{tn}}$}
+  \dobfiltro{$\frac{g}{s+g}$}{$\hat\tau_{dis}$}{$\tau_{dis}$}
+\end{tikzpicture}
+\caption{Lo schema equivalente con un solo filtro (pag.~7): utile per ragionare, mentre quello da realizzare è in Figura~\ref{fig:duefiltri}.}
+\label{fig:unfiltro}
+\end{figure}
+
+\begin{supporto}[Come si realizza senza derivare]
+Siccome $\frac{sg}{s+g}=g-\frac{g^2}{s+g}$, la stima si può scrivere
+\[
+  \hat\tau_{dis}=\frac{g}{s+g}\bigl(k_{tn}I_{ref}+gJ_{mn}\Omega\bigr)-gJ_{mn}\Omega .
+\]
+Serve un solo passa-basso, e nessuna derivata. È la forma usata nella simulazione della Sezione~\ref{sec:uso}.
+\end{supporto}
+
+\subsection{Quanto disturbo resta? Il calcolo di \texorpdfstring{$C/\tau_{dis}$}{C/tau}}
+\label{sec:calcolo}
+Con il filtro la cancellazione non è più perfetta. Il prof riscrive lo schema con i parametri nominali (Figura~\ref{fig:cancella}). $I_{ref}^*$ è il riferimento esterno, $I_{cmp}$ la corrente di compensazione, $C$ il segnale dopo il nodo del disturbo, cioè la coppia che arriva davvero all'inerzia. Domanda: $\frac{C}{\tau_{dis}}=\,?$ Deve essere il più possibile zero.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \schemaDOB{$I^*_{ref}$}{$k_{tn}$}{$\tau_{dis}$}{$\frac{1}{J_{mn}s}$}{}{$k_{tn}$}{$J_{mn}s$}{$\frac{1}{k_{tn}}$}
+  \dobfiltro{$\frac{g}{s+g}$}{}{}
+  \draw[red,thick] (7.0,-.4)--(8.2,.4) (7.0,.4)--(8.2,-.4) (7.0,-2.1)--(8.2,-1.3) (7.0,-1.3)--(8.2,-2.1);
+  \node[above] at (1.6,0) {$I_{ref}$}; \node[below] at (6.3,0) {$C$}; \node[left] at (1,-2.2) {$I_{cmp}$};
+\end{tikzpicture}
+\caption{Lo schema nominale (pag.~7). I due blocchi barrati sono in serie e si semplificano: $\frac{1}{J_{mn}s}\cdot J_{mn}s=1$.}
+\label{fig:cancella}
+\end{figure}
+
+\textbf{Passo 1.} I blocchi $\frac{1}{J_{mn}s}$ e $J_{mn}s$ si semplificano: al sommatore della stima torna direttamente $C$ (Figura~\ref{fig:riduzione}, a sinistra). Con $I^*_{ref}=0$ si studia il solo effetto di $\tau_{dis}$ (sovrapposizione).
+
+\textbf{Passo 2.} Anche $\frac{1}{k_{tn}}$ e $k_{tn}$ si semplificano. Resta un anello con il filtro in retroazione \emph{positiva} (al centro). Il prof lo taglia: l'ingresso IN è $C$, l'uscita OUT è la compensazione che arriva al nodo:
+\[
+  \frac{OUT}{IN}=\frac{-\frac{g}{s+g}}{1-\frac{g}{s+g}}=\frac{-g}{s+g-g}=-\frac gs .
+\]
+
+\textbf{Passo 3.} Si richiude l'anello (a destra). $\tau_{dis}$ entra con il $-$ e $C$ torna indietro attraverso $-\frac gs$:
+\[
+  C=-\tau_{dis}-\frac gs\,C\quad\Rightarrow\quad
+  \boxed{\frac{C}{\tau_{dis}}=\frac{-1}{1+\frac gs}=-\frac{s}{s+g}.}
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.82,every node/.append style={transform shape}]
+  \node[sum] (d) at (1,0) {}; \draw[sig] (0,0) node[left]{$\tau_{dis}$}--node[pos=.7,below]{\sgn{-}}(d); \draw[sig] (d)--(5,0) node[right]{$C$};
+  \node[block] (k) at (1,-1.2) {$k_{tn}$}; \node[block] (ki) at (1,-3.6) {$\frac{1}{k_{tn}}$}; \node[block] (kn) at (2.7,-2.4) {$k_{tn}$}; \node[sum] (e) at (4.2,-2.4) {}; \node[block] (L) at (2.9,-4.6) {$\frac{g}{s+g}$};
+  \draw[sig] (k)--(d); \draw[sig] (ki)--(k); \ptn{(1,-2.4)} \draw[sig] (1,-2.4)--(kn); \draw[sig] (kn)--node[pos=.7,above]{\sgn{+}}(e); \draw[sig] (4.2,0)--node[pos=.9,right]{\sgn{-}}(e); \ptn{(4.2,0)} \draw[sig] (e)|-(L); \draw[sig] (L)-|(ki);
+  \begin{scope}[xshift=7.2cm]
+  \node[sum] (d) at (1,0) {}; \draw[sig] (0,0) node[left]{$\tau_{dis}$}--node[pos=.7,below]{\sgn{-}}(d); \draw[sig] (d)--(4.6,0) node[right]{$C$};
+  \node[sum] (e) at (3.8,-2) {}; \node[block] (L) at (2.4,-3.4) {$\frac{g}{s+g}$};
+  \draw[sig] (3.8,0)--node[pos=.45,right,red]{\scriptsize IN}node[pos=.85,right]{\sgn{-}}(e); \ptn{(3.8,0)} \draw[red,thick] (3.6,-.55)--(4,-.4) (3.6,-.68)--(4,-.53);
+  \draw[sig] (e)|-(L); \draw[sig] (L)-|(1,-2)--node[pos=.4,left,red]{\scriptsize OUT}(d); \draw[red,thick] (.8,-.95)--(1.2,-.8) (.8,-1.08)--(1.2,-.93); \draw[sig] (1,-2)--node[pos=.85,above]{\sgn{+}}(e); \ptn{(1,-2)}
+  \end{scope}
+  \begin{scope}[xshift=13.4cm]
+  \node[sum] (d) at (1,0) {}; \draw[sig] (0,0) node[left]{$\tau_{dis}$}--node[pos=.7,below]{\sgn{-}}(d); \draw[sig] (d)--(4,0) node[right]{$C$}; \node[block] (L) at (2.2,-1.6) {$-\frac gs$};
+  \draw[sig] (3.4,0)|-(L); \ptn{(3.4,0)} \draw[sig] (L)-|node[pos=.9,left]{\sgn{+}}(d);
+  \end{scope}
+\end{tikzpicture}
+\caption{La riduzione dello schema in tre passi (pag.~7--8). A sinistra: tolti $\frac{1}{J_{mn}s}$ e $J_{mn}s$. Al centro: l'anello tagliato fra IN e OUT. A destra: l'anello richiuso.}
+\label{fig:riduzione}
+\end{figure}
+
+\subsection{Il risultato}
+Il motore con il DOB equivale al motore nominale in cui il disturbo entra attraverso un filtro (Figura~\ref{fig:risultato}):
+\[
+  T(s)=\frac{s}{s+g},\qquad T(0)=0 .
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (i) at (0,0) {$I^*_{ref}$}; \node[block] (k) at (2,0) {$k_{tn}$}; \node[sum] (s) at (4.2,0) {}; \node[block] (m) at (6.4,0) {$\frac{1}{J_{mn}s}$}; \node[block] (f) at (2.2,1.5) {$\frac{s}{s+g}$};
+  \draw[sig] (i)--(k); \draw[sig] (k)--node[pos=.85,above]{\sgn{+}}(s); \draw[sig] (0,1.5) node[left]{$\tau_{dis}$}--(f); \draw[sig] (f)-|node[pos=.9,right]{\sgn{-}}(s); \draw[sig] (s)--node[below]{$C$}(m); \draw[sig] (m)--(8.4,0) node[right]{$\Omega$};
+\end{tikzpicture}\\[3mm]
+\includegraphics[width=.55\textwidth]{fig_it/reiezione.pdf}
+\caption{Il sistema equivalente con il DOB e il modulo del filtro che separa il disturbo dal comando (pag.~8), con $g=20$~rad/s.}
+\label{fig:risultato}
+\end{figure}
+
+\begin{enumerate}
+  \item Se $\tau_{dis}$ è \textbf{costante}: reiezione \textbf{totale}, perché $T(0)=0$.
+  \item Se $\tau_{dis}$ è a \textbf{frequenze sotto $g$}: \textbf{attenuazione}, tanto maggiore quanto più la frequenza è bassa.
+\end{enumerate}
+Sopra $g$, $|T|\approx1$: il disturbo passa come se il DOB non ci fosse.
+
+\begin{notafonti}
+A voce, per il punto~2, si sente ``total cancellation''. Negli appunti è scritto ``attenuation'', ed è giusto così: $|T(\jj\omega)|=\frac{\omega}{\sqrt{\omega^2+g^2}}$ è zero solo in $\omega=0$. A $\omega=g/10$, per esempio, vale circa $0{,}1$: resta il 10\% del disturbo.
+\end{notafonti}
+
+% =====================================================================
+\section{DOB o azione integrale?}
+\label{sec:confronto}
+
+\subsection{L'integratore: stesso effetto, legame complicato}
+La reiezione del disturbo costante si ottiene anche con un integratore. Che differenza c'è? Nell'anello con $C(s)=\frac{C^*(s)}{s}$ (Figura~\ref{fig:conint}) il controllore può dare a regime un'uscita costante $u(\infty)=d$ anche con errore nullo, $e(\infty)=0$, perché contiene il modo del disturbo: è il principio del modello interno della Lezione~17.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[sum] (a) at (1,0) {}; \node[block] (c) at (3.2,0) {$\frac{C^*(s)}{s}$}; \node[sum] (s) at (5.8,0) {}; \node[block] (p) at (7.8,0) {$P(s)$};
+  \draw[sig] (0,0)--node[pos=.6,above]{\sgn{+}}(a); \draw[sig] (a)--node[below]{\scriptsize$e(\infty)=0$}(c); \draw[sig] (c)--node[below]{\scriptsize$u(\infty)=d$}node[pos=.85,above]{\sgn{+}}(s); \draw[sig] (5.8,.9) node[above]{$d=$ cost}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(p); \draw[sig] (p)--(10,0) node[right]{$y$}; \draw[sig] (9.3,0)|-(1,-1.2)--node[pos=.8,left]{\sgn{-}}(a); \ptn{(9.3,0)}
+\end{tikzpicture}
+\caption{La reiezione del disturbo con l'integratore nel controllore (pag.~8).}
+\label{fig:conint}
+\end{figure}
+
+\[
+  |W_{DY}|=\left|\frac{P}{1+PC}\right|=\left|\frac{P}{1+\frac{PC^*}{s}}\right|=\left|\frac{sP}{s+PC^*}\right|,\qquad W_{DY}(0)=0 .
+\]
+Il disturbo costante è annullato. Ma a tutte le altre frequenze il legame fra $D$ e $Y$ è ``involved'': dipende da $P$ e $C^*$ insieme, attraverso un denominatore. Cambiando $C^*$ non si vede subito che cosa succede alla reiezione; ci possono essere anche amplificazioni.
+
+\begin{notafonti}
+Negli appunti $W_{DY}$ (pag.~8) e $Y/D$ (pag.~9) sono scritti senza segno. Siccome $d$ si sottrae, davanti c'è un $-$, come il prof stesso scrive a pag.~1 per $W_{dy}$. Qui uso i moduli, o il segno esplicito: le conclusioni non cambiano.
+\end{notafonti}
+
+\subsection{Il DOB per un processo qualunque}
+Un processo $P$ con disturbo matched è il caso $G_1=1$, $G_2=P$ (Figura~\ref{fig:dobP}). La copia di $G_1$ è un filo; serve $P^{-1}$ con un passa-basso $LPF(s)$ su entrambi i rami.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \draw[sig] (.2,1.9) node[left]{$u'$}--(1.1,1.9); \node[sum] (z) at (1.33,1.9) {}; \draw[sig] (1.33,2.6) node[above]{$d$}--node[right]{\sgn{-}}(z); \node[block] (pp) at (2.9,1.9) {$P$}; \draw[sig] (z)--(pp); \draw[sig] (pp)--(4.2,1.9) node[right]{$y$}; \node at (5.4,1.9) {$\equiv$}; \node[block] (q1) at (7.2,1.9) {$G_1=1$}; \node[sum] (z2) at (8.8,1.9) {}; \node[block] (q2) at (10.5,1.9) {$G_2=P$}; \draw[sig] (6,1.9)--(q1); \draw[sig] (q1)--(z2); \draw[sig] (8.8,2.6) node[above]{$d$}--node[right]{\sgn{-}}(z2); \draw[sig] (z2)--(q2); \draw[sig] (q2)--(12,1.9);
+  \begin{scope}[yshift=-.2cm]
+  \node (u) at (0,0) {$u$}; \node[sum] (s0) at (1.2,0) {}; \node[sum] (sd) at (6,0) {}; \node[block] (B) at (8,0) {$P$};
+  \node[block] (An) at (2.9,-1.6) {$1$}; \node[block] (f1) at (4.6,-1.6) {$LPF$}; \node[sum] (se) at (6,-1.6) {}; \node[block] (f2) at (7.6,-1.6) {$LPF$}; \node[block] (Bi) at (9.3,-1.6) {$P^{-1}$};
+  \draw[sig] (u)--node[pos=.7,above]{\sgn{+}}(s0); \draw[sig] (s0)--node[pos=.93,above]{\sgn{+}}(sd); \draw[sig] (6,.9) node[above]{$d$}--node[right]{\sgn{-}}(sd); \draw[sig] (sd)--(B); \draw[sig] (B)--(11,0) node[right]{$y$}; \ptn{(2,0)} \ptn{(10.5,0)}
+  \draw[sig] (2,0)|-(An); \draw[sig] (An)--(f1); \draw[sig] (f1)--node[pos=.7,above]{\sgn{+}}(se); \draw[sig] (10.5,0)|-(Bi); \draw[sig] (Bi)--(f2); \draw[sig] (f2)--node[pos=.7,above]{\sgn{-}}(se); \draw[sig] (se)|-node[pos=.75,below]{$\hat d$}(1.2,-2.7)--node[pos=.93,left]{\sgn{+}}(s0);
+  \node[red] at (3.7,-.75) {anello 1}; \node[green!50!black] at (8.4,-.8) {anello 2};
+  \end{scope}
+\end{tikzpicture}
+\caption{Il DOB per un processo generico: il disturbo matched come caso $G_1=1$ (sopra) e lo schema con i due anelli (sotto) (pag.~9).}
+\label{fig:dobP}
+\end{figure}
+
+Il grado relativo di $LPF$ deve essere almeno pari a quello di $P$: così $P^{-1}\cdot LPF$ è propria e si può realizzare (è lo stesso trucco del feedforward della Lezione~15).
+
+\textbf{Riduzione.} L'anello~1 è una retroazione positiva di $LPF$ su un filo: $\frac{1}{1-LPF}$. L'anello~2 riporta indietro $y$ attraverso $P^{-1}LPF$, con il segno $-$ (Figura~\ref{fig:dobPrid}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.93,every node/.append style={transform shape}]
+  \node (u) at (0,0) {$u$}; \node[sum] (a) at (1.1,0) {}; \node[sum] (b) at (2.2,0) {}; \node[block] (l) at (3.6,-1) {$LPF$}; \node[sum] (sd) at (6,0) {}; \node[block] (P) at (7.7,0) {$P$}; \node[block] (f) at (4,-2.1) {$LPF$}; \node[block] (pi) at (7,-2.1) {$P^{-1}$};
+  \draw[sig] (u)--node[pos=.7,above]{\sgn{+}}(a); \draw[sig] (a)--node[pos=.6,above]{\sgn{+}}(b); \draw[sig] (b)--(sd); \draw[sig] (4.8,0)|-(l); \ptn{(4.8,0)} \draw[sig] (l)-|node[pos=.85,right]{\sgn{+}}(b); \draw[sig] (6,.8) node[above]{$d$}--node[right]{\sgn{-}}(sd); \draw[sig] (sd)--(P); \draw[sig] (P)--(10,0) node[right]{$y$}; \draw[sig] (9.3,0)|-(pi); \ptn{(9.3,0)} \draw[sig] (pi)--(f); \draw[sig] (f)-|node[pos=.93,left]{\sgn{-}}(a);
+  \node at (5,-3) {$\equiv$};
+  \begin{scope}[yshift=-4.4cm]
+  \node (u) at (0,0) {$u$}; \node[sum] (a) at (1.1,0) {}; \node[block] (l) at (3.4,0) {$\frac{1}{1-LPF}$}; \node[sum] (sd) at (6,0) {}; \node[block] (P) at (7.7,0) {$P$}; \node[block] (f) at (5,-1.3) {$P^{-1}LPF$};
+  \draw[sig] (u)--node[pos=.7,above]{\sgn{+}}(a); \draw[sig] (a)--(l); \draw[sig] (l)--node[pos=.9,above]{\sgn{+}}(sd); \draw[sig] (6,.8) node[above]{$d$}--node[right]{\sgn{-}}(sd); \draw[sig] (sd)--(P); \draw[sig] (P)--(10,0) node[right]{$y$}; \draw[sig] (9.3,0)|-(f); \ptn{(9.3,0)} \draw[sig] (f)-|node[pos=.93,left]{\sgn{-}}(a);
+  \end{scope}
+\end{tikzpicture}
+\caption{La riduzione dei due anelli (pag.~9).}
+\label{fig:dobPrid}
+\end{figure}
+
+\textbf{Dal comando all'uscita} ($d=0$):
+\[
+  \frac YU=\frac{\frac{P}{1-LPF}}{1+\frac{P}{1-LPF}\,P^{-1}LPF}
+  =\frac{\frac{P}{1-LPF}}{\frac{1-LPF+LPF}{1-LPF}}=\boxed{P.}
+\]
+``I/O untouched!'': il DOB non cambia il legame fra comando e uscita. Il controllore si progetta su $P$ come se il DOB non ci fosse.
+
+\textbf{Dal disturbo all'uscita} ($u=0$; il ramo diretto è $-P$):
+\[
+  \frac YD=\frac{-P}{1+\frac{P}{1-LPF}\,P^{-1}LPF}=\boxed{-P\,(1-LPF).}
+\]
+Senza DOB sarebbe $-P$. Il fattore $1-LPF$ è tutto ciò che il DOB aggiunge. $P$ è dato, $LPF$ lo scelgo io: la reiezione si progetta direttamente, dando a $LPF$ la forma che serve per eliminare una certa zona dello spettro (Figura~\ref{fig:lpf}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.58\textwidth]{fig_it/lpf.pdf}
+\caption{Il filtro scelto e la reiezione che ne segue (pag.~9): dove $|LPF|\approx1$, $|1-LPF|$ è piccolo e il disturbo è attenuato. Esempio con $LPF=\frac{g}{s+g}$, $g=20$~rad/s, per cui $1-LPF=\frac{s}{s+g}$.}
+\label{fig:lpf}
+\end{figure}
+
+\begin{notafonti}
+Il prof dice che il DOB non è una retroazione ma un feedforward, e che non cambia poli e zeri. La frase vale nel senso di $Y/U=P$, che però usa l'ipotesi $\hat P=P$. Il DOB legge l'uscita $y$, quindi \emph{è} un anello, e con un modello sbagliato la dinamica cambia. Con processo vero $P$ e nominale $P_n$ lo stesso conto dà
+\[
+  \frac YU=\frac{P\,P_n}{P_n(1-LPF)+P\,LPF} :
+\]
+dove $LPF\approx1$ si ottiene $P_n$ (il sistema si comporta come il nominale), dove $LPF\approx0$ si ritrova $P$. La ``trasformazione'' nel motore nominale vale quindi \emph{sotto la banda del filtro}. E se $\hat P$ è molto lontano da $P$ bisogna controllare che quel denominatore non abbia radici instabili.
+\end{notafonti}
+
+% =====================================================================
+\section{Come si usa il DOB}
+\label{sec:uso}
+
+\subsection{I tre fatti chiave}
+\textbf{1. Il controllore si progetta sul nominale.} Il DOB trasforma il sistema dato in quello nominale; attorno al sistema compensato si chiude l'anello con $C$ (Figura~\ref{fig:Cdob}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[sum] (a) at (1,0) {}; \node[block] (c) at (2.8,0) {$C$}; \node[block] (p) at (5.6,0) {sistema\\compensato\\con DOB};
+  \draw[sig] (0,0)--node[pos=.6,above]{\sgn{+}}(a); \draw[sig] (a)--(c); \draw[sig] (c)--(p); \draw[sig] (p)--(8.2,0) node[right]{$y$}; \draw[sig] (7.6,0)|-(1,-1.3)--node[pos=.8,left]{\sgn{-}}(a); \ptn{(7.6,0)}
+\end{tikzpicture}
+\caption{Anello di controllo attorno al sistema compensato dal DOB (pag.~10).}
+\label{fig:Cdob}
+\end{figure}
+
+\textbf{2. Con l'integratore il progetto è più difficile.} Per i disturbi costanti di solito si usa $C=C^*\frac1s$ e si progetta $C^*$ su $P^*=\frac1sP$, che ha $90^\circ$ di ritardo in più a tutte le frequenze e una pendenza maggiore di 20~dB per decade (Figura~\ref{fig:bodeP}). $C^*$ deve essere più ``aggressivo'', cioè dare più anticipo di fase.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.95\textwidth]{fig_it/bode_P.pdf}
+\caption{$P$ e $P^*=P/s$ (pag.~10), scalati per avere la stessa pulsazione di attraversamento, come nel disegno del prof. Esempio con $P=\frac{20}{(s+2)(0{,}05s+1)}$: a $\omega_{gc}=15{,}7$~rad/s la fase di $P$ è $-121^\circ$, quella di $P^*$ è $-211^\circ$, oltre i $-180^\circ$.}
+\label{fig:bodeP}
+\end{figure}
+
+\begin{supporto}[Ripasso: il margine di fase]
+$\omega_{gc}$ è la pulsazione a cui il guadagno d'anello vale $1$ (0~dB). Il margine di fase è quanto manca a $-180^\circ$ in quel punto. Nell'esempio $P$ ha un margine di $59^\circ$, già buono. $P^*$ ha $-31^\circ$: con un guadagno puro sarebbe instabile, e $C^*$ deve recuperare circa $90^\circ$. Questo anticipo di fase costa guadagno alle alte frequenze, cioè rumore.
+\end{supporto}
+
+\textbf{3. Con il DOB non serve $\frac1s$ in $C(s)$.} Il disturbo costante lo elimina già il DOB. Quindi si può ottenere una \emph{banda più larga} ad anello chiuso con un \emph{controllore più semplice}. Il prof precisa che vale anche nell'approccio classico: finora non si è usato lo spazio di stato.
+
+\begin{center}
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & Azione integrale & DOB \\
+\midrule
+Disturbo costante & annullato & annullato \\
+Legame $D\to Y$ & $\frac{sP}{s+PC^*}$, complicato & $P(1-LPF)$, diretto \\
+Progetto di $C$ & su $P/s$ ($-90^\circ$) & su $P$ nominale \\
+Che cosa serve & niente modello del disturbo & modello nominale invertibile \\
+Limite & margini di stabilità & rumore di misura, errori di modello \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{Quanto può essere larga la banda del filtro}
+La prestazione è fissata dalla banda di $LPF$. Verrebbe voglia di spingerla sempre più in alto. \textbf{Problema: il rumore viene amplificato.} Il prof mostra solo il risultato (``we don't have time''; la dimostrazione è nel materiale su Stem). Il rumore $N$ si somma alla velocità misurata (Figura~\ref{fig:schemarumore}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[sum] (s0) at (1,0) {}; \node[block] (A) at (3.2,0) {$k_{tn}$}; \node[sum] (sd) at (5.3,0) {}; \node[block] (B) at (7.6,0) {$\frac{1}{J_{mn}s}$}; \node[above] at (7.6,.4) {\scriptsize$P$}; \node[sum] (sn) at (9.6,-.85) {};
+  \node[block] (An) at (3.2,-1.9) {$k_{tn}$}; \node[sum] (se) at (5.3,-1.9) {}; \node[block] (Bi) at (7.6,-1.9) {$J_{mn}s$}; \node[below] at (7.6,-2.3) {\scriptsize$P^{-1}$}; \node[block] (F) at (5.3,-3.4) {$LPF$}; \node[right] at (5.9,-3.4) {$L$}; \node[block] (K) at (3.2,-3.4) {$\frac{1}{k_{tn}}$};
+  \draw[sig] (0,0)--node[pos=.6,above]{\sgn{+}}(s0); \draw[sig] (s0)--(A); \draw[sig] (A)--node[pos=.8,above]{\sgn{+}}(sd); \draw[sig] (5.3,.9) node[above]{$\tau_{dis}$}--node[right]{\sgn{-}}(sd); \draw[sig] (sd)--(B); \draw[sig] (B)--(10.6,0) node[right]{$\omega$}; \draw[sig] (9.6,0)--node[pos=.6,left]{\sgn{+}}(sn); \ptn{(9.6,0)} \draw[sig] (11,-.85) node[right]{$N$}--node[pos=.8,above]{\sgn{+}}(sn); \draw[sig] (sn)|-(Bi); \draw[sig] (Bi)--node[pos=.8,above]{\sgn{-}}(se); \draw[sig] (1.9,0)|-(An); \ptn{(1.9,0)} \draw[sig] (An)--node[pos=.8,above]{\sgn{+}}(se); \draw[sig] (se)--(F); \draw[sig] (F)--(K); \node at (4.25,-4.1) {\scriptsize$\hat\tau_{dis}=\hat D$}; \draw[gray] (4.25,-3.92)--(4.25,-3.45); \draw[sig] (K)-|node[pos=.93,left]{\sgn{+}}(s0);
+\end{tikzpicture}
+\caption{Il rumore di misura $N$ sulla velocità entra nel DOB (pag.~11).}
+\label{fig:schemarumore}
+\end{figure}
+
+\[
+  \frac{\hat D}{N}=-\frac LP .
+\]
+
+\begin{supporto}[La dimostrazione]
+Con $I^*_{ref}=0$ la coppia nominale comandata è proprio $\hat D$. Quindi $\omega=P(\hat D-\tau_{dis})$ e
+\[
+  \hat D=L\bigl[\hat D-P^{-1}(\omega+N)\bigr]=L\bigl[\hat D-\hat D+\tau_{dis}-P^{-1}N\bigr]=L\,\tau_{dis}-\frac LP N .
+\]
+I due termini $\hat D$ si cancellano. La stima è il disturbo filtrato \emph{più} il rumore moltiplicato per $-L/P$.
+\end{supporto}
+
+Con $P=\frac1s$ (per semplicità $J_{mn}=1$) e $L=\frac{g}{s+g}$:
+\[
+  -\frac LP=-\frac{sg}{s+g}.
+\]
+È la derivata filtrata: alle alte frequenze il guadagno vale $g$, quindi \emph{cresce con la banda del filtro} (Figura~\ref{fig:rumore}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=.6\textwidth]{fig_it/rumore.pdf}
+\caption{Amplificazione del rumore per tre bande del filtro, $g_1<g_2<g_3$ (pag.~11). Valori di esempio: $3$, $20$ e $120$~rad/s.}
+\label{fig:rumore}
+\end{figure}
+
+\begin{oprof}
+La stima $\hat D$ va dritta nella corrente del motore. Basta un piccolo tremolio nella misura di velocità, con un filtro a banda molto larga, per avere una corrente rumorosa e un motore che vibra. È un compromesso fra velocità della stima (quanta banda di disturbo si elimina) e qualità della stima. Con un sensore poco rumoroso si può allargare la banda, altrimenti va ristretta, anche per tentativi. Il filtro di Kalman, che il corso non tratta, fa questo compromesso in modo ottimo, ma richiede la varianza dei rumori.
+\end{oprof}
+
+\begin{supporto}[Un esempio numerico completo]
+Motore vero: $k_t=0{,}9$, $J_m=1{,}2$, $B_m=0{,}5$. Modello nominale: $k_{tn}=J_{mn}=1$, $B_{mn}=0$. Il controllore è un semplice guadagno $C=5$, senza integratore. Riferimento di velocità $1$~rad/s; da $t=3$~s agisce $\tau_d=0{,}5$~N\,m (Figura~\ref{fig:sim}).
+\begin{itemize}
+  \item \textbf{Senza DOB} la velocità si ferma a $\frac{k_tC}{B_m+k_tC}=0{,}9$, per l'attrito. Con il disturbo scende a $\frac{k_tC-\tau_d}{B_m+k_tC}=0{,}8$.
+  \item \textbf{Con il DOB} arriva a $1$ e ci torna dopo il disturbo, per ogni $g$. Lo scarto massimo passa da $3{,}8\%$ ($g=5$) a $1{,}7\%$ ($g=20$) e $0{,}5\%$ ($g=100$).
+  \item La stima va a $\hat\tau_{dis}=1{,}11$, non a $0{,}5$: è il disturbo \emph{equivalente}. A regime $\tau_d+B_m\Omega-\Delta k\,I_{ref}=0{,}5+0{,}5+0{,}1\cdot1{,}11=1{,}11$.
+  \item Con un rumore sulla velocità di deviazione standard $0{,}001$~rad/s, quella della corrente è $0{,}010$, $0{,}025$ e $0{,}107$~A per $g=5$, $20$ e $100$ (contro $0{,}005$ senza DOB).
+\end{itemize}
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/sim_dob.pdf}
+\caption{Il DOB su un motore diverso dal modello (figura di supporto, simulazione con $\Ts=1$~ms). (a) Allargando la banda il disturbo si sente meno. (b) Ma la corrente diventa più rumorosa.}
+\label{fig:sim}
+\end{figure}
+
+\subsection{Usare la posizione al posto della velocità}
+Finora l'uscita era la velocità, ma di solito si misura la posizione. Basta una derivata in più (Figura~\ref{fig:posizione}): da $\vartheta$ a $\hat b$ serve $s\cdot sJ_{mn}=s^2J_{mn}$, una doppia derivata. Per renderla realizzabile il filtro deve essere del secondo ordine:
+\[
+  L(s)=\frac{g_2}{s^2+g_1s+g_2},\qquad
+  s^2J_{mn}\,L(s)=\frac{J_{mn}g_2\,s^2}{s^2+g_1s+g_2}\quad\text{(propria)}.
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[block] (A) at (2.6,0) {$k_t$}; \node[sum] (sd) at (4.6,0) {}; \node[block] (B) at (6.6,0) {$\frac{1}{J_ms+B_m}$}; \node[block] (I) at (9.4,0) {$\frac1s$};
+  \node[block] (An) at (2.6,-1.7) {$k_{tn}$}; \node[sum] (se) at (4.6,-1.7) {}; \node[block] (Bi) at (6.6,-1.7) {$sJ_{mn}$}; \node[block] (D) at (9.4,-1.7) {$s$}; \node[block] (F) at (4.6,-3.2) {$\frac{g_2}{s^2+g_1s+g_2}$};
+  \draw[sig] (0,0)--(A); \draw[sig] (A)--node[pos=.8,above]{\sgn{+}}(sd); \draw[sig] (4.6,.9) node[above]{$\tau_d$}--node[right]{\sgn{-}}(sd); \draw[sig] (sd)--(B); \draw[sig] (B)--node[above]{$\omega$}(I); \draw[sig] (I)--(11.6,0) node[right]{$\vartheta$}; \draw[sig] (11,0)|-(D); \ptn{(11,0)} \ptn{(1,0)} \draw[sig] (D)--(Bi); \draw[sig] (Bi)--node[pos=.8,above]{\sgn{-}}(se); \draw[sig] (1,0)|-(An); \draw[sig] (An)--node[pos=.8,above]{\sgn{+}}(se); \draw[sig] (se)--(F); \draw[sig] (F)--(1.6,-3.2) node[left]{$\hat{\hat\tau}_{dis}$};
+  \draw[dashed,gray] (8.2,0)--(8.2,-1.7); \draw[red,thick] (8.05,-1)--(8.35,-.7) (8.05,-.7)--(8.35,-1);
+\end{tikzpicture}
+\caption{Il DOB che usa la posizione al posto della velocità (pag.~11): il collegamento dalla velocità è barrato. Il doppio cappuccio indica una diversa versione filtrata del disturbo.}
+\label{fig:posizione}
+\end{figure}
+
+\begin{notafonti}
+Negli appunti (pag.~11) il denominatore è $s^2+sg_1-g_2$, con il $-$. A voce si sente ``plus''. Il segno giusto è il $+$: con il $-$ e $g_2>0$ il prodotto dei poli sarebbe negativo, quindi un polo sarebbe positivo e il filtro instabile. In più $L(0)$ varrebbe $-1$ invece di $1$.
+\end{notafonti}
+
+\begin{labesame}
+Due usi di questa lezione.
+\begin{itemize}
+  \item \textbf{Laboratorio.} Il prof annuncia che il compromesso banda--rumore si vedrà negli esperimenti, riducendo $g$. Sul QUBE si misura la posizione con un encoder, quindi serve la forma con il filtro del secondo ordine, e il rumore da amplificare è quello di quantizzazione (Lezione~9). Il QUBE è comandato in tensione: vale la Nota~2 della Sezione~\ref{sec:tensione}. (Il collegamento con il QUBE è mio, non del prof.)
+  \item \textbf{Esame.} Da saper rifare alla lavagna: lo schema del DOB, $d=a-b$, il disturbo equivalente, il conto che porta a $-\frac{s}{s+g}$, $\frac YU=P$ e $\frac YD=-P(1-LPF)$, il confronto con l'integrale.
+\end{itemize}
+\end{labesame}
+
+\subsection{Che cosa viene dopo}
+Tutto questo si trasporta nelle variabili di stato: nella prossima lezione arriva l'\textbf{osservatore di ingressi inaccessibili} (inaccessible input observer). Lavora come il DOB e dà un disturbo equivalente ``in a framework that is cleaner''.
+
+Il prof annuncia anche tre articoli che caricherà, con applicazioni del disturbo equivalente: la compensazione dei ritardi, la tensione di alimentazione variabile nei gruppi di continuità (UPS), l'uso di accelerometri al posto di altri sensori per misurare l'accelerazione. Le istruzioni complete per il laboratorio arriveranno dopo, al più tardi il giorno stesso.
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Un disturbo costante lascia con un PD un errore $-d/k_1$, che un integratore elimina al prezzo di $90^\circ$ di fase, mentre l'osservatore dei disturbi lo stima come differenza $d=a-b$ fra la coppia comandata (copia di $G_1$) e quella ricavata dall'uscita (inversa di $G_2$) e lo cancella dal comando, usando solo parametri nominali perché tutti gli errori di modello finiscono nel disturbo equivalente $\tau_{dis}=\tau_d+\Delta J\,s\Omega+B_m\Omega-\Delta k\,I_{ref}+F$. La derivata necessaria si rende realizzabile con un passa-basso, che lascia passare il disturbo solo attraverso $\frac{s}{s+g}$ (zero per i disturbi costanti) e in generale dà $\frac YU=P$ e $\frac YD=-P(1-LPF)$, così il controllore si progetta sul processo nominale senza integratore e la banda del filtro è un compromesso fra reiezione del disturbo e amplificazione del rumore di misura, $\frac{\hat D}{N}=-\frac LP$.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Derivazione)} Doppio integratore con PD e disturbo costante sottratto al comando: ricava $W_{dy}(s)$ e l'errore a regime. Come dipende da $k_1$?
+  \item \emph{(Definizione)} Disegna l'osservatore dei disturbi per $G_1$ e $G_2$ in serie e spiega ogni ramo. Quali sono i tre limiti?
+  \item \emph{(Applicazione)} Perché nel motore comandato in tensione la coppia di disturbo si può trattare come matched? Quale ipotesi serve sulla parte elettrica?
+  \item \emph{(Derivazione)} Scrivi il disturbo equivalente $\tau_{dis}$ e dimostra che il motore vero equivale a quello nominale con $\tau_{dis}$. Perché $\Delta k\,I_{ref}$ ha il segno $-$?
+  \item \emph{(Perché succede)} Perché bisogna filtrare anche il ramo dell'ingresso, e non solo quello dell'uscita?
+  \item \emph{(Derivazione)} Ricava $\frac{C}{\tau_{dis}}=-\frac{s}{s+g}$. Che cosa succede a un disturbo costante, a uno lento e a uno molto più veloce di $g$?
+  \item \emph{(Applicazione numerica)} Con $g=50$~rad/s, quanta parte di un disturbo sinusoidale a $5$~rad/s arriva all'inerzia? E a $500$~rad/s?
+  \item \emph{(Derivazione)} Per un processo generico dimostra che $\frac YU=P$ e $\frac YD=-P(1-LPF)$. Quale ipotesi hai usato sul modello?
+  \item \emph{(Errore tipico)} ``Per eliminare meglio i disturbi basta alzare $g$ quanto si vuole.'' Perché è sbagliato? Usa $\frac{\hat D}{N}$.
+  \item \emph{(Legame con i laboratori)} In laboratorio misuri solo la posizione. Come cambia il DOB, e perché il filtro del primo ordine non basta più?
+\end{enumerate}
+
+\end{document}

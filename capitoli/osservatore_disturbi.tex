@@ -1,0 +1,119 @@
+\inizio[8pt]
+\newpage
+\section{L'osservatore dei disturbi (DOB)}
+\etichetta{osservatore_disturbi}
+\lezione{L19}
+\compatto
+
+\paragraph{L'idea.} è la terza strada del mantra (Unità \ref{cu:mantra}, cap.~\ref{c:mantra}): stimare il disturbo e cancellarlo (DOB:
+\emph{disturbance observer}). Due blocchi in serie, $G_1$ e $G_2$, e un disturbo che si sottrae nel
+mezzo; $a$ esce da $G_1$, $b$ entra in $G_2$:
+\begin{equation}
+  b=a-d
+  \;\freccia\;
+  d=a-b .
+\end{equation}
+``Look at this impressive computation'': tutta l'idea è questa sottrazione. $a$ e $b$ non si misurano,
+ma si ricostruiscono da ciò che si conosce, l'ingresso $u$ e l'uscita $y$.
+
+\medskip
+\noindent
+\begin{minipage}{0.42\textwidth}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item $\hat a$: lo stesso ingresso $u$ in una copia $\hat G_1$;
+  \item $\hat b$: da $y=G_2b$ segue $b=G_2^{-1}y$, cioè l'uscita passa per l'inversa $\hat G_2^{-1}$;
+  \item $\hat d=\hat a-\hat b$.
+\end{itemize}
+In numeri (non detto dal prof): comando $10$ e il sistema si muove come se ricevesse $7$, quindi
+qualcosa ne toglie $3$. Da lì in poi comando $3$ in più.
+\end{minipage}\hfill
+\begin{minipage}{0.55\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (up) at (0,0) {$u'$};
+  \node[sum] (s0) at (0.85,0) {};
+  \node[block] (g1) at (2.75,0) {$G_1$};
+  \node[sum] (sd) at (4.35,0) {};
+  \node[block] (g2) at (5.95,0) {$G_2$};
+  \node (y) at (7.8,0) {$y$};
+  \node[block] (h1) at (2.75,-1.2) {$\hat G_1$};
+  \node[sum] (se) at (4.35,-1.2) {};
+  \node[block] (h2) at (5.95,-1.2) {$\hat G_2^{-1}$};
+  \node[block] (kc) at (2.75,-2.25) {$\hat G_1^{-1}$};
+  \draw[sig] (up) -- (s0);
+  \draw[sig] (s0) -- node[pos=0.3, above] {$u$} coordinate[pos=0.55] (pu) (g1); \fill (pu) circle (1pt);
+  \draw[sig] (g1) -- node[above] {$a$} (sd);
+  \draw[sig] (4.35,0.75) node[above] {$d$} -- node[pos=0.8, right] {$-$} (sd);
+  \draw[sig] (sd) -- node[above] {$b$} (g2);
+  \draw[sig] (g2) -- coordinate[pos=0.5] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (pu) |- (h1); \draw[sig] (h1) -- node[above] {$\hat a$} (se);
+  \draw[sig] (py) |- (h2);
+  \draw[sig] (h2) -- node[above] {$\hat b$} node[pos=0.85, below] {$-$} (se);
+  \draw[sig] (se) |- node[pos=0.75, below] {$\hat d$} (kc);
+  \draw[sig] (kc) -| (s0);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{La compensazione.} un disturbo che entra dopo $G_1$ equivale a $-G_1^{-1}d$ che entra
+\emph{prima} di $G_1$, perché $G_1(u-G_1^{-1}d)=G_1u-d$. Quindi si somma al comando
+$\hat G_1^{-1}\hat d$; con modelli esatti $\hat d=d$ e
+\begin{equation}
+  u=u'+\hat G_1^{-1}\,\hat d
+  \;\freccia\;
+  b=G_1u-d=G_1u'+d-d=G_1u':
+\end{equation}
+fra $u'$ e $y$ resta $G_1G_2$ senza disturbo. ``Magic.''
+
+\paragraph{I limiti.} (1) $G_1$ e $G_2$ devono essere noti (si aggira nel cap.~\ref{c:disturbo_equivalente}\stessaunita{disturbo_equivalente}); (2) $G_2$ deve essere
+invertibile, con un'inversa stabile (niente zeri instabili, Unità \ref{u:zeri_instabili}) e realizzabile, cioè propria (si
+risolve con un filtro, cap.~\ref{c:filtro_dob}\stessaunita{filtro_dob}); (3) $G_1$ deve essere invertibile, per la compensazione. E il
+disturbo deve essere \emph{matched}, cioè entrare dallo stesso punto del comando, o potersi riportare
+lì (Unità \ref{cu:disturbi_schema}, cap.~\ref{c:disturbi_schema}).
+
+\paragraph{Il motore comandato in tensione ha un disturbo matched.} la coppia di disturbo $\tau_d$ entra
+dopo la parte elettrica, ma con l'induttanza trascurabile ($L_a\simeq0$) si sposta a ritroso in tre passi:
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (v) at (0,0) {$V_a$};
+  \node[sum, densely dashed] (s3) at (1.2,0) {};
+  \node[sum] (sb) at (2.3,0) {};
+  \node[sum, densely dashed] (s2) at (3.4,0) {};
+  \node[block] (r) at (4.6,0) {$\frac1R$};
+  \node[sum, densely dashed] (s1) at (6.1,0) {};
+  \node[block] (k) at (7.3,0) {$k_t$};
+  \node[sum] (st) at (8.8,0) {};
+  \node[block] (m) at (10.3,0) {$\frac{1}{Js+B}$};
+  \node (w) at (12.4,0) {$\Omega$};
+  \node[block] (e) at (6.1,-1) {$k_t$};
+  \draw[sig] (v) -- (s3); \draw[sig] (s3) -- (sb); \draw[sig] (sb) -- (s2); \draw[sig] (s2) -- (r);
+  \draw[sig] (r) -- node[above] {$I$} (s1); \draw[sig] (s1) -- (k);
+  \draw[sig] (k) -- node[above] {$\tau$} (st); \draw[sig] (st) -- (m);
+  \draw[sig] (m) -- coordinate[pos=0.5] (pw) (w); \fill (pw) circle (1pt);
+  \draw[sig] (pw) |- (e); \draw[sig] (e) -| node[pos=0.93, right] {$-$} (sb);
+  \draw[sig] (8.8,0.75) node[above] {$\tau_d$} -- node[pos=0.8, right] {$-$} (st);
+  \draw[sig, densely dashed] (6.1,0.75) node[above] {(1) $I_d=\frac{\tau_d}{k_t}$}
+    -- node[pos=0.8, right] {$-$} (s1);
+  \draw[sig, densely dashed] (3.4,0.75) node[above] {(2) $V_d=R\,I_d$}
+    -- node[pos=0.8, right] {$-$} (s2);
+  \draw[sig, densely dashed] (1.2,0.75) node[above] {(3) $V_d$}
+    -- node[pos=0.8, right] {$-$} (s3);
+\end{tikzpicture}
+\end{center}
+(1) prima di $k_t$ è una corrente; (2) prima di $\frac1R$ è una tensione (con l'induttanza servirebbe
+$V_d=(R+sL_a)I_d$, una derivata); (3) due sommatori consecutivi si scambiano. Le tre posizioni sono
+alternative. Quindi, con il modello dell'Unità \ref{cu:parte_nota}, cap.~\ref{c:parte_nota}:
+\begin{equation}
+  V_d=\frac{R}{k_t}\,\tau_d
+  \;\freccia\;
+  G_1=1,\qquad G_2=\frac{\Omega}{V_a}=\frac{k_t}{RJs+RB+k_t^2}=\frac{k}{s+p}.
+\end{equation}
+Negli appunti (pag.~3) il denominatore è $RJs+B+k_t^2$: manca $R$ davanti a $B$, un refuso ($RB$ e
+$k_t^2$ sono omogenei, $B$ e $k_t^2$ no).
+
+\begin{soluzione}[Osservatore dei disturbi]
+$\hat d=\hat G_1u-\hat G_2^{-1}y$ (quello che il sistema dovrebbe fare meno quello che fa) e
+$u=u'+\hat G_1^{-1}\hat d$: da $u'$ a $y$ si vede $G_1G_2$ senza disturbi.
+\end{soluzione}
+

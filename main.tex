@@ -25,11 +25,11 @@
 \usepackage{multicol}
 \setlength{\cftbeforesecskip}{0pt}
 \setlength{\cftbeforepartskip}{0pt plus 1pt}
-\renewcommand{\cftpartfont}{\normalsize\bfseries}
-\renewcommand{\cftpartpagefont}{\normalsize\bfseries}
+\renewcommand{\cftpartfont}{\small\bfseries}
+\renewcommand{\cftpartpagefont}{\small\bfseries}
 \cftsetrmarg{2.55em plus 1fil} % righe a bandiera: niente spazi dilatati nelle colonne strette
 \makeatletter
-\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\small\@starttoc{toc}\end{multicols}}
+\newcommand{\indice}{\section*{\contentsname}\begin{multicols}{2}\footnotesize\@starttoc{toc}\end{multicols}}
 \makeatother
 \makeatletter
 \AtBeginDocument{%
@@ -283,4 +283,17 @@
 \input{capitoli/poli_stimatore.tex}%
 \input{capitoli/massa_stimatore.tex}%
 \input{capitoli/stato_stimato_disturbi.tex}%
+\input{capitoli/prezzo_integrale.tex}%
+\input{capitoli/osservatore_disturbi.tex}%
+\input{capitoli/disturbo_equivalente.tex}%
+\input{capitoli/filtro_dob.tex}%
+\input{capitoli/dob_o_integrale.tex}%
+\input{capitoli/banda_dob.tex}%
+\input{capitoli/ingresso_inaccessibile.tex}%
+\input{capitoli/motore_aumentato.tex}%
+\input{capitoli/stimatore_saturazione.tex}%
+\input{capitoli/motore_tensione_aumentato.tex}%
+\input{capitoli/modello_semplificato.tex}%
+\input{capitoli/progetto_a_mano.tex}%
+\input{capitoli/laboratorio_2.tex}%
 \end{document}

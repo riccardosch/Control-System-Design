@@ -1,0 +1,742 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[italian]{babel}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{geometry}
+\geometry{margin=2.5cm}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,decorations.pathreplacing,calc,patterns,decorations.pathmorphing}
+\usepackage[hidelinks]{hyperref}
+
+% ---------- macro ----------
+\newcommand{\e}{\mathrm{e}}
+\newcommand{\jj}{\mathrm{j}}
+\newcommand{\Ts}{T}
+\newcommand{\matlab}[1]{\texttt{#1}}
+\newcommand{\Lap}{\mathcal{L}}
+\newcommand{\Zt}{\mathcal{Z}}
+\newcommand{\Tc}{\mathcal{T}}
+\newcommand{\Rm}{\mathcal{R}}
+\newcommand{\Om}{\mathcal{O}}
+
+% ---------- ambienti ----------
+\theoremstyle{definition}
+\newtheorem{definizione}{Definizione}[section]
+\newtheorem{esempio}[definizione]{Esempio}
+\theoremstyle{plain}
+\newtheorem{teorema}[definizione]{Teorema}
+\theoremstyle{remark}
+\newtheorem{osservazione}[definizione]{Osservazione}
+\newtheorem*{oprof}{Osservazione del professore}
+\newtheorem*{altreparole}{In altre parole}
+\newtheorem*{labesame}{Laboratorio / esame}
+\newtheorem*{supporto}{Spiegazione di supporto}
+\newtheorem*{notafonti}{Nota sulle fonti}
+
+\tikzset{
+  sum/.style={draw, circle, inner sep=0pt, minimum size=4.5mm},
+  block/.style={draw, rectangle, minimum height=8mm, minimum width=11mm, align=center},
+  sig/.style={-{Stealth[length=2mm]}},
+  every node/.append style={font=\small},
+}
+\newcommand{\campionatore}[3]{%
+  \draw (#1,#2) -- ++(0.25,0); \draw[thick] (#1+0.25,#2) -- ++(0.45,0.28);
+  \node[below] at (#1+0.45,#2-0.05) {#3};}
+
+
+% ---------- schemi ----------
+\newcommand{\sgn}[1]{\scriptsize$#1$}
+\newcommand{\ptn}[1]{\fill #1 circle (1.2pt);}
+% \schemaDOB{ingresso}{A}{disturbo}{B}{uscita}{An}{Binv}{filtro}{comp}{extra}: gli ultimi tre in \dobfin
+\newcommand{\schemaDOB}[8]{%
+  \node[left] at (0,0) {#1};
+  \node[sum] (s0) at (1,0) {}; \node[block] (A) at (3.2,0) {#2}; \node[sum] (sd) at (5.3,0) {};
+  \node[block] (B) at (7.6,0) {#4}; \node[block] (An) at (3.2,-1.7) {#6}; \node[sum] (se) at (5.3,-1.7) {};
+  \node[block] (Bi) at (7.6,-1.7) {#7}; \node[block] (Kc) at (3.2,-3.2) {#8};
+  \draw[sig] (0,0) -- node[pos=.6,above]{\sgn{+}} (s0); \draw[sig] (s0) -- (A);
+  \draw[sig] (A) -- node[pos=.8,above]{\sgn{+}} (sd); \draw[sig] (5.3,.95) node[above]{#3} -- node[pos=.7,right]{\sgn{-}} (sd);
+  \draw[sig] (sd) -- (B); \draw[sig] (B) -- (10.2,0) node[right]{#5};
+  \ptn{(1.9,0)} \ptn{(9.4,0)}
+  \draw[sig] (1.9,0) |- (An); \draw[sig] (An) -- node[pos=.8,above]{\sgn{+}} (se);
+  \draw[sig] (9.4,0) |- (Bi); \draw[sig] (Bi) -- node[pos=.8,above]{\sgn{-}} (se);
+  \draw[sig] (Kc) -| node[pos=.92,left]{\sgn{+}} (s0);}
+\newcommand{\dobdiretto}[1]{\draw[sig] (se) |- node[pos=.75,below]{#1} (Kc);}
+\newcommand{\dobfiltro}[3]{\node[block] (F) at (5.3,-3.2) {#1}; \draw[sig] (se) -- node[right]{#3} (F); \draw[sig] (F) -- node[below]{#2} (Kc);}
+
+\title{Progettazione dei Sistemi di Controllo (CSD)\\[2mm]
+\large Lezione 20 --- Il disturbo come stato: l'osservatore di ingressi inaccessibili\\ e il modello aumentato $3\times3$ del motore}
+\author{Appunti rielaborati dalla lezione del Prof.\ Roberto Oboe}
+\date{Dicembre 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+
+% =====================================================================
+\section*{Notazione}
+\addcontentsline{toc}{section}{Notazione}
+\begin{center}
+\begin{tabular}{@{}ll@{}}
+\toprule
+Simbolo & Significato \\
+\midrule
+UI & ingresso inaccessibile (unaccessible input): il disturbo \\
+UIO & osservatore di ingressi inaccessibili (unaccessible input observer) \\
+DYN & sistema dinamico senza ingressi che genera il disturbo \\
+$x=[x_1\;x_2\;x_3]^T$ & stato aumentato: posizione $\vartheta$, velocità $\omega$, disturbo \\
+$I_d$, $V_d$ & disturbo riportato all'ingresso, come corrente o come tensione \\
+$V_f$, $V_{bemf}$ & attrito e forza controelettromotrice, come tensioni d'ingresso \\
+$V_{deq}=V_d+V_f+V_{bemf}$ & disturbo equivalente in tensione \\
+$F,G,H$ & matrici del sistema aumentato $3\times3$ (tempo continuo) \\
+$F^*,G^*,H^*$ & le stesse, ristrette ai primi due stati ($2\times2$) \\
+$F_1$, $F_2$ & modelli senza attrito, e senza attrito né forza controelettromotrice \\
+pedice $n$ & valori nominali, cioè scelti per il modello \\
+$\Sigma$, $\Sigma^*$ & sistema aumentato e sistema $2\times2$ \\
+$u_{ns}$, $u_s$, $M$ & comando prima e dopo la saturazione, limite dell'attuatore \\
+$\Om$, $\Rm$ & matrici di osservabilità e di raggiungibilità \\
+$J_m$, $B_m$, $k_t$, $R$ & inerzia, attrito viscoso, costante di coppia, resistenza \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Corrispondenza dei simboli.} Per il motore in tensione il prof scrive $J$ e $B$ senza pedice: sono $J_m$ e $B_m$. L'asterisco ha due usi, come negli appunti: $F^*$ è una sottomatrice, $x^*$ è un riferimento. $\Ts$ è il periodo di campionamento.
+
+% =====================================================================
+\section*{Obiettivi della lezione}
+\addcontentsline{toc}{section}{Obiettivi della lezione}
+\begin{itemize}
+  \item Trattare il disturbo come l'uscita di un sistema dinamico e aggiungerlo allo stato.
+  \item Capire perché basta quasi sempre il modello più semplice, $\dot d=0$.
+  \item Scrivere il modello aumentato $3\times3$ del motore, in corrente e in tensione, e verificarne osservabilità e raggiungibilità.
+  \item Sapere quale comando dare allo stimatore quando l'attuatore satura, e perché.
+  \item Progettare retroazione, stimatore e compensazione del disturbo: lo schema del Laboratorio~2.
+  \item Semplificare il modello del motore, lasciando che lo stimatore metta nel disturbo ciò che manca.
+\end{itemize}
+
+% =====================================================================
+\section*{Dove siamo e perché}
+\addcontentsline{toc}{section}{Dove siamo e perché}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione: serve a orientarsi.
+
+\begin{itemize}
+  \item \textbf{Lezione~18}: con un disturbo costante lo stimatore $2\times2$ sbaglia, e la massa si ferma nel posto sbagliato. Il motivo: lo stimatore non sa che esiste un disturbo.
+  \item \textbf{Lezione~19}: il DOB stima il disturbo con funzioni di trasferimento e lo cancella dal comando.
+  \item \textbf{Oggi}: le due cose si uniscono. Si \emph{dice} allo stimatore che esiste un disturbo, aggiungendolo allo stato. Una sola macchina dà posizione, velocità e disturbo.
+\end{itemize}
+È il modello $3\times3$ ``motore più disturbo'' che il prof ha annunciato per l'esame nella Lezione~6. Ripassi da zero nel punto in cui servono: rango, sottospazio raggiungibile e forma di Kalman, saturazione.
+\end{supporto}
+
+% =====================================================================
+\section{Il disturbo come ingresso inaccessibile}
+\label{sec:ui}
+
+\subsection{Definizione}
+\begin{definizione}[Ingresso inaccessibile]
+È un ingresso del sistema che non si può né manipolare né misurare direttamente.
+\end{definizione}
+L'esempio del prof è la temperatura della superficie del Sole. Ha un effetto sull'atmosfera, ma non la posso misurare direttamente e non la posso cambiare. Ne vedo solo gli effetti.
+
+\subsection{L'idea: un generatore senza ingressi}
+Per poterlo stimare, si pensa il disturbo come \emph{generato da un sistema dinamico senza ingressi} (DYN). Nello schema del DOB, il disturbo che entra fra $G_1$ e $G_2$ esce da questo generatore (Figura~\ref{fig:dyn}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[block] (a) at (2,0) {$G_1$}; \node[sum] (s) at (4.2,0) {}; \node[block] (b) at (6.2,0) {$G_2$}; \node[block] (d) at (2.6,1.4) {DYN};
+  \draw[sig] (.3,0)--(a); \draw[sig] (a)--node[pos=.8,above]{\sgn{+}}(s); \draw[sig] (d)-|node[pos=.3,above]{UI}node[pos=.8,right]{$d$}node[pos=.93,left]{\sgn{-}}(s); \draw[sig] (s)--(b); \draw[sig] (b)--(8,0);
+\end{tikzpicture}
+\caption{Il disturbo come uscita di un sistema dinamico senza ingressi (pag.~1).}
+\label{fig:dyn}
+\end{figure}
+
+\begin{altreparole}
+Un sistema senza ingressi non è ``spento'': si muove da solo a partire dallo stato iniziale, come un pendolo lasciato andare. Se so che forma ha il movimento (un seno, una costante) mi basta scoprire lo stato in un istante per conoscerlo sempre. Stimare il disturbo diventa stimare uno stato, e questo lo sappiamo fare (Lezione~18).
+\end{altreparole}
+
+\subsection{Solo disturbi matched}
+I disturbi possono entrare ovunque. Il prof sceglie una strada semplificata, ispirata al DOB: il disturbo è \emph{matched}, cioè entra dove entra il comando (Figura~\ref{fig:uio}). Lo stimatore riceve ingresso e uscita del processo e stima lo stato completo, fatto di due pezzi:
+\[
+  \begin{bmatrix}x_D\\x\end{bmatrix}\quad
+  \begin{array}{l}\leftarrow\text{stati del generatore del disturbo}\\\leftarrow\text{stati del processo}\end{array}
+\]
+Il disturbo è una combinazione degli stati $x_D$. Se si può osservare da ingresso e uscita, lo si somma al comando e lo si cancella (le due croci rosse).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[sum] (c) at (1,0) {}; \node[sum] (s) at (4.6,0) {}; \node[block] (p) at (6.6,0) {$P$\\[-1mm]\scriptsize$x$}; \node[block] (d) at (3,1.4) {DYN\\[-1mm]\scriptsize$x_D$}; \node[block] (e) at (4.6,-1.6) {EST};
+  \draw[sig] (0,0)--(c); \draw[sig] (c)--node[pos=.6,above]{$u$}(s); \draw[sig] (d)-|node[pos=.3,above]{UI}node[pos=.93,right]{\sgn{-}}(s); \draw[sig] (s)--(p); \draw[sig] (p)--(9,0) node[right]{out}; \ptn{(2,0)} \node[above] at (1.7,0) {in}; \draw[sig] (2,0)|-(e); \ptn{(8.2,0)} \draw[sig] (8.2,0)|-(e);
+  \draw[sig] (e)--node[right]{$\hat x_D,\hat x$}(4.6,-2.9)-|node[pos=.2,below]{$\widehat{UI}$}node[pos=.95,left]{\sgn{+}}(c);
+  \draw[red,thick] (4.45,.45)--(4.75,.75) (4.45,.75)--(4.75,.45) (.85,-.75)--(1.15,-.45) (.85,-.45)--(1.15,-.75);
+\end{tikzpicture}
+\caption{Lo stimatore ricostruisce anche il disturbo, che viene sommato al comando per cancellarlo (pag.~1).}
+\label{fig:uio}
+\end{figure}
+
+\subsection{Le due ipotesi}
+\begin{enumerate}
+  \item Bisogna conoscere la \textbf{struttura} del sistema DYN che genera l'ingresso inaccessibile.
+  \item Gli \textbf{stati di DYN} devono essere \textbf{osservabili} dall'ingresso e dall'uscita.
+\end{enumerate}
+
+\subsection{Un esempio: il disturbo sinusoidale}
+Sia $UI=A\sin(\omega t+\varphi)$. Lo genera un sistema autonomo, cioè senza ingressi:
+\[
+  \begin{bmatrix}\dot x_1\\\dot x_2\end{bmatrix}=\begin{bmatrix}0&\omega\\-\omega&0\end{bmatrix}\begin{bmatrix}x_1\\x_2\end{bmatrix}\qquad\text{per un certo stato iniziale.}
+\]
+
+\begin{supporto}[Verifica]
+Provo $x_1=A\sin(\omega t+\varphi)$ e $x_2=A\cos(\omega t+\varphi)$. Allora $\dot x_1=A\omega\cos(\omega t+\varphi)=\omega x_2$ e $\dot x_2=-A\omega\sin(\omega t+\varphi)=-\omega x_1$: sono le due righe. Lo stato iniziale è $x(0)=[A\sin\varphi\;\;A\cos\varphi]^T$: ampiezza e fase stanno \emph{nello stato iniziale}, $\omega$ sta \emph{nella matrice}.
+\end{supporto}
+
+Gli autovalori sono $\pm\jj\omega$, perché $\det(sI-F)=s^2+\omega^2$, e i modi $\e^{\pm\jj\omega t}$: combinandoli si ottengono seni di qualunque ampiezza e fase. Se l'osservatore asintotico esiste (piena osservabilità), l'errore di stima va a zero:
+\[
+  \begin{bmatrix}e_{x_1}\\e_{x_2}\end{bmatrix}\to\begin{bmatrix}0\\0\end{bmatrix}\qquad\text{per }t\to\infty .
+\]
+Dopo un po' la stima raggiunge il seno vero, qualunque siano $A$ e $\varphi$ (Figura~\ref{fig:seno}). Ma $\omega$ \textbf{bisogna conoscerla}.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[xscale=1.1]
+  \draw[sig] (-.3,0)--(6.6,0) node[right]{$t$}; \draw[sig] (0,-1.3)--(0,1.5);
+  \draw[thick,domain=0:6.2,samples=100] plot (\x,{sin(deg(2*\x))}); \draw[thick,dashed,blue,domain=0:6.2,samples=100] plot (\x,{(1-exp(-.7*\x))*sin(deg(2*\x))});
+  \foreach \x in {.8,2.4,4,5.6} {\fill ({\x},{sin(deg(2*\x))}) +(-1.5pt,-1.5pt) rectangle +(1.5pt,1.5pt); \draw[blue,fill=white] ({\x},{(1-exp(-.7*\x))*sin(deg(2*\x))}) circle (1.6pt);}
+  \node at (4.6,1.5) {\scriptsize vero (quadrati), \color{blue}stimato (cerchi)};
+\end{tikzpicture}
+\caption{La stima di un disturbo sinusoidale di frequenza nota raggiunge ampiezza e fase vere (pag.~2, andamento qualitativo).}
+\label{fig:seno}
+\end{figure}
+
+\begin{oprof}
+Esistono estensioni non lineari che stimano anche $\omega$, ma sono ``very much complicated''. E con questa struttura si stima una sola frequenza alla volta.
+\end{oprof}
+
+% =====================================================================
+\section{Il modello di ordine zero}
+\label{sec:zero}
+
+\subsection{Perché rinunciare al modello perfetto}
+Un modello completo del disturbo è spesso:
+\begin{itemize}
+  \item \textbf{impossibile}: $\omega$ non si conosce (per esempio la vibrazione di una macchina che ruota a velocità ignota);
+  \item \textbf{inutile}: $\omega$ può cambiare nel tempo.
+\end{itemize}
+Conviene scambiare la corrispondenza perfetta con un modello \emph{più semplice e più generale}. Il più usato è il \textbf{modello di ordine zero} (zero-order model):
+\[
+  \boxed{\dot d(t)=0\quad\Rightarrow\quad d=\text{cost}.}
+\]
+È un integratore con ingresso nullo: l'uscita resta al valore iniziale. ``Seems to be really too simple'', ma funziona anche per disturbi \emph{lentamente variabili}.
+
+\subsection{Perché funziona anche se il disturbo cambia}
+Il ragionamento del prof ha tre passi (Figura~\ref{fig:stima}):
+\begin{enumerate}
+  \item \textbf{$d$ costante}. La stima parte da $\hat d(0)=0$ e raggiunge $d$ in modo esponenziale, con errore finale nullo.
+  \item \textbf{$d$ a gradini}. Se lo stimatore è abbastanza veloce, su ogni gradino raggiunge il nuovo valore. Quello diventa lo stato iniziale per il gradino successivo.
+  \item \textbf{$d$ lentamente variabile}. La stima insegue. L'errore è legato alla \emph{differenza di velocità} fra lo stimatore e il disturbo.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/stima_d.pdf}
+\caption{La stima di un disturbo con il modello di ordine zero (pag.~3). Andamento qualitativo, con una stima del primo ordine come nei disegni del prof.}
+\label{fig:stima}
+\end{figure}
+
+\begin{oprof}
+Lo stimatore si può vedere come un \emph{filtro con una banda}. Se il disturbo si muove più lentamente della banda, l'errore è molto piccolo. Se è più veloce, l'errore cresce e le variazioni rapide non si vedono. È lo stesso compromesso di $g$ nel DOB (Lezione~19).
+\end{oprof}
+
+% =====================================================================
+\section{Il DOB come UIO: il motore in corrente}
+\label{sec:corrente}
+
+\subsection{Lo schema e gli stati}
+Il prof riscrive il DOB di Ohnishi come UIO. La coppia di disturbo $\tau_d$ diventa una corrente $I_d=\tau_d/k_t$ all'ingresso, generata da un modello di ordine zero (Figura~\ref{fig:motcorr}).
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (i) at (0,0) {$I_{ref}$}; \node[sum,draw=red] (s) at (1.5,0) {}; \node[block] (k) at (3.3,0) {$k_t$}; \node[sum] (q) at (5.1,0) {}; \node[block] (m) at (7.2,0) {$\frac{1}{J_ms+B_m}$}; \node[block] (n) at (9.8,0) {$\frac1s$}; \node[block,draw=red] (g) at (1.5,1.6) {$\frac1s$};
+  \draw[sig] (i)--node[pos=.6,above]{\sgn{+}}(s); \draw[sig,red] (1.5,2.7) node[above]{$0=\dot x_3$}--(g); \draw[sig,red] (g)--node[right]{$I_d=x_3$}node[pos=.85,left]{\sgn{-}}(s); \draw[sig] (s)--node[above]{$u'$}(k); \draw[sig] (k)--node[above]{$\tau$}(q); \draw[sig,gray] (5.1,.9) node[above]{$\tau_d$}--node[right]{\sgn{-}}(q); \draw[red,thick] (4.95,.35)--(5.25,.65) (4.95,.65)--(5.25,.35); \draw[sig] (q)--(m); \draw[sig] (m)--node[above]{$\omega=x_2$}(n); \draw[sig] (n)--(11.4,0) node[right]{$\vartheta=x_1$};
+\end{tikzpicture}
+\caption{Motore in corrente: il disturbo di coppia (barrato) è sostituito da una corrente $I_d$ generata da un integratore senza ingresso (pag.~3).}
+\label{fig:motcorr}
+\end{figure}
+
+Gli stati del motore sono due, posizione e velocità. Il generatore ne aggiunge uno:
+\[
+  x_1=\vartheta,\qquad x_2=\omega=\dot x_1,\qquad x_3=I_d,\qquad\dot x_3=0 .
+\]
+
+\subsection{L'equazione meccanica}
+Legge di Newton per le rotazioni: inerzia per accelerazione angolare uguale alla somma delle coppie. Con $u'=I_{ref}-I_d$:
+\[
+  J_m\dot\omega=\sum\tau_i=k_tu'-B_m\omega=k_t(I_{ref}-I_d)-B_m\omega .
+\]
+Dividendo per $J_m$ e usando gli stati:
+\[
+  \dot x_2=\frac{k_t}{J_m}(I_{ref}-x_3)-\frac{B_m}{J_m}x_2,\qquad\dot x_1=x_2,\qquad\dot x_3=0 .
+\]
+
+\subsection{Il modello aumentato}
+In forma matriciale $\dot x=Fx+Gu$, una riga per equazione:
+\[
+  \begin{bmatrix}\dot x_1\\\dot x_2\\\dot x_3\end{bmatrix}=
+  \underbrace{\begin{bmatrix}0&1&0\\0&-\frac{B_m}{J_m}&-\frac{k_t}{J_m}\\0&0&0\end{bmatrix}}_{F}
+  \begin{bmatrix}x_1\\x_2\\x_3\end{bmatrix}+
+  \underbrace{\begin{bmatrix}0\\\frac{k_t}{J_m}\\0\end{bmatrix}}_{G}I_{ref},\qquad
+  y=x_1=\underbrace{[1\;\;0\;\;0]}_{H}\,x .
+\]
+Si è partiti da un $2\times2$ e lo si è \emph{aumentato} di uno, per includere il modello del disturbo.
+
+\subsection{Si può stimare? L'osservabilità}
+Lo stimatore esiste se la matrice di osservabilità ha rango pieno (Lezione~17). Ogni riga è la precedente moltiplicata per $F$: $HF=[0\;1\;0]$ (la prima riga di $F$), $HF^2=[0\;1\;0]F$ (la seconda riga di $F$):
+\[
+  \Om=\begin{bmatrix}H\\HF\\HF^2\end{bmatrix}=\begin{bmatrix}1&0&0\\0&1&0\\0&-\frac{B_m}{J_m}&-\frac{k_t}{J_m}\end{bmatrix},\qquad\text{rango }3:\ \textbf{completamente osservabile}.
+\]
+
+\begin{supporto}[Ripasso: il rango]
+Il rango è il numero di righe (o colonne) indipendenti. Una matrice quadrata ha rango pieno se il determinante non è zero. Qui la matrice è triangolare: il determinante è il prodotto della diagonale, $1\cdot1\cdot\bigl(-\frac{k_t}{J_m}\bigr)\neq0$. Se fosse $k_t=0$ il disturbo non avrebbe effetto sul motore, e infatti non si potrebbe osservare.
+\end{supporto}
+
+Quindi uno stimatore asintotico è realizzabile, e stima anche $I_d$ misurando \emph{solo la posizione}.
+
+\subsection{La compensazione}
+Dallo stato stimato $\hat x=[\hat x_1\;\hat x_2\;\hat x_3]^T$ si estrae la terza componente (un Demux in Simulink) e la si somma al comando (Figura~\ref{fig:comp}). Si ottiene ``a motor without disturbances''. Lo stimatore può essere continuo o discreto.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (i) at (0,0) {$I'_{ref}$}; \node[sum] (c) at (1.4,0) {}; \node[sum] (s) at (5,0) {}; \node[block] (p) at (7,0) {$\Sigma$ ($2\times2$)\\[-1mm]\scriptsize$\vartheta,\omega$}; \node[block] (e) at (5,-1.6) {EST ($3\times3$)}; \draw[fill=gray!30] (4.6,-3.2) rectangle (4.75,-2.6);
+  \draw[sig] (i)--node[pos=.7,above]{\sgn{+}}(c); \draw[sig] (c)--node[above]{$I_{ref}$}node[pos=.92,above]{\sgn{+}}(s); \draw[sig] (5,1) node[above]{$I_d$}--node[right]{\sgn{-}}(s); \draw[sig] (s)--(p); \draw[sig] (p)--(9.6,0) node[right]{$y$}; \ptn{(3.5,0)} \draw[sig] (3.5,0)|-(e); \ptn{(9,0)} \draw[sig] (9,0)|-(e);
+  \draw[sig] (e.south)|-(4.75,-2.9); \node[right] at (5.1,-2.6) {$\hat x=[\hat x_1\;\hat x_2\;\hat x_3]^T$}; \draw (4.6,-2.7)--++(-.2,0) (4.6,-2.9)--++(-.2,0); \draw[sig] (4.6,-3.1)-|node[pos=.25,below]{$\hat x_3=\hat I_d$}node[pos=.95,left]{\sgn{+}}(c);
+  \draw[red,thick] (4.85,.4)--(5.15,.7) (4.85,.7)--(5.15,.4) (1.25,-.8)--(1.55,-.5) (1.25,-.5)--(1.55,-.8);
+\end{tikzpicture}
+\caption{La compensazione con il terzo stato stimato (pag.~4). Le croci indicano i due segnali che si cancellano.}
+\label{fig:comp}
+\end{figure}
+
+\subsection{DOB e UIO sono la stessa cosa?}
+Il prof rimanda alle Lecture Notes per la dimostrazione: il DOB di Ohnishi e l'UIO condividono lo stesso concetto, e danno entrambi una versione \emph{filtrata} del disturbo equivalente.
+
+\begin{supporto}[Che filtro è]
+\label{sup:filtro}
+Con l'errore $e=x-\hat x$ e guadagno $L=[\ell_1\;\ell_2\;\ell_3]^T$, un disturbo qualunque dà (conto sul modello senza attrito, con $b=k_t/J_m$)
+\[
+  \frac{\hat X_3}{X_3}=\frac{-b\,\ell_3}{s^3+\ell_1s^2+\ell_2s-b\,\ell_3}.
+\]
+È un passa-basso con guadagno statico $1$, come $\frac{g}{s+g}$ nel DOB: disturbo costante stimato esattamente, disturbo veloce tagliato. Se tutti gli autovalori dello stimatore sono in $-q$ diventa $\frac{q^3}{(s+q)^3}$.
+\end{supporto}
+
+\begin{notafonti}
+A voce il prof dice che le due strade danno ``the very same estimation''. Vale per l'idea: tutte e due danno il disturbo equivalente filtrato con un passa-basso. L'ordine del filtro però dipende dallo stimatore: il DOB dalla posizione della Lezione~19 ha un filtro del secondo ordine, uno stimatore completo $3\times3$ uno del terzo.
+\end{notafonti}
+
+% =====================================================================
+\section{Lo stimatore quando l'attuatore satura}
+\label{sec:sat}
+
+\subsection{Il problema}
+È un'attenzione ``very very important'', che vale per \emph{ogni} stimatore, non solo per quello dei disturbi. Ogni attuatore ha un limite: coppia massima, tensione massima. Oltre $+M$ o sotto $-M$ non va.
+
+\begin{supporto}[Ripasso: la saturazione]
+Un blocco di saturazione lascia passare il comando se $|u|\leq M$; altrimenti dà $+M$ o $-M$. Chiamo $u_{ns}$ il comando calcolato (not saturated) e $u_s$ quello applicato davvero (saturated). Finché $|u_{ns}|\leq M$ sono uguali.
+\end{supporto}
+
+Con riferimento nullo il comando è $u_{ns}=-K\hat x$. Allo stimatore va passato $u_{ns}$, prima della saturazione (caso~A), o $u_s$, dopo (caso~B)? (Figura~\ref{fig:sat})
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node (r) at (0,0) {$x^*=0$}; \node[sum] (c) at (1.6,0) {}; \node[block] (k) at (3.1,0) {$K$}; \node[block] (s) at (6,0) {\phantom{MM}}; \draw (5.6,-.25)--(5.85,-.25)--(6.15,.25)--(6.4,.25); \node[above] at (6,.4) {\scriptsize$\pm M$}; \node[sum] (q) at (8.2,0) {}; \node[block] (p) at (9.8,0) {$\Sigma_d$}; \node[block] (e) at (8.2,-2.2) {EST};
+  \draw[sig] (r)--(c); \draw[sig] (c)--(k); \draw[sig] (k)--node[pos=.35,above]{$u_{ns}$}(s); \draw[sig] (s)--node[above]{$u_s$}(q); \draw[sig] (8.2,.9) node[above]{$I_d$}--node[right]{\sgn{-}}(q); \draw[sig] (q)--(p); \draw[sig] (p)--(11.8,0) node[right]{$y$}; \ptn{(11.2,0)} \draw[sig] (11.2,0)|-(e);
+  \fill[red] (4.7,0) circle (1.5pt); \draw[sig,red] (4.7,0)|-node[pos=.75,below]{(A)}(7.65,-2.35); \fill[blue] (7,0) circle (1.5pt); \draw[sig,blue,dashed] (7,0)|-node[pos=.25,right]{(B)}(7.65,-2.05);
+  \draw[sig] (e.south)--++(0,-.6)-|node[pos=.2,below]{$\hat x$}node[pos=.95,left]{\sgn{-}}(c);
+\end{tikzpicture}
+\caption{Quale comando dare allo stimatore: prima (A, in rosso) o dopo (B, in blu) la saturazione (pag.~5).}
+\label{fig:sat}
+\end{figure}
+
+Il processo discreto riceve sempre il comando vero: $x(k+1)=\Phi x(k)+\Gamma u_s(k)$, $y(k)=Hx(k)$.
+
+\subsection{Caso A: il comando non saturato}
+Se $|u_{ns}|\geq M$, il processo riceve la costante $\pm M$. Non c'è più retroazione: $\Sigma_d$ è \textbf{in anello aperto}, come se fosse collegato a un generatore di tensione fisso. $y$ va dove vuole, senza legame con lo stato dello stimatore.
+
+Lo stimatore intanto crede che il comando sia $-K\hat x$:
+\begin{align*}
+  \hat x(k+1)&=\Phi\hat x(k)+\Gamma\bigl(-K\hat x(k)\bigr)+L\bigl[y(k)-H\hat x(k)\bigr]\\
+  &=\underbrace{(\Phi-\Gamma K-LH)}_{\Phi_A}\,\hat x(k)+\underbrace{L\,y(k)}_{\text{ingresso esterno}} .
+\end{align*}
+La sua dinamica è decisa da $\Phi_A$, una matrice che \emph{nessuno ha progettato}. Il progetto garantisce solo $|\mathrm{eig}(\Phi-\Gamma K)|<1$ (retroazione) e $|\mathrm{eig}(\Phi-LH)|<1$ (stimatore), e
+\[
+  |\mathrm{eig}(\Phi-\Gamma K)|<1,\;\;|\mathrm{eig}(\Phi-LH)|<1\quad\not\Rightarrow\quad|\mathrm{eig}(\Phi-\Gamma K-LH)|<1 .
+\]
+Lo stimatore ``\textbf{may be unstable}''.
+
+\begin{supporto}[E il principio di separazione?]
+Nella Lezione~18 gli autovalori dell'insieme erano proprio quelli dei due progetti. Ma quel conto usava lo stesso $u$ nel processo e nello stimatore. Quando si satura non è più vero: l'anello è rotto e lo stimatore resta solo, con $\Phi_A$.
+\end{supporto}
+
+\subsection{Caso B: il comando saturato}
+\[
+  \hat x(k+1)=\Phi\hat x(k)+\Gamma u_s(k)+L\bigl[y(k)-H\hat x(k)\bigr]=\underbrace{(\Phi-LH)}_{\text{stabile per progetto}}\hat x(k)+L\,y(k)+\Gamma u_s(k).
+\]
+È un sistema \textbf{stabile}, con due ingressi noti, $u_s$ e $y$. Lo stimatore riceve esattamente ciò che riceve il processo, quindi la stima resta giusta anche in saturazione. \textbf{La scelta corretta è B.}
+
+\begin{supporto}[Un esempio numerico]
+Sistema $\dot x_1=x_2$, $\dot x_2=200\,u$ con $\Ts=10$~ms, limite $M=10$~V, riferimento $3$~rad. Poli discreti della retroazione in $0{,}135$ e dello stimatore in $0{,}0003$: due progetti stabili e molto veloci. Eppure $\Phi-\Gamma K-LH$ ha autovalori $-0{,}86\pm0{,}55\jj$, di modulo $1{,}025$: instabile. La Figura~\ref{fig:satsim} mostra l'effetto. Con B la posizione raggiunge $3$~rad dopo una sovraelongazione. Con A continua a oscillare, fra $0{,}3$ e $4{,}7$~rad alla fine della simulazione, perché il comando calcolato rimbalza da una saturazione all'altra. Con progetti più lenti $\Phi_A$ può essere stabile: il guaio non si vede sempre, ed è per questo pericoloso.
+\end{supporto}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/saturazione.pdf}
+\caption{Stesso progetto, stimatore alimentato prima (A) o dopo (B) la saturazione (figura di supporto). A destra il comando calcolato; le linee tratteggiate sono i limiti $\pm10$~V, l'asse è lineare vicino a zero e logaritmico oltre.}
+\label{fig:satsim}
+\end{figure}
+
+% =====================================================================
+\section{Che cosa si può controllare: la raggiungibilità}
+\label{sec:ragg}
+
+\subsection{La matrice di raggiungibilità}
+Per progettare la retroazione serve la raggiungibilità (Lezione~16). Per il sistema aumentato, moltiplicando ogni volta per $F$:
+\[
+  \Rm=[G\;\;FG\;\;F^2G]=\begin{bmatrix}0&\frac{k_t}{J_m}&-\frac{B_mk_t}{J_m^2}\\[1mm]\frac{k_t}{J_m}&-\frac{B_mk_t}{J_m^2}&\frac{B_m^2k_t}{J_m^3}\\[1mm]0&0&0\end{bmatrix},\qquad\text{rango }2 .
+\]
+La terza riga è nulla: il sistema \textbf{non è completamente raggiungibile}. Il comando non può cambiare il disturbo.
+
+\begin{notafonti}
+Negli appunti (pag.~6) l'elemento in prima riga e seconda colonna è $k_t$: manca la divisione per $J_m$. L'elemento $\ast$ in seconda riga e terza colonna, che il prof non calcola, vale $B_m^2k_t/J_m^3$. Il rango non cambia.
+\end{notafonti}
+
+\subsection{La forma di Kalman}
+$F$ e $G$ sono già divise in blocchi, nella forma di Kalman:
+\[
+  F=\left[\begin{array}{cc|c}0&1&0\\0&-\frac{B_m}{J_m}&-\frac{k_t}{J_m}\\\hline0&0&0\end{array}\right],\qquad
+  G=\left[\begin{array}{c}0\\\frac{k_t}{J_m}\\\hline0\end{array}\right],\qquad
+  x=\begin{bmatrix}\vartheta\\\omega\\I_d\end{bmatrix}.
+\]
+\begin{itemize}
+  \item Sottospazio raggiungibile: $\mathrm{span}\{[1\;0\;0]^T,[0\;1\;0]^T\}$, cioè posizione e velocità.
+  \item Sottospazio non raggiungibile: $\mathrm{span}\{[0\;0\;1]^T\}$, cioè il disturbo.
+\end{itemize}
+
+\begin{supporto}[Ripasso: che cosa dice la forma di Kalman]
+Il blocco in alto a sinistra ($F^*$, $G^*$) è la parte che il comando può muovere. Gli zeri in basso a sinistra e in $G$ dicono che la terza variabile non riceve niente, né dagli altri stati né dal comando. Il blocco in alto a destra dice che però \emph{influenza} le altre. È proprio la descrizione di un disturbo.
+\end{supporto}
+
+\begin{altreparole}
+Osservabile e non raggiungibile insieme: il disturbo lo posso \emph{vedere}, ma non lo posso \emph{comandare}. È come il vento per un ciclista. Vederlo basta per compensarlo.
+\end{altreparole}
+
+\subsection{Il sottosistema raggiungibile}
+Con $H^*=[1\;\;0]$ si definisce $\Sigma^*=\{F^*,G^*,H^*\}$:
+\[
+  F^*=\begin{bmatrix}0&1\\0&-\frac{B_m}{J_m}\end{bmatrix},\quad G^*=\begin{bmatrix}0\\\frac{k_t}{J_m}\end{bmatrix},\qquad
+  \Rm^*=[G^*\;\;F^*G^*]=\begin{bmatrix}0&\frac{k_t}{J_m}\\[2mm]\frac{k_t}{J_m}&-\frac{B_mk_t}{J_m^2}\end{bmatrix},\quad\text{rango }2 .
+\]
+$\Sigma^*$ è completamente raggiungibile: è il motore di partenza.
+
+\begin{notafonti}
+Negli appunti l'elemento in basso a destra di $\Rm^*$ è $0$. Il conto dà $-\frac{B_mk_t}{J_m^2}$, che è zero solo senza attrito. Il determinante è comunque $-\frac{k_t^2}{J_m^2}\neq0$: il rango resta 2.
+\end{notafonti}
+
+\subsection{Chi fa che cosa}
+Quando si usa lo stimatore dello stato aumentato:
+\begin{itemize}
+  \item \textbf{$\hat x_1$, $\hat x_2$} servono per la \textbf{retroazione}: sono gli unici con cui si può cambiare la dinamica;
+  \item \textbf{$\hat x_3$} serve per la compensazione in \textbf{feedforward}. Non altera la dinamica, come $\frac YU=P$ per il DOB.
+\end{itemize}
+
+\subsection{Lo schema completo}
+\label{sec:schema}
+La Figura~\ref{fig:completo} mette tutto insieme. I riferimenti $x_1^*$, $x_2^*$ si confrontano con le stime e passano per $k_1$ e $k_2$: è $u_{fb}$. Si somma $\hat x_3$: è $u_{ff}$. La somma passa per la saturazione e arriva al sistema. Lo stimatore, costruito su $\Sigma$ (il $3\times3$), prende l'ingresso \emph{dopo} la saturazione. I guadagni si progettano su $\Sigma^*$ (il $2\times2$):
+\[
+  [k_1\;\;k_2]=K=\matlab{acker}(F^*,\,G^*,\,[\lambda_1\;\;\lambda_2]).
+\]
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.95,every node/.append style={transform shape}]
+  \node (x1) at (0,0) {$x_1^*$}; \node[sum] (a) at (1,0) {}; \node[block] (k1) at (2.8,0) {$k_1$}; \node (x2) at (0,-1.1) {$x_2^*$}; \node[sum] (b) at (1.7,-1.1) {}; \node[block] (k2) at (3.1,-1.1) {$k_2$}; \node[sum] (c) at (4.4,0) {}; \node[sum] (f) at (5.7,0) {}; \node[block] (s) at (7.2,0) {\phantom{MM}}; \draw (6.8,-.25)--(7.05,-.25)--(7.35,.25)--(7.6,.25); \node[sum] (q) at (9,0) {}; \node[block] (p) at (10.4,0) {$\Sigma^*$ {\scriptsize$2\times2$}}; \node[block] (g) at (9,1.4) {$\frac1s$}; \node[block] (e) at (9.4,-2.2) {EST ($\Sigma$)};
+  \draw[sig] (x1)--node[pos=.7,above]{\sgn{+}}(a); \draw[sig] (a)--(k1); \draw[sig] (k1)--(c); \draw[sig] (x2)--(.85,-1.1) arc[start angle=180,end angle=0,radius=.15] --node[pos=.6,above]{\sgn{+}}(b); \draw[sig] (b)--(k2); \draw[sig] (k2)-|(c); \draw[sig] (c)--node[above]{$u_{fb}$}(f); \draw[sig] (f)--node[above]{$u$}(s); \draw[sig] (s)--(q); \draw[sig] (10.2,1.4) node[right]{$0$}--(g); \draw[sig] (g)--node[right]{$x_3$}node[pos=.85,left]{\sgn{-}}(q); \draw[sig] (q)--(p); \draw[sig] (p)--(12.4,0) node[right]{$y$};
+  \draw[red,dashed] (8.6,-.6) rectangle (11.4,2); \node[red] at (11.1,1.7) {$\Sigma$};
+  \ptn{(8.25,0)} \draw[sig] (8.25,0)|-(e); \ptn{(11.9,0)} \draw[sig] (11.9,0)|-(e);
+  \draw[sig] (9,-2.6)--(9,-3)-|node[pos=.15,below]{$\hat x_3=u_{ff}$}node[pos=.95,right]{\sgn{+}}(f); \draw[sig] (9.4,-2.6)--(9.4,-3.6)-|node[pos=.15,below]{$\hat x_2$}node[pos=.97,right]{\sgn{-}}(b); \draw[sig] (9.8,-2.6)--(9.8,-4.2)-|node[pos=.15,below]{$\hat x_1$}node[pos=.97,left]{\sgn{-}}(a);
+\end{tikzpicture}
+\caption{Lo schema completo: retroazione sui primi due stati stimati, compensazione con il terzo, stimatore alimentato dopo la saturazione (pag.~7).}
+\label{fig:completo}
+\end{figure}
+
+\begin{labesame}
+È lo schema da saper disegnare e spiegare, perché riunisce quasi tutto il corso: retroazione dallo stato, stimatore, disturbo, saturazione. Tre domande naturali: perché l'ingresso dello stimatore è dopo la saturazione? perché $K$ è $1\times2$ mentre lo stato è di dimensione 3? perché il disturbo è osservabile ma non raggiungibile?
+\end{labesame}
+
+% =====================================================================
+\section{Il motore del laboratorio: comandato in tensione}
+\label{sec:tensione}
+
+\subsection{Riportare il disturbo all'ingresso}
+In laboratorio il motore è comandato in tensione. Lo spostamento del disturbo è quello della Lezione~19 (Figura~\ref{fig:tens}, sopra):
+\begin{enumerate}
+  \item se $L_a\approx0$, $\frac{1}{sL_a+R}\approx\frac1R$;
+  \item $\tau_d$ si rappresenta come corrente $I_d=\frac{\tau_d}{k_t}$, poi come tensione $V_d=RI_d$;
+  \item si considera $V_d$ un disturbo di ordine zero: $\dot V_d=0$.
+\end{enumerate}
+Il prof ricorda in una nota che anche la coppia di attrito si può trattare come un disturbo.
+
+\subsection{Anche attrito e forza controelettromotrice}
+Con lo stesso metodo si spostano all'ingresso anche le altre due retroazioni interne (Figura~\ref{fig:tens}, al centro). La coppia di attrito $B_m\omega$ passa per $\frac{1}{k_t}$ e per $R$. La forza controelettromotrice è già una tensione:
+\[
+  V_f=\frac{RB_m}{k_t}\,\omega,\qquad V_{bemf}=k_t\,\omega,\qquad
+  \boxed{V_{deq}=V_d+V_f+V_{bemf}.}
+\]
+Se si compensa $V_{deq}$ resta un sistema \textbf{puramente inerziale}: $\frac{k_t}{R}\cdot\frac{1}{J_ms}\cdot\frac1s$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=.92,every node/.append style={transform shape}]
+  \node (v) at (0,0) {$V_a$}; \node[sum,draw=red] (v0) at (1.1,0) {}; \node[sum] (s) at (2,0) {}; \node[sum,draw=blue] (vb) at (2.9,0) {}; \node[block] (r) at (4.3,0) {$\frac{1}{R}$}; \node[sum,draw=green!50!black] (ir) at (5.8,0) {}; \node[block] (k) at (7.1,0) {$k_t$}; \node[sum] (t) at (8.6,0) {}; \node[block] (m) at (10.2,0) {$\frac{1}{J_ms+B_m}$}; \node[block] (i) at (12.5,0) {$\frac1s$}; \node[block] (e) at (7.1,-1.2) {$k_t$};
+  \foreach \a/\b in {v/v0,v0/s,s/vb,vb/r,r/ir,ir/k,k/t,t/m} \draw[sig] (\a)--(\b); \draw[sig] (m)--node[above]{$\omega$}(i); \draw[sig] (i)--(13.7,0) node[right]{$\vartheta$}; \ptn{(11.6,0)} \draw[sig] (11.6,0)|-(e); \draw[sig] (e)-|node[pos=.92,right]{\sgn{-}}(s);
+  \draw[sig] (8.6,1) node[above]{$\tau_d$}--node[right]{\sgn{-}}(t); \draw[sig,green!50!black] (5.8,1) node[above]{$I_d=\frac{\tau_d}{k_t}$}--node[right]{\sgn{-}}(ir); \draw[sig,blue] (2.9,1) node[above right]{$V_d=RI_d$}--node[right]{\sgn{-}}(vb); \draw[sig,red] (1.1,1) node[above]{$V_d$}--node[right]{\sgn{-}}(v0);
+  \begin{scope}[yshift=-3.6cm]
+  \node (v) at (0,0) {$V_a$}; \node[sum,draw=blue] (v0) at (1.6,0) {}; \node[block] (r) at (4.3,0) {$\frac{1}{R}$}; \node[block] (k) at (6.6,0) {$k_t$}; \node[block] (m) at (9.2,0) {$\frac{1}{J_ms}$}; \node[block,draw=red] (B) at (9.2,1.3) {$B_m$}; \node[block,draw=green!50!black] (ik) at (6.6,1.3) {$\frac{1}{k_t}$}; \node[block,draw=red] (RR) at (4.3,1.3) {$R$}; \node[block] (e) at (6.6,-1.2) {$k_t$};
+  \draw[sig] (v)--(v0); \draw[sig] (v0)--(r); \draw[sig] (r)--(k); \draw[sig] (k)--(m); \draw[sig] (m)--(12,0) node[right]{$\omega$}; \ptn{(11,0)} \draw[sig] (11,0)|-(B); \draw[sig] (B)--node[above]{\scriptsize$\tau_f$}(ik); \draw[sig] (ik)--(RR); \draw[sig] (RR)-|node[pos=.75,right]{$V_f$}node[pos=.93,left]{\sgn{-}}(v0); \draw[sig] (11,0)|-(e); \draw[sig] (e)-|node[pos=.7,right]{$V_{bemf}$}node[pos=.93,left]{\sgn{-}}(v0); \draw[sig] (.7,.95) node[above]{$V_d$}--node[pos=.6,left]{\sgn{-}}(v0);
+  \end{scope}
+  \node at (6.6,-5.75) {$\equiv$};
+  \begin{scope}[yshift=-7.2cm]
+  \node (v) at (0,0) {$V_a$}; \node[sum] (v0) at (1.6,0) {}; \node[block] (r) at (4.3,0) {$\frac{k_t}{R}$}; \node[block] (m) at (6.6,0) {$\frac{1}{J_ms}$}; \node[block] (i) at (9.2,0) {$\frac1s$};
+  \draw[sig] (v)--node[pos=.8,above]{\sgn{+}}(v0); \draw[sig] (1.6,1) node[above right]{$V_{deq}=V_d+V_f+V_{bemf}$}--node[right]{\sgn{-}}(v0); \draw[sig] (v0)--(r); \draw[sig] (r)--(m); \draw[sig] (m)--(i); \draw[sig] (i)--(11,0) node[right]{$\vartheta$};
+  \end{scope}
+\end{tikzpicture}
+\caption{Motore in tensione. Sopra: $\tau_d$ riportata all'ingresso (posizioni alternative, pag.~7). Al centro: anche attrito e forza controelettromotrice come tensioni all'ingresso. Sotto: il risultato, un'inerzia pura con un solo disturbo equivalente (pag.~8).}
+\label{fig:tens}
+\end{figure}
+
+\subsection{Il modello \texorpdfstring{$3\times3$}{3x3} con il solo \texorpdfstring{$V_d$}{Vd}}
+Il prof comincia con il solo $\tau_d$, riportato a tensione e di ordine zero. Gli stati sono $x_1=\vartheta$, $x_2=\omega=\dot\vartheta$, $x_3=V_d$, con $\dot x_3=0$. L'equazione meccanica (la corrente è la tensione netta diviso $R$):
+\[
+  J_m\dot\omega=\frac{k_t}{R}\bigl[\underbrace{V_a}_{\text{comando}}-\underbrace{V_d}_{\text{disturbo}}-\underbrace{k_t\omega}_{\text{bemf}}\bigr]-B_m\omega
+  \;\Rightarrow\;
+  \dot x_2=\frac{k_t}{RJ_m}\,[V_a-x_3-k_tx_2]-\frac{B_m}{J_m}x_2 .
+\]
+Raccogliendo $x_2$:
+\[
+  \boxed{\dot x=\underbrace{\left[\begin{array}{cc|c}0&1&0\\0&-\frac{1}{J_m}\Bigl(B_m+\frac{k_t^2}{R}\Bigr)&-\frac{k_t}{RJ_m}\\\hline0&0&0\end{array}\right]}_{F}x+\underbrace{\left[\begin{array}{c}0\\\frac{k_t}{RJ_m}\\\hline0\end{array}\right]}_{G}V_a,\qquad y=[1\;\;0\;\;0]\,x}
+\]
+con $F^*$, $G^*$ i blocchi $2\times2$ e $2\times1$ in alto a sinistra e $H^*=[1\;0]$.
+
+La struttura è la stessa del motore in corrente: $\Om$ ha rango 3, $\Rm$ ha rango 2, $\{F^*,G^*\}$ è raggiungibile. Si possono quindi progettare stimatore, retroazione e compensazione.
+
+% =====================================================================
+\section{Altri trucchi (further tricks)}
+\label{sec:trucchi}
+
+\subsection{Modelli del disturbo di ordine superiore}
+Il disturbo è \emph{modellato} come costante, ma non lo sarà. Se si sa qualcosa di più, si può usare un modello più ricco (Figura~\ref{fig:rampa}): due integratori in cascata, il primo con ingresso nullo, generano una \textbf{costante più una rampa}, secondo lo stato iniziale:
+\[
+  \dot x_3=x_4,\quad\dot x_4=0\quad\Rightarrow\quad x_3(t)=x_3(0)+x_4(0)\,t .
+\]
+Con tre integratori si aggiunge una parabola, e così via. È il \textbf{modello del primo ordine}, utile per disturbi più rapidi, che salgono e scendono a rampe.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}
+  \node[block] (a) at (2,0) {$\frac1s$}; \node[block] (b) at (4.6,0) {$\frac1s$}; \draw[sig] (.6,0) node[left]{$0$}--(a); \draw[sig] (a)--node[above]{$x_4$}(b); \draw[sig] (b)--(6.6,0) node[right]{$d=x_3$};
+  \begin{scope}[xshift=8.6cm,yshift=-.6cm] \draw[sig] (0,0)--(2.2,0) node[right]{$t$}; \draw[sig] (0,0)--(0,1.4) node[left]{$d$}; \draw[thick] (0,.35)--(1.9,1.2); \end{scope}
+\end{tikzpicture}
+\caption{Modello del disturbo del primo ordine: costante più rampa (pag.~9).}
+\label{fig:rampa}
+\end{figure}
+
+\begin{oprof}
+Aggiungere stati non è niente di concettualmente nuovo, ma complica il progetto. Si sceglie ciò che si adatta al sistema. Se non si sa niente: ``the zero order model never fails''.
+\end{oprof}
+
+\subsection{Trucco 1: un modello senza attrito}
+Nel modello dello stimatore si pone $B_m=0$:
+\[
+  F_1=\begin{bmatrix}0&1&0\\0&-\frac{k_t^2}{RJ_m}&-\frac{k_t}{RJ_m}\\0&0&0\end{bmatrix}.
+\]
+$\Om_1$ e $\Rm_1$ hanno gli stessi ranghi di prima. L'attrito vero però esiste, e lo stimatore lo mette nel disturbo: $\hat x_3$ stima $V_d+V_f$.
+
+\subsection{Trucco 2: anche senza forza controelettromotrice}
+Se si azzera anche l'elemento $-\frac{k_t^2}{RJ_m}$, è come non avere la retroazione $k_t$ dalla velocità:
+\[
+  F_2=\begin{bmatrix}0&1&0\\0&0&-\frac{k_t}{RJ_m}\\0&0&0\end{bmatrix},\qquad\Om_2:\text{ rango }3,\quad\Rm_2:\text{ rango }2,\qquad
+  \boxed{\hat x_3\to V_d+V_f+V_{bemf}=V_{deq}.}
+\]
+La struttura è identica a quella del motore in corrente (senza attrito).
+
+\begin{altreparole}
+Sembra un controsenso: si usa un modello \emph{peggiore} apposta. Ma il modello più semplice è un doppio integratore, che si progetta a mano in due righe e non richiede di conoscere l'attrito. Tutto ciò che manca lo recupera il terzo stato, che non chiede da dove viene la coppia mancante.
+\end{altreparole}
+
+\subsection{Che cosa resta dopo la compensazione}
+Con lo stimatore costruito su $F_2$, $G_2$, $H_2$ e $\hat x_3$ sommato al comando (Figura~\ref{fig:residuo}), ogni pezzo della stima cancella il suo effetto: $\hat V_d$ il disturbo, $\hat V_f$ l'attrito, $\hat V_{bemf}$ la forza controelettromotrice. Resta
+\[
+  \frac{\vartheta}{V_{in}}=\frac{k_t}{RJ_m}\cdot\frac1s\cdot\frac1s .
+\]
+Un gradino di $V_{in}$ dà una velocità a rampa e una posizione a parabola. Qui non c'è ancora retroazione: c'è solo la compensazione.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[scale=.85,every node/.append style={transform shape}]
+  \node (v) at (0,0) {$V_{in}$}; \node[sum] (c) at (1.4,0) {}; \node[block] (s) at (3.6,0) {\phantom{MM}}; \draw (3.2,-.25)--(3.45,-.25)--(3.75,.25)--(4,.25); \node[sum] (q) at (6,0) {}; \node[block] (p) at (7.8,0) {$\Sigma$}; \node[block] (e) at (6.4,-1.7) {EST\\[-1mm]\scriptsize$F_2,G_2,H_2$};
+  \draw[sig] (v)--node[pos=.7,above]{\sgn{+}}(c); \draw[sig] (c)--node[above]{$V_a$}(s); \draw[sig] (s)--node[pos=.85,above]{\sgn{+}}(q); \draw[sig] (6,.9) node[above]{$V_d$}--node[right]{\sgn{-}}(q); \draw[sig] (q)--(p); \draw[sig] (p)--(10,0) node[right]{$\vartheta$}; \ptn{(4.9,0)} \draw[sig] (4.9,0)|-node[pos=.25,left]{$V_s$}(e); \ptn{(9.2,0)} \draw[sig] (9.2,0)|-(e); \draw[sig] (e.south)--++(0,-.35)-|node[pos=.2,below]{$\hat x_3=\hat V_d+\hat V_f+\hat V_{bemf}$}node[pos=.95,left]{\sgn{+}}(c);
+  \node at (4.6,-3.7) {$\equiv$};
+  \begin{scope}[yshift=-5cm] \draw[thick,blue] (-.4,-.3)--(0,-.3)--(0,.3)--(.6,.3); \node[block] (a) at (2.4,0) {$\frac{k_t}{RJ_m}$}; \node[block] (b) at (4.8,0) {$\frac1s$}; \node[block] (d) at (7.4,0) {$\frac1s$}; \draw[sig] (.9,0)--node[above]{$V_{in}$}(a); \draw[sig] (a)--(b); \draw[sig] (b)--node[below]{$\omega$}(d); \draw[sig] (d)--(9.4,0) node[right]{$\vartheta$}; \draw[thick,blue] (5.7,.4)--(6.5,1); \draw[thick,blue,domain=0:.9] plot ({8.4+\x},{.35+.8*\x*\x}); \end{scope}
+\end{tikzpicture}
+\caption{La compensazione di $V_{deq}$ (sopra) riduce il motore a un doppio integratore (sotto); in blu la risposta a un gradino (pag.~10).}
+\label{fig:residuo}
+\end{figure}
+
+\subsection{I parametri nominali}
+L'ultimo passo è quello di Ohnishi: se lo stimatore si progetta con i parametri \emph{nominali}, anche le differenze fra valori nominali e veri finiscono nel disturbo equivalente. Fra i punti A e B della Figura~\ref{fig:nom} si vede il sistema nominale.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}
+  \node (A) at (0,0) {(A)}; \node[sum] (c) at (1.4,0) {}; \node[block] (p) at (5,0) {$\Sigma_{real}$}; \node[block] (e) at (5,-1.3) {EST su $\Sigma_{nom}$}; \draw[sig] (A)--node[pos=.7,above]{\sgn{+}}(c); \draw[sig] (c)--(p); \draw[sig] (p)--(7.8,0) node[right]{(B)}; \ptn{(2.8,0)} \draw[sig] (2.8,0)|-(e); \ptn{(7.2,0)} \draw[sig] (7.2,0)|-(e); \draw[sig] (e.south)--++(0,-.3)-|node[pos=.2,below]{$\hat x_3$}node[pos=.95,left]{\sgn{+}}(c);
+  \node at (9.2,-.6) {$\equiv$}; \node[block] (n) at (11.6,-.6) {$\Sigma_{nom}$}; \draw[sig] (10.1,-.6) node[above]{(A)}--(n); \draw[sig] (n)--(13.1,-.6) node[above]{(B)};
+\end{tikzpicture}
+\caption{Con lo stimatore progettato sul modello nominale, il sistema reale compensato si comporta come quello nominale (pag.~10).}
+\label{fig:nom}
+\end{figure}
+
+\[
+  F_{2n}=\left[\begin{array}{cc|c}0&1&0\\0&0&-\frac{k_{tn}}{J_nR_n}\\\hline0&0&0\end{array}\right],\qquad
+  G_{2n}=\left[\begin{array}{c}0\\\frac{k_{tn}}{J_nR_n}\\\hline0\end{array}\right],\qquad
+  \boxed{K=\matlab{acker}(F^*_{2n},\,G^*_{2n},\,[\lambda_1\;\;\lambda_2]).}
+\]
+
+\begin{oprof}
+Attenzione a quale modello si passa ad \matlab{acker}. Se \emph{non} si compensa il disturbo equivalente, il modello per $K$ deve contenere attrito e forza controelettromotrice. Se si compensa, vanno \emph{tolti}: l'elemento $(2,2)$ deve essere zero, perché la compensazione li ha già eliminati.
+\end{oprof}
+
+\begin{supporto}[Un limite da ricordare]
+Come per il DOB, l'equivalenza vale \emph{sotto la banda dello stimatore}. Lì $\hat x_3\approx V_{deq}$. Sopra, la stima è in ritardo e il motore torna quello vero. Per questo lo stimatore va scelto più veloce della retroazione ($4\div10$ volte, Lezione~18), con il solito limite del rumore di misura.
+\end{supporto}
+
+\subsection{E nel discreto?}
+Tutto si trasporta nel discreto. Il teorema della Lezione~16 dice che la discretizzazione può far perdere osservabilità o raggiungibilità solo se due autovalori con la stessa parte reale hanno parti immaginarie che differiscono di un multiplo di $\frac{2\pi}{\Ts}$. Qui gli autovalori sono tutti \textbf{reali}: nessun aliasing, i ranghi si conservano per ogni $\Ts$.
+
+% =====================================================================
+\section{Il progetto a mano}
+\label{sec:mano}
+\begin{supporto}
+Questa sezione non è stata svolta a lezione. Il prof usa \matlab{acker}; qui c'è il conto da saper rifare alla lavagna, sul modello $F_2$. È il caso ``$3\times3$ con calcoli molto semplici'' annunciato per l'esame.
+
+Sia $b=\frac{k_{tn}}{R_nJ_n}$, quindi $\dot x_1=x_2$, $\dot x_2=b(V_a-x_3)$, $\dot x_3=0$.
+
+\textbf{Retroazione}, sul $2\times2$. Con $u=-k_1x_1-k_2x_2$:
+\[
+  \det(sI-F_2^*+G_2^*K)=\det\begin{bmatrix}s&-1\\bk_1&s+bk_2\end{bmatrix}=s^2+bk_2s+bk_1 .
+\]
+Per due poli in $-p$, $(s+p)^2=s^2+2ps+p^2$:
+\[
+  k_1=\frac{p^2}{b},\qquad k_2=\frac{2p}{b}.
+\]
+
+\textbf{Stimatore}, sul $3\times3$. Con $L=[\ell_1\;\ell_2\;\ell_3]^T$, sviluppando lungo la prima riga:
+\[
+  \det(sI-F_2+LH)=\det\begin{bmatrix}s+\ell_1&-1&0\\\ell_2&s&b\\\ell_3&0&s\end{bmatrix}=(s+\ell_1)s^2+(\ell_2s-b\ell_3)=s^3+\ell_1s^2+\ell_2s-b\ell_3 .
+\]
+Per tre poli in $-q$, $(s+q)^3=s^3+3qs^2+3q^2s+q^3$:
+\[
+  \ell_1=3q,\qquad\ell_2=3q^2,\qquad\ell_3=-\frac{q^3}{b}.
+\]
+$\ell_3$ è negativo perché il disturbo si \emph{sottrae}: se la posizione vera è più avanti di quella stimata, il disturbo è più piccolo di quanto si pensava.
+
+\textbf{Compensazione}: $V_a=k_1(x_1^*-\hat x_1)+k_2(x_2^*-\hat x_2)+\hat x_3$.
+
+\textbf{Numeri} (scelti da me, non sono i dati del laboratorio). Con $b=200$, $p=30$~rad/s e $q=4p=120$~rad/s: $k_1=4{,}5$, $k_2=0{,}3$, $L=[360\;\;43200\;\;-8640]^T$.
+
+\textbf{Versione discreta.} $F_2$ è nilpotente ($F_2^3=0$), quindi la serie dell'esponenziale è finita ed esatta:
+\[
+  \Phi_2=\begin{bmatrix}1&\Ts&-b\frac{\Ts^2}{2}\\0&1&-b\Ts\\0&0&1\end{bmatrix},\qquad\Gamma_2=\begin{bmatrix}b\frac{\Ts^2}{2}\\b\Ts\\0\end{bmatrix}.
+\]
+Il blocco $2\times2$ è il doppio integratore della Lezione~18, con $\Gamma$ moltiplicata per $b$. Con $\Ts=1$~ms e poli in $\e^{-p\Ts}$, $\e^{-q\Ts}$, \matlab{acker} dà $K=[4{,}37\;\;0{,}293]$ e $L=[0{,}339\;\;37{,}6\;\;-7{,}23]^T$.
+\end{supporto}
+
+% =====================================================================
+\section{Il Laboratorio 2 e le dimostrazioni in MATLAB}
+\label{sec:lab}
+
+\subsection{Che cosa si farà}
+\textbf{Lab 2}: retroazione dallo stato, più stimatore, più stima e compensazione del disturbo, su un motore DC comandato in tensione. È lo schema della Figura~\ref{fig:completo}. Per la relazione il prof dice di non preoccuparsi: come impostarla sarà la prima parte del laboratorio.
+
+\begin{notafonti}
+Le dimostrazioni che seguono ci sono solo nella trascrizione. I file del prof non sono disponibili: le figure sono \textbf{simulazioni mie}, che rifanno le stesse prove con i numeri della Sezione~\ref{sec:mano} e un motore ``vero'' con attrito e forza controelettromotrice ($\dot x_2=-10x_2+200(V_a-V_d)$, $\Ts=1$~ms). I valori non sono quelli visti in aula.
+\end{notafonti}
+
+\subsection{Prova 1: stimatore \texorpdfstring{$2\times2$}{2x2} contro \texorpdfstring{$3\times3$}{3x3}}
+Il programma calcola le matrici che convertono il riferimento di posizione in uno stato di equilibrio (posizione voluta, velocità zero). Poi due schemi affiancati confrontano gli stimatori. Un interruttore attiva il disturbo, costante o sinusoidale (ampiezza $1$, $5$~rad/s). Il $3\times3$ si ottiene aggiungendo la terza riga, cioè un integratore senza ingresso.
+
+Risultato (Figura~\ref{fig:duetre}): con disturbo costante il $2\times2$ stima una velocità che non va a zero, come nella Lezione~18. Con il $3\times3$ velocità vera e stimata coincidono. ``This is only because we introduce the model of the disturbance.''
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/due_tre.pdf}
+\caption{Stimatore $2\times2$ e $3\times3$ a confronto (simulazione mia). (a) Disturbo costante: la stima $2\times2$ resta a $3{,}28$~rad/s con il motore fermo. (b) Disturbo sinusoidale: errore di circa $3{,}3$~rad/s con il $2\times2$ e $0{,}21$ con il $3\times3$.}
+\label{fig:duetre}
+\end{figure}
+
+\begin{supporto}[Perché il \texorpdfstring{$3\times3$}{3x3} regge anche il seno]
+Il modello $\dot d=0$ è sbagliato per un seno, ma lo stimatore è un filtro $\frac{q^3}{(s+q)^3}$ con $q=120$~rad/s, molto sopra i $5$~rad/s del disturbo. A quella frequenza il guadagno è $0{,}997$ e il ritardo $7^\circ$: la stima è quasi giusta. È la ``differenza di velocità'' della Sezione~\ref{sec:zero}.
+\end{supporto}
+
+\subsection{Estrarre tutto lo stato}
+La procedura del prof: definire il modello continuo nominale, discretizzarlo, progettare i guadagni. La matrice d'uscita dello \emph{stimatore} non è quella del processo, ma la matrice \textbf{identità} ($2\times2$ o $3\times3$): solo così escono tutte le componenti dello stato, comprese quelle non misurate. È la $C=$ \matlab{eye(n)} del blocco Discrete State-Space (Lezione~18).
+
+\subsection{Prova 2: gradino, con e senza compensazione}
+Senza compensazione la posizione si sposta quando arriva il disturbo, anche se il disturbo è \emph{stimato}: stimarlo non basta. Attivando la compensazione la posizione si riprende (Figura~\ref{fig:compsim}, a sinistra). Durante la prova il prof nota che nel suo schema il disturbo è una coppia e non una tensione, quindi i due valori non coincidono: $\hat x_3$ va letto come $V_d=R\,\tau_d/k_t$.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{fig_it/compensazione.pdf}
+\caption{Stessi poli, con e senza la compensazione di $\hat x_3$ (simulazione mia). (a) Gradino: senza compensazione resta un errore di $0{,}23$~rad. (b) Rampa di pendenza $2$~rad/s: senza compensazione c'è un errore anche prima del disturbo.}
+\label{fig:compsim}
+\end{figure}
+
+\subsection{Prova 3: la rampa e il sistema di tipo 2}
+Cancellando attrito e forza controelettromotrice il motore diventa un doppio integratore: un sistema di \textbf{tipo~2}. I sistemi di tipo~2 seguono una rampa con errore nullo. Il prof mette quindi una rampa come riferimento.
+
+\begin{notafonti}
+La trascrizione si interrompe qui (``So I have a ramp here as a reference''), quindi non so che cosa ha mostrato il prof. L'affermazione sul tipo~2 è sua. Il risultato della Figura~\ref{fig:compsim}, a destra, è della mia simulazione.
+\end{notafonti}
+
+\begin{supporto}[Che cosa dice la simulazione]
+Il riferimento è $x_1^*=2t$ con $x_2^*=2$~rad/s. \textbf{Senza compensazione} serve un errore per produrre la tensione che vince attrito e forza controelettromotrice: $\frac{V_{deq}}{k_1}=\frac{0{,}1}{4{,}39}=0{,}023$~rad, e dopo il disturbo $\frac{1{,}1}{4{,}39}=0{,}25$~rad. \textbf{Con la compensazione} quella tensione la fornisce $\hat x_3$, che va a $1{,}1$~V, e l'errore torna a zero dopo un transitorio. Attenzione: serve anche il riferimento di velocità. Con $x_2^*=0$ il termine $k_2$ frenerebbe, e resterebbe un errore $\frac{k_2}{k_1}\cdot2$~rad/s.
+\end{supporto}
+
+\begin{labesame}
+Lista di controllo per il Laboratorio~2, ricavata dalla lezione: (1) modello nominale $F_{2n}$, $G_{2n}$; (2) discretizzazione; (3) $K$ sul blocco $2\times2$; (4) $L$ sul $3\times3$ con \matlab{acker} sul duale, poli $4\div10$ volte più veloci; (5) uscita dello stimatore uguale all'identità; (6) stimatore collegato \emph{dopo} la saturazione; (7) $\hat x_3$ sommato al comando; (8) prove con la compensazione accesa e spenta.
+\end{labesame}
+
+% =====================================================================
+\section*{Riassunto della lezione}
+\addcontentsline{toc}{section}{Riassunto della lezione}
+Il disturbo si tratta come un ingresso inaccessibile generato da un sistema senza ingressi, di solito $\dot d=0$ che va bene anche per disturbi lenti rispetto alla banda dello stimatore, e aggiungendolo allo stato del motore si ottiene un modello $3\times3$ con osservabilità di rango 3 e raggiungibilità di rango 2, per cui $\hat x_1$ e $\hat x_2$ servono alla retroazione progettata sul blocco $2\times2$ e $\hat x_3$ alla compensazione in feedforward. Lo stimatore va alimentato con il comando dopo la saturazione, perché altrimenti evolve con $\Phi-\Gamma K-LH$ che può essere instabile, e se lo si costruisce su un modello nominale senza attrito né forza controelettromotrice tutto ciò che manca finisce in $\hat x_3=V_d+V_f+V_{bemf}$, così il motore compensato si comporta come un doppio integratore, cioè un sistema di tipo~2.
+
+% =====================================================================
+\section*{Domande di autovalutazione}
+\addcontentsline{toc}{section}{Domande di autovalutazione}
+\begin{enumerate}
+  \item \emph{(Definizione)} Che cos'è un ingresso inaccessibile? Quali sono le due ipotesi per poterlo stimare?
+  \item \emph{(Perché succede)} Perché il modello $\dot d=0$ funziona anche con un disturbo che varia? Da che cosa dipende l'errore?
+  \item \emph{(Derivazione)} Scrivi il modello aumentato $3\times3$ del motore in corrente partendo da Newton, e calcola la matrice di osservabilità.
+  \item \emph{(Derivazione)} Calcola la matrice di raggiungibilità. Perché il rango è 2, e che cosa vuol dire fisicamente?
+  \item \emph{(Perché succede)} L'attuatore satura. Perché lo stimatore va collegato dopo la saturazione? Scrivi la dinamica nei due casi.
+  \item \emph{(Applicazione)} Disegna lo schema completo e spiega il ruolo di $\hat x_1$, $\hat x_2$ e $\hat x_3$. Su quale modello si progetta $K$?
+  \item \emph{(Derivazione)} Motore in tensione: mostra che $V_f=\frac{RB_m}{k_t}\omega$ e $V_{bemf}=k_t\omega$. Che cosa resta compensando $V_{deq}$?
+  \item \emph{(Applicazione numerica)} Con $b=\frac{k_t}{RJ_m}=100$, trova $K$ per due poli in $-20$ e $L$ per tre poli in $-100$ sul modello $F_2$.
+  \item \emph{(Errore tipico)} Uno studente compensa $V_{deq}$ ma progetta $K$ sul modello con attrito e forza controelettromotrice. Che cosa sbaglia?
+  \item \emph{(Legame con i laboratori)} Il motore è fermo contro un disturbo costante. Che velocità indica lo stimatore $2\times2$? E il $3\times3$? Perché?
+\end{enumerate}
+
+\end{document}

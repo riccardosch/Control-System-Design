@@ -1,0 +1,93 @@
+\inizio[8pt]
+\newpage
+\section{Stimatore e saturazione}
+\etichetta{stimatore_saturazione}
+\lezione{L20}
+\compatto
+
+\paragraph{Il problema.} un'attenzione ``very very important'', che vale per \emph{ogni} stimatore, non
+solo per quello dei disturbi. L'attuatore si ferma a $\pm M$ (Unità \ref{cu:limiti_attuatore}, cap.~\ref{c:limiti_attuatore}): se $u_{ns}$ è il comando calcolato
+(\emph{not saturated}) e $u_s$ quello applicato (\emph{saturated}), sono uguali solo finché
+$|u_{ns}|\leq M$. Allo stimatore va dato $u_{ns}$ (A) o $u_s$ (B)?
+\begin{center}
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=9mm}]
+  \node (r) at (0,0) {$x^*=0$};
+  \node[sum] (c) at (1.3,0) {};
+  \node[block] (k) at (2.5,0) {$K$};
+  \node[block] (s) at (5,0) {};
+  \draw (4.7,-0.17) -- (4.88,-0.17) -- (5.12,0.17) -- (5.3,0.17);
+  \node[above] at (5,0.28) {$\pm M$};
+  \node[sum] (q) at (7.4,0) {};
+  \node[block] (p) at (8.8,0) {$\Sigma$};
+  \node (y) at (10.7,0) {$y$};
+  \node[block, minimum height=8mm] (e) at (7.4,-1.35) {EST};
+  \draw[sig] (r) -- (c); \draw[sig] (c) -- (k);
+  \draw[sig] (k) -- node[pos=0.3, above] {$u_{ns}$} (s);
+  \draw[sig] (s) -- node[pos=0.35, above] {$u_s$} (q);
+  \draw[sig] (7.4,0.7) node[above] {$d$} -- node[pos=0.8, right] {$-$} (q);
+  \draw[sig] (q) -- (p); \draw[sig] (p) -- coordinate[pos=0.5] (py) (y); \fill (py) circle (1pt);
+  \draw[sig] (py) |- (e);
+  \fill (3.7,0) circle (1pt); \draw[sig, densely dashed] (3.7,0) |- node[pos=0.75, below] {A: prima} (6.93,-1.5);
+  \fill (6.2,0) circle (1pt); \draw[sig] (6.2,0) |- node[pos=0.25, left] {B: dopo} (6.93,-1.2);
+  \draw[sig] (e) -- ++(0,-0.8) -| node[pos=0.25, below] {$\hat x$} node[pos=0.96, left] {$-$} (c);
+\end{tikzpicture}
+\end{center}
+Il processo riceve comunque il comando vero, $x(k+1)=\Phi x(k)+\Gamma u_s(k)$; con riferimento nullo il
+comando calcolato è $u_{ns}=-K\hat x$.
+
+\paragraph{Caso A: prima della saturazione.} quando $|u_{ns}|\geq M$ il processo riceve la costante
+$\pm M$: non c'è più retroazione, è in \emph{anello aperto}, come attaccato a un generatore di tensione
+fisso. Lo stimatore intanto crede che il comando sia $-K\hat x$:
+\begin{equation}
+  \hat x(k+1)=\Phi\hat x-\Gamma K\hat x+L\big[y-H\hat x\big]
+  =\underbrace{(\Phi-\Gamma K-LH)}_{\text{mai progettata}}\,\hat x(k)+L\,y(k).
+\end{equation}
+Il progetto mette nel cerchio unitario gli autovalori della retroazione e quelli dello stimatore, ma
+\begin{equation}
+  |\mathrm{eig}(\Phi-\Gamma K)|<1,\quad|\mathrm{eig}(\Phi-LH)|<1
+  \quad\not\Rightarrow\quad
+  |\mathrm{eig}(\Phi-\Gamma K-LH)|<1:
+\end{equation}
+lo stimatore ``may be unstable''. Il principio di separazione (cap.~\ref{c:principio_separazione}\stessaunita{principio_separazione}) non aiuta: vale se processo e
+stimatore ricevono lo stesso $u$, e qui non è più così (non detto dal prof).
+
+\paragraph{Caso B: dopo la saturazione.}
+\begin{equation}
+  \hat x(k+1)=\underbrace{(\Phi-LH)}_{\text{stabile per progetto}}\hat x(k)+L\,y(k)+\Gamma u_s(k)
+  \;\freccia\;
+  \varepsilon(k+1)=(\Phi-LH)\,\varepsilon(k):
+\end{equation}
+un sistema stabile con due ingressi noti. Lo stimatore riceve esattamente quello che riceve il processo,
+quindi la stima resta giusta anche in saturazione.
+
+\medskip
+\noindent
+\begin{minipage}{0.55\textwidth}
+\textbf{Un esempio} (simulazione non mostrata a lezione). $\dot x_1=x_2$, $\dot x_2=200\,u$, $T=10$~ms,
+$M=10$~V, riferimento $3$~rad; poli in $0{,}135$ (retroazione) e $0{,}0003$ (stimatore): due progetti
+stabili e molto veloci, eppure $\Phi-\Gamma K-LH$ ha autovalori $-0{,}86\pm0{,}55j$, di modulo $1{,}025$:
+instabile. B in $0{,}15$~s è a $3$~rad. Con A il comando calcolato rimbalza da una saturazione all'altra,
+fino a $139$~V, e la posizione va da $-0{,}7$ a $7{,}3$~rad: si ferma solo dopo $0{,}9$~s, quando il comando
+rientra nei limiti e A e B tornano uguali. Con progetti più lenti $\Phi-\Gamma K-LH$ può essere stabile: il
+guaio non si vede sempre, ed è per questo pericoloso.
+\end{minipage}\hfill
+\begin{minipage}{0.43\textwidth}
+\centering
+\begin{tikzpicture}[x=4.1cm, y=0.36cm, font=\scriptsize]
+  \draw[-{Stealth[length=1.4mm]}] (0,0) -- (1.22,0) node[below] {$t$ [s]};
+  \draw[-{Stealth[length=1.4mm]}] (0,-1) -- (0,7.9) node[left] {$x_1$ [rad]};
+  \foreach \t/\l in {0.2/0{,}2, 0.4/0{,}4, 0.6/0{,}6, 0.8/0{,}8, 1/1}
+    {\draw (\t,0) -- (\t,-0.15); \node[below] at (\t,-0.6) {$\l$};}
+  \draw[densely dotted] (0,3) node[left] {$3$} -- (1.12,3);
+  \draw[thick, densely dashed] plot coordinates {(0.00,0.00) (0.01,0.10) (0.02,0.20) (0.03,0.30) (0.04,0.40) (0.05,0.50) (0.06,0.80) (0.07,1.10) (0.08,1.40) (0.09,1.70) (0.10,2.00) (0.11,2.50) (0.12,3.00) (0.13,3.50) (0.14,4.00) (0.15,4.40) (0.16,4.89) (0.17,5.39) (0.18,5.88) (0.19,6.38) (0.20,6.76) (0.21,7.02) (0.22,7.08) (0.23,7.14) (0.24,7.20) (0.25,7.26) (0.26,7.32) (0.27,7.18) (0.28,7.03) (0.29,6.89) (0.30,6.75) (0.31,6.61) (0.32,6.27) (0.33,5.93) (0.34,5.59) (0.35,5.25) (0.36,4.91) (0.37,4.37) (0.38,3.83) (0.39,3.29) (0.40,2.75) (0.41,2.21) (0.42,1.67) (0.43,1.33) (0.44,0.99) (0.45,0.65) (0.46,0.31) (0.47,-0.03) (0.48,-0.17) (0.49,-0.31) (0.50,-0.45) (0.51,-0.59) (0.52,-0.73) (0.53,-0.67) (0.54,-0.61) (0.55,-0.56) (0.56,-0.50) (0.57,-0.44) (0.58,-0.18) (0.59,0.08) (0.60,0.34) (0.61,0.60) (0.62,0.86) (0.63,1.32) (0.64,1.78) (0.65,2.24) (0.66,2.70) (0.67,3.16) (0.68,3.63) (0.69,3.91) (0.70,4.19) (0.71,4.47) (0.72,4.63) (0.73,4.67) (0.74,4.51) (0.75,4.35) (0.76,4.19) (0.77,4.04) (0.78,3.98) (0.79,3.83) (0.80,3.68) (0.81,3.53) (0.82,3.38) (0.83,3.42) (0.84,3.45) (0.85,3.48) (0.86,3.52) (0.87,3.39) (0.88,3.26) (0.89,3.13) (0.90,3.03) (0.91,3.01) (0.92,3.00) (0.93,3.00) (0.94,3.00) (0.95,3.00) (0.96,3.00) (0.97,3.00) (0.98,3.00) (0.99,3.00) (1.00,3.00) (1.01,3.00) (1.02,3.00) (1.03,3.00) (1.04,3.00) (1.05,3.00) (1.06,3.00) (1.07,3.00) (1.08,3.00) (1.09,3.00) (1.10,3.00) (1.11,3.00) (1.12,3.00)};
+  \draw[thick] plot coordinates {(0.00,0.00) (0.01,0.10) (0.02,0.40) (0.03,0.90) (0.04,1.60) (0.05,2.38) (0.06,3.04) (0.07,3.51) (0.08,3.77) (0.09,3.83) (0.10,3.69) (0.11,3.36) (0.12,3.02) (0.13,2.89) (0.14,2.92) (0.15,2.98) (0.16,3.00) (0.17,3.00) (0.18,3.00) (0.19,3.00) (0.20,3.00) (0.21,3.00) (0.22,3.00) (0.23,3.00) (0.24,3.00) (0.25,3.00) (0.26,3.00) (0.27,3.00) (0.28,3.00) (0.29,3.00) (0.30,3.00) (0.31,3.00) (0.32,3.00) (0.33,3.00) (0.34,3.00) (0.35,3.00) (0.36,3.00) (0.37,3.00) (0.38,3.00) (0.39,3.00) (0.40,3.00) (0.41,3.00) (0.42,3.00) (0.43,3.00) (0.44,3.00) (0.45,3.00) (0.46,3.00) (0.47,3.00) (0.48,3.00) (0.49,3.00) (0.50,3.00) (0.51,3.00) (0.52,3.00) (0.53,3.00) (0.54,3.00) (0.55,3.00) (0.56,3.00) (0.57,3.00) (0.58,3.00) (0.59,3.00) (0.60,3.00) (0.61,3.00) (0.62,3.00) (0.63,3.00) (0.64,3.00) (0.65,3.00) (0.66,3.00) (0.67,3.00) (0.68,3.00) (0.69,3.00) (0.70,3.00) (0.71,3.00) (0.72,3.00) (0.73,3.00) (0.74,3.00) (0.75,3.00) (0.76,3.00) (0.77,3.00) (0.78,3.00) (0.79,3.00) (0.80,3.00) (0.81,3.00) (0.82,3.00) (0.83,3.00) (0.84,3.00) (0.85,3.00) (0.86,3.00) (0.87,3.00) (0.88,3.00) (0.89,3.00) (0.90,3.00) (0.91,3.00) (0.92,3.00) (0.93,3.00) (0.94,3.00) (0.95,3.00) (0.96,3.00) (0.97,3.00) (0.98,3.00) (0.99,3.00) (1.00,3.00) (1.01,3.00) (1.02,3.00) (1.03,3.00) (1.04,3.00) (1.05,3.00) (1.06,3.00) (1.07,3.00) (1.08,3.00) (1.09,3.00) (1.10,3.00) (1.11,3.00) (1.12,3.00)};
+\end{tikzpicture}
+
+{\footnotesize Tratteggiata: A, prima; continua: B, dopo.\par}
+\end{minipage}
+
+\begin{soluzione}[Dove si prende il comando]
+Lo stimatore si collega \emph{dopo} la saturazione, al comando che il processo riceve davvero.
+\end{soluzione}
+

@@ -97,3 +97,16 @@
 7. Modi più veloci e poli complessi — ρ = e^{σT}, θ = ωT, l'errore (ρe^{jθ})⁴, poli ρ⁴e^{±jθ} o reali ρ^{4÷10}, regola λ_E = (min|λ_iC|)^{4÷10}, simulazione con stimatori 4×, 10× e lento *(L18)*
 8. La massa con lo stimatore — 𝒪 e ℛ (det 𝒪 = T, det ℛ = −T³), K e L a mano (K = [3709 119,9], L = [0,4445; 49,39]), Simulink Discrete State-Space (A = Φ − LH, B = [Γ L], C = I, D = 0), acker; Per Esame: modelli al massimo 2×2, a mano solo i casi semplici *(L18)*
 9. Stato stimato e disturbi — d matched dopo la tenuta, con d = 0 la stima converge, con d costante x₁ − x̂₁ = −Td/ℓ₂ e x̂₂ = −d(T/2 − ℓ₁/ℓ₂) ≠ 0 a massa ferma, refusi degli appunti, simulazione con d = 0,5 N, verso l'osservatore dei disturbi; Per Esame: modelli 3×3 solo aumentati *(L18)*
+10. Disturbo costante: PD e integrale — massa con PD, W_dy = −1/(s² + k₂s + k₁), errore a regime −d/k₁; l'integratore lo annulla ma toglie 90° a tutte le frequenze (C* si progetta su P/s), demo N_u contro integrale, segno di K_I corretto, perché i margini contano *(L19)*
+11. L'osservatore dei disturbi (DOB) — d = a − b, â e b̂ ricostruiti da u e y, u = u′ + Ĝ₁⁻¹d̂, limiti (modelli noti, inversa stabile e propria, disturbo matched), motore in tensione: V_d = (R/k_t)τ_d *(L19)*
+12. Il disturbo equivalente — Ohnishi, motore in corrente, motore nominale (k_tn, J_n, attrito nullo), τ_dis = τ_d + ΔJ sΩ + BΩ − Δk I + F, DOB con i soli parametri nominali *(L19)*
+13. Il filtro del DOB — derivata approssimata sg/(s + g), lo stesso filtro sui due rami, τ̂_dis = g/(s + g) τ_dis, disturbo che resta −s/(s + g) *(L19)*
+14. DOB o azione integrale? — sP/(s + PC*) contro P(1 − LPF), Y/U = P, modello nominale sbagliato, tabella di confronto *(L19)*
+15. La banda del DOB — rumore di misura (LPF/P)N, compromesso sulla banda, simulazione con g = 5, 20 e 100, filtro del secondo ordine se si misura la posizione *(L19)*
+16. Gli ingressi inaccessibili — definizione (UI), disturbo come uscita di un sistema autonomo, sinusoide, modello di ordine zero ḋ = 0 e del primo ordine, UIO *(L20)*
+17. Il modello aumentato del motore — motore in corrente 3×3, 𝒪 di rango 3 e ℛ di rango 2, forma di Kalman, x̂₁ e x̂₂ in retroazione, x̂₃ in feedforward, confronto con il filtro del DOB; Per Esame: è il 3×3 aumentato *(L20)*
+18. Stimatore e saturazione — comando preso prima della saturazione (Φ − ΓK − LH, può essere instabile) o dopo (Φ − LH), simulazione *(L20)*
+19. Lo schema completo — retroazione, compensazione e saturazione insieme; motore in tensione, V_deq = V_d + V_f + V_bemf, modello 3×3 con il solo V_d *(L20)*
+20. Il modello semplificato — stimatore senza attrito né forza controelettromotrice, parametri nominali F₂ₙ e G₂ₙ, motore compensato = doppio integratore, quale modello usare per K, ranghi conservati nel discreto *(L20)*
+21. K e L a mano sul 3×3 — k₁ = p²/b, k₂ = 2p/b; ℓ₁ = 3q, ℓ₂ = 3q², ℓ₃ = −q³/b; le stesse formule nel discreto, numeri e codice con acker (non svolto a lezione) *(L20)*
+22. Il Laboratorio 2 — stimatore 2×2 contro 3×3, gradino e rampa con e senza compensazione, lista di controllo *(L20)*

@@ -1,0 +1,96 @@
+\inizio[8pt]
+\newpage
+\section{Il modello semplificato}
+\etichetta{modello_semplificato}
+\lezione{L20}
+\compatto
+
+\paragraph{Un modello peggiore, apposta} (``further tricks''). nel modello \emph{dello stimatore} si può
+togliere l'attrito, e poi anche la forza controelettromotrice, cioè tutto l'elemento $(2,2)$:
+\begin{equation}
+  F_1=\begin{bmatrix}0&1&0\\0&-\frac{k_t^2}{RJ}&-\frac{k_t}{RJ}\\[0.5mm]0&0&0\end{bmatrix}
+  \freccia \hat x_3\to V_d+V_f,
+  \qquad
+  F_2=\begin{bmatrix}0&1&0\\0&0&-\frac{k_t}{RJ}\\[0.5mm]0&0&0\end{bmatrix}
+  \freccia \hat x_3\to V_{deq}.
+\end{equation}
+I ranghi non cambiano: $3$ per $\mathcal O$, $2$ per $\mathcal R$. L'attrito vero esiste ancora, e lo
+stimatore lo mette nel disturbo: il terzo stato non chiede da dove viene la coppia che manca. $F_2$ è un
+doppio integratore (come il motore in corrente senza attrito), si progetta a mano (cap.~\ref{c:progetto_a_mano}\stessaunita{progetto_a_mano}).
+
+\medskip
+\noindent
+\begin{minipage}{0.45\textwidth}
+\textbf{Che cosa resta.} con lo stimatore costruito su $F_2$ e $\hat x_3$ sommato al comando, ogni pezzo
+della stima cancella il suo effetto (disturbo, attrito, forza controelettromotrice):
+\begin{equation}
+  \frac{\theta}{V_{in}}=\frac{k_t}{RJ}\cdot\frac1s\cdot\frac1s .
+\end{equation}
+Un gradino di $V_{in}$ dà una velocità a rampa e una posizione a parabola. Qui c'è solo la compensazione,
+non ancora la retroazione.
+\end{minipage}\hfill
+\begin{minipage}{0.52\textwidth}
+\centering
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (v) at (0,0) {$V_{in}$};
+  \node[sum] (c) at (0.95,0) {};
+  \node[block, minimum width=9mm] (s) at (2.4,0) {};
+  \draw (2.1,-0.17) -- (2.28,-0.17) -- (2.52,0.17) -- (2.7,0.17);
+  \node[sum] (q) at (4.3,0) {};
+  \node[block] (p) at (5.4,0) {motore};
+  \node (y) at (7.3,0) {$\theta$};
+  \node[block] (e) at (4.3,-1.1) {EST su $F_2$};
+  \draw[sig] (v) -- (c); \draw[sig] (c) -- node[above] {$V_a$} (s); \draw[sig] (s) -- (q);
+  \draw[sig] (4.3,0.7) node[above] {$V_d$} -- node[pos=0.8, right] {$-$} (q);
+  \draw[sig] (q) -- (p); \draw[sig] (p) -- coordinate[pos=0.5] (py) (y); \fill (py) circle (1pt);
+  \fill (3.25,0) circle (1pt); \draw[sig] (3.25,0) |- (e); \draw[sig] (py) |- (e);
+  \draw[sig] (e) -- ++(0,-0.75) -| node[pos=0.25, below] {$\hat x_3=\hat V_d+\hat V_f+\hat V_{bemf}$}
+    node[pos=0.95, left] {$+$} (c);
+\end{tikzpicture}
+
+\medskip
+\begin{tikzpicture}[font=\scriptsize,
+  block/.append style={minimum height=6mm, minimum width=8mm}]
+  \node (e) at (-0.9,0) {$\equiv$};
+  \node (v) at (0,0) {$V_{in}$};
+  \node[block] (a) at (1.4,0) {$\frac{k_t}{RJ}$};
+  \node[block] (b) at (2.9,0) {$\frac1s$};
+  \node[block] (d) at (4.6,0) {$\frac1s$};
+  \node (y) at (6,0) {$\theta$};
+  \draw[sig] (v) -- (a); \draw[sig] (a) -- (b); \draw[sig] (b) -- node[above] {$\Omega$} (d); \draw[sig] (d) -- (y);
+\end{tikzpicture}
+\end{minipage}
+
+\paragraph{I parametri nominali.} l'ultimo passo è quello di Ohnishi (cap.~\ref{c:disturbo_equivalente}\stessaunita{disturbo_equivalente}): se lo stimatore si progetta
+con $k_{tn}$, $J_n$, $R_n$, anche le differenze fra parametri veri e nominali finiscono nel disturbo
+equivalente, e da $V_{in}$ a $\theta$ si vede il \emph{sistema nominale}:
+\begin{equation}
+  F_{2n}=\left[\begin{array}{cc|c}0&1&0\\0&0&-\frac{k_{tn}}{R_nJ_n}\\[1mm]\hline0&0&0\end{array}\right],\quad
+  G_{2n}=\left[\begin{array}{c}0\\\frac{k_{tn}}{R_nJ_n}\\[1mm]\hline0\end{array}\right]
+  \;\freccia\;
+  K=\texttt{acker}(F_{2n}^*,G_{2n}^*,[\lambda_1\ \ \lambda_2]).
+\end{equation}
+
+\paragraph{Attenzione al modello per $K$.}
+\begin{itemize}\setlength{\itemsep}{0pt}
+  \item Se si \emph{compensa} il disturbo equivalente, l'elemento $(2,2)$ deve essere zero: attrito e forza
+        controelettromotrice li ha già tolti la compensazione.
+  \item Se \emph{non} si compensa, nel modello per $K$ vanno tenuti tutti e due.
+\end{itemize}
+
+\paragraph{Fin dove vale} (non detto dal prof). come per il DOB, \emph{sotto la banda dello stimatore}, dove
+$\hat x_3\simeq V_{deq}$. Sopra, la stima è in ritardo e torna il motore vero. Per questo lo stimatore si
+sceglie più veloce della retroazione ($4\div10$ volte, cap.~\ref{c:velocita_stimatore}\stessaunita{velocita_stimatore}), con il solito limite del rumore di
+misura.
+
+\paragraph{E nel discreto?} si trasporta tutto. La discretizzazione può far perdere osservabilità o
+raggiungibilità solo con autovalori complessi (Unità \ref{cu:allocazione_poli}, cap.~\ref{c:allocazione_poli}); qui sono tutti \emph{reali}: niente aliasing, i
+ranghi si conservano per ogni $T$.
+
+\begin{soluzione}[Modello semplificato]
+Stimatore costruito su un doppio integratore nominale più il disturbo: tutto quello che manca al modello
+finisce in $\hat x_3=V_{deq}$. Compensandolo, il motore si comporta come
+$\frac{k_{tn}}{R_nJ_n}\cdot\frac{1}{s^2}$, e $K$ si progetta su quello.
+\end{soluzione}
+
