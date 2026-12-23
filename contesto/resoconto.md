@@ -1,15 +1,16 @@
-# Resoconto per Claude — riorganizzazione degli appunti (step 1 e 2)
+# Resoconto per Claude — riorganizzazione degli appunti (step 1 e 2) e lezioni 19-20
 
-Stato al 11 dicembre 2026. Da leggere insieme a `contesto/stile.md`, che però descrive ancora il file
+Stato al 23 dicembre 2026. Da leggere insieme a `contesto/stile.md`, che però descrive ancora il file
 unico: la struttura in vigore è quella della sezione «Struttura di v1» qui sotto.
 
 ## Il progetto
 
 - Repository `riccardosch/Control-System-Design`: appunti LaTeX in italiano del corso «Control System»,
-  scritti lezione per lezione (L3–L18) dai sorgenti in `Lezioni_complete/`, nello stile di `contesto/stile.md`.
-- **`main.tex`**: appunti completi, 10 unità, 76 capitoli, **97 pagine**.
-- **`studio.tex`**: concentrato, **53 pagine**, stesse 10 unità e 76 capitoli. È ancora un file unico,
-  con 70 rimandi «cap. N» scritti a mano e non convertiti.
+  scritti lezione per lezione (L3–L20) dai sorgenti in `Lezioni_complete/`, nello stile di `contesto/stile.md`.
+- **`main.tex`**: appunti completi, 10 unità, 89 capitoli, **110 pagine**.
+- **`studio.tex`**: concentrato, **53 pagine**, fermo alla lezione 18: 10 unità e 76 capitoli, **mancano i
+  cap. 10–22 dell'Unità 10** (lezioni 19 e 20). È ancora un file unico, con 70 rimandi «cap. N» scritti a
+  mano e non convertiti. Non va toccato fino alla fine dello step 3 (decisione dell'utente).
 - `main0.tex` è una versione vecchia, non toccata.
 - **Obiettivo finale dell'utente:** togliere le spiegazioni ripetute e riordinare le unità. Si procede
   a passi: un passo per volta, verifica, report, poi stop finché l'utente non dice di continuare.
@@ -33,9 +34,11 @@ unico: la struttura in vigore è quella della sezione «Struttura di v1» qui so
 | 84e3dd2 | **v1**: un file per capitolo, label e rimandi automatici, contenuto invariato | branch e main |
 | 0337ccd | analisi dello step 2: `controllo/ripetizioni_v1.md`, `controllo/ordine_v1.md` | branch e main |
 | bfc0da0 | questo resoconto (`contesto/resoconto.md`) | branch e main |
+| affb197 | decisioni dell'utente (`contesto/riorganizzazione.md`) | branch e main |
+| d570335 | **lezioni 19 e 20**: 13 capitoli in coda all'Unità 10, sorgenti, indice più piccolo | branch e main |
 
-- Dopo i push dell'11/12 `main` e il branch di lavoro coincidono. L'ultimo commit (vedi `git log`)
-  aggiorna questo resoconto e aggiunge `contesto/riorganizzazione.md`.
+- Dopo i push del 23/12 `main` e il branch di lavoro coincidono. L'ultimo commit (vedi `git log`)
+  aggiorna questo resoconto.
 - I tag `v0` e `v1` esistono solo nella copia locale della sessione: il push dei tag è rifiutato (HTTP 403).
 - All'utente ho dato i comandi per crearli dal suo computer:
   `git tag -a v0 6889ec3 -m "v0: versione originale"`,
@@ -54,6 +57,9 @@ Richiesta dell'utente, in sei passi:
 6. verifica e commit v1 con il tag v1.
 
 ### Struttura di v1
+
+Vale ancora. I 13 file delle lezioni 19 e 20 seguono lo stesso schema e iniziano tutti con
+`\inizio[8pt]`, `\newpage`, `\section`, `\etichetta`, `\lezione`, `\compatto`: oggi i file sono 89.
 
 - **`main.tex`** contiene preambolo, intestazione e indice. Per ogni unità ha `\part{…}`,
   `\label{u:<unità>}` e una riga `\input{capitoli/<nome>.tex}%` per capitolo. Il `%` evita lo spazio
@@ -78,7 +84,7 @@ Richiesta dell'utente, in sei passi:
   | 7 | identificazione | modello_per_controllo, identificazione_base, limiti_identificazione, non_parametrica, analizzatore, fft_matlab, welch, dft_bin, correzione_tenuta, modello_parametrico, parte_nota |
   | 8 | feedforward_disturbi | feedforward_limiti, feedforward_motore, riferimenti_quadratura, disturbi_schema, disturbi_persistenti, disturbi_non_persistenti, sensitivita, teorema_bode, mantra, respect_unstable |
   | 9 | retroazione_regolazione | retroazione_stato, prefiltro, allocazione_poli, regolazione, schema_regolazione, stati_equilibrio, equilibri_nucleo, stato_riferimento_nx, feedforward_nu, calcolo_nx_nu, azione_integrale, nu_o_integrale |
-  | 10 | inseguimento_stima | modello_interno, inseguimento_stato, osservabilita, stimatore_predittore, principio_separazione, velocita_stimatore, poli_stimatore, massa_stimatore, stato_stimato_disturbi |
+  | 10 | inseguimento_stima | modello_interno, inseguimento_stato, osservabilita, stimatore_predittore, principio_separazione, velocita_stimatore, poli_stimatore, massa_stimatore, stato_stimato_disturbi; **L19:** prezzo_integrale, osservatore_disturbi, disturbo_equivalente, filtro_dob, dob_o_integrale, banda_dob; **L20:** ingresso_inaccessibile, motore_aumentato, stimatore_saturazione, motore_tensione_aumentato, modello_semplificato, progetto_a_mano, laboratorio_2 |
 
 ### Macro aggiunte nel preambolo
 
@@ -109,7 +115,7 @@ Richiesta dell'utente, in sei passi:
 
 - In v1 sono stati convertiti 125 rimandi: 59 «Unità M, cap. N», 56 «cap. N» e 10 «Unità M». Lo
   spazio (normale o `~`) è quello dell'originale.
-- Oggi i capitoli contengono 122 `\ref{c:…}` e 10 `\ref{u:…}`.
+- Oggi i capitoli contengono 165 `\ref{c:…}` e 11 `\ref{u:…}` (in v1 erano 122 e 10).
 - `\stessaunita` avvisa con «RIMANDO» quando un capitolo citato come «stessa unità» finisce in
   un'altra unità dopo un riordino.
 - Servono **due compilazioni**: alla prima le etichette mancano o vengono dalla `.aux` vecchia (in v1,
@@ -192,6 +198,30 @@ ordine delle unità ricavato dalle dipendenze. Le decisioni restano all'utente.
 - Il file elenca anche le ripetizioni controllate e lasciate, e un refuso:
   «relaizione» in `capitoli/modello_per_controllo.tex:165`.
 
+## Lezioni 19 e 20 (23 dicembre 2026)
+
+Richiesta: «Aggiungi le ultime lezioni dalla 18 alla 20», poi «pusha sul main». La lezione 18 c'era già
+(a2eb98a, U10 cap. 4–9). I sorgenti delle altre due sono arrivati come zip; nel repository ci sono solo
+i `.tex` (`Lezioni_complete/L19.tex` e `L20.tex`), come per le altre lezioni.
+
+- **13 capitoli, uno per pagina**, in coda all'Unità 10: cap. 10–15 dalla L19, cap. 16–22 dalla L20. La
+  decisione dell'11/12 parlava solo della lezione 19; la 20 continua lo stesso argomento.
+- **Quello che c'era già non è ripetuto:** si rimanda al capitolo dove sta.
+- **Verifica:** copia pulita, due compilazioni: 0 errori, 0 rimandi indefiniti, 0 RIMANDO, 0 Overfull,
+  110 pagine. I file dei 76 capitoli precedenti non cambiano; delle prime 97 pagine cambia solo la
+  prima, l'indice.
+- **Numeri e grafici:** rifatti in simulazione, perché i file MATLAB del prof non ci sono. I parametri
+  usati sono scritti nel capitolo.
+- **Refusi degli appunti corretti e segnalati nel testo:** L19 pag. 2 (segno di $K_I$), pag. 3 (manca $R$),
+  pag. 8–9 (segno di $W_{dy}$ e $Y/D$), pag. 11 ($-g_2$); L20 pag. 6 (due elementi di $\mathcal R$ e $\mathcal R^*$).
+- **Differenze dal sorgente:**
+  - U10.18: il sorgente dice che con lo stimatore collegato prima della saturazione il sistema «continua
+    a oscillare»; con una simulazione più lunga si ferma dopo 0,9 s. Testo e grafico seguono la simulazione.
+  - U10.10: attraversamento a 15,6 rad/s invece di 15,7.
+- **Non inseriti:** `Domande_Esame.tex` e `Teoria_Esame.tex`, che erano negli zip.
+- **Controlli di v1:** `controllo/riquadri_v1.md`, `parole_v1.csv`, `rimandi_v1.md`, `ordine_v1.md` e
+  `ripetizioni_v1.md` non comprendono questi capitoli (13 `soluzione`, 2 `definizione`, 1 `\peresame`).
+
 ## Decisioni dell'utente (11 dicembre 2026)
 
 Vengono dal suo documento di stato, salvato com'è in `contesto/riorganizzazione.md`: **leggerlo prima
@@ -212,13 +242,21 @@ Ancora da decidere, secondo il documento: l'elenco «come si svolge l'esame» in
 (proposto, da confermare), le interruzioni di pagina dopo i tagli, e se uniformare `\jot`.
 
 **Il riordino (step 2) e i tagli (step 3) non sono ancora partiti**: si aspetta il prompt dell'utente.
-Dopo v1 nessun `.tex` è stato modificato.
+Dopo v1 l'unica modifica ai `.tex` è l'aggiunta delle lezioni 19 e 20, con l'indice in corpo più piccolo.
+
+Che cosa cambia per i due step, ora che ci sono le lezioni 19 e 20:
+
+- **Riordino:** i 13 capitoli vanno in coda a «Stima dello stato» (Unità 11), che arriva a 20 capitoli.
+- **Rimandi:** `prezzo_integrale` cita `inseguimento_stato` e `modello_interno` come «stessa unità». Con le
+  11 unità finiscono in «Inseguimento»: vanno riscritti nella forma «Unità M, cap. N».
+- **Indice:** la prima pagina è piena, e un'unità in più vuol dire almeno una riga in più.
+- **Gruppo K (stimatore):** aspettava la lezione 19, quindi ora si può fare, sempre per ultimo.
 
 ## Come lavorare nello step successivo
 
 - **Prima di cominciare:** rileggere `contesto/riorganizzazione.md` (decisioni dell'utente), poi
-  `controllo/ripetizioni_v1.md` e `controllo/ordine_v1.md`. Le righe citate valgono per v1: si
-  spostano appena si modifica un file.
+  `controllo/ripetizioni_v1.md` e `controllo/ordine_v1.md`. Le righe citate valgono per v1 e
+  oggi sono ancora giuste: si spostano appena si modifica un file.
 - **Rimandi:** si scrivono solo nelle tre forme automatiche. Un taglio sostituito da un richiamo
   punta alla sede con `\ref`.
 - **Build:** compilare due volte una copia pulita
@@ -226,8 +264,8 @@ Dopo v1 nessun `.tex` è stato modificato.
 - **Controllo del log:** `^!` (errori), `undefined`, `RIMANDO`, numero di pagine.
 - **Dopo un riordino:** ricontrollare a mano le 18 voci di `controllo/rimandi_v1.md` e il «(cap. 7)»
   nel codice di `massa_stimatore.tex`.
-- **Verifica del contenuto:** quando il contenuto cambia apposta, il confronto con v0 non può più
-  essere «identico». Si confronta il testo (`pdftotext`) con la versione precedente e si controlla
-  che le differenze siano solo nei punti decisi. Dopo, conviene rigenerare gli elenchi di controllo
-  con `strumenti/elenchi_v1.py`.
+- **Verifica del contenuto:** il riferimento non è più v0 (97 pagine) ma d570335 (110 pagine).
+  Quando il contenuto cambia apposta, il confronto non può più essere «identico». Si confronta il
+  testo (`pdftotext`) con la versione precedente e si controlla che le differenze siano solo nei
+  punti decisi. Dopo, conviene rigenerare gli elenchi di controllo con `strumenti/elenchi_v1.py`.
 - **Chiusura:** commit sul branch, report breve in italiano, stop.
